@@ -1,4 +1,4 @@
-purpose: Verify that the Why of a repository follows the shared standard.
+purpose: Verify that the Why of a repository follows the shared specification.
 audience: Repositories that choose to document their requirements, decisions, components or interfaces with Why.
 commonality: >-
   Artifact structure, repository declarations and reference rules are shared by all users of Why and
@@ -9,7 +9,7 @@ rules:
   - rule: why-links
     role: Validates local Markdown links and checks cross-repository references against the declaration.
 admission:
-  - The rules verify shared expectations of the Why standard.
+  - The rules verify shared expectations of the Why specification.
   - Their verdicts are independent of the repository's implementation language, build and test systems.
 excluded:
   - description: Ownership of code, dependencies inferred from source code and requirement areas.

@@ -18,6 +18,6 @@ out_of_scope:
   - description: Verifying targets in other repositories and identifying checkouts by their Git remotes.
 limitations:
   - The check reads the current working tree at each execution point.
-placement: The Why ruleset makes the check opt-in for repositories using the standard.
+placement: The Why ruleset makes the check opt-in for repositories using the specification.
 references:
   - docs/why.md

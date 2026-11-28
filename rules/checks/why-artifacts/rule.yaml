@@ -1,9 +1,9 @@
-purpose: Keep a repository's Why artifacts consistent with the published Why standard.
+purpose: Keep a repository's Why artifacts consistent with the published Why specification.
 problem: >-
   Malformed artifacts and missing targets break the chain from requirements and
   decisions to components and interfaces. Separate schema copies in consumers
   can drift and accept different artifact formats.
-value: Repositories can verify their Why offline against one reviewed revision of the standard.
+value: Repositories can verify their Why offline against one reviewed revision of the specification.
 conditions:
   - statement: Requirements, decisions, components and contract indices conform to their bundled schemas.
     rationale: Shared schemas give readers and tooling a consistent artifact format.
@@ -21,6 +21,6 @@ out_of_scope:
   - description: Source ownership, dependencies inferred from source code and requirement citations in tests.
 limitations:
   - The check reads the current working tree at each execution point.
-placement: The Why ruleset makes the check opt-in for repositories using the standard.
+placement: The Why ruleset makes the check opt-in for repositories using the specification.
 references:
   - docs/why.md

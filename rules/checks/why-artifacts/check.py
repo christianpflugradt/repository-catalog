@@ -1,4 +1,4 @@
-"""Validate artifacts in the consumer's Why against the bundled standard."""
+"""Validate artifacts in the consumer's Why against the bundled specification."""
 
 import json
 import re
@@ -62,7 +62,7 @@ def load_yaml(path):
         raise ValueError(f"{path}: expected a single YAML document with unique mapping keys") from None
 
 
-class Standard:
+class Specification:
     """Evaluate the keywords used by the pinned artifact schemas, with local references only."""
 
     def __init__(self):
@@ -154,7 +154,7 @@ def check():
     if not stat.S_ISDIR(mode(root)):
         return ["why: expected a local directory"], 0
 
-    standard = Standard()
+    specification = Specification()
     identifiers = {}
     errors, references = [], []
     for folder, kind in ARTIFACTS.items():
@@ -169,7 +169,7 @@ def check():
                 errors.append(f"{path}: expected a local YAML file")
                 continue
             artifact = load_yaml(path)
-            if not standard.validate(standard.schemas[kind], artifact, str(path), errors, references):
+            if not specification.validate(specification.schemas[kind], artifact, str(path), errors, references):
                 continue
             identifier = artifact["id"]
             entries = [artifact]

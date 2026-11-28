@@ -1,7 +1,7 @@
 # Why
 
 Import the optional `rulesets/why` bundle if your repository documents with
-the [Why standard](https://github.com/please-behave/why/tree/12211e6280c39f4affccfd805aba33ff73f1bc3b/standard).
+the [Why specification](https://github.com/please-behave/why/tree/12211e6280c39f4affccfd805aba33ff73f1bc3b/standard).
 The blocking `why-artifacts` and `why-links` checks read the working tree at
 `pre-commit`, `pre-push` and `check`. They run offline with bundled schemas
 and use Git, Python 3.9+, Mike Farah's `yq` v4 and Pandoc on `PATH`.
