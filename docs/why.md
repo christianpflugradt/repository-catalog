@@ -43,13 +43,13 @@ present in the working tree and eligible to be added. It ignores fenced code
 blocks and empty link targets such as draft book entries.
 
 Describe the repository in `why/repository.yaml`: the current repository, the
-repositories you link to and, optionally, where the code and the tests live (see
+repositories you link to and, optionally, where the code, the tests and the documentation live (see
 the [specification](https://github.com/why-first/why/blob/main/spec/README.md#repository-file)).
 Aliases must be unique across the file. Use an alias from the `linked` list for every
 qualified reference in Markdown or a Why artifact. GitHub links to the same owner must name
 the current repository or a linked repository. Each linked entry must be used by a qualified
-reference or a link to its declared source. The `code` and `tests` lists are validated against
-the schema and used by the checks below.
+reference or a link to its declared source. The `code`, `tests` and `docs` lists are validated against
+the schema; the checks below use `code` and `tests`, and other tools such as the Why MCP use `docs`.
 
 Without the file, local links still need to resolve and qualified references fail. Links to
 GitHub are then treated as external links. The check uses only the repository snapshot. Checkout

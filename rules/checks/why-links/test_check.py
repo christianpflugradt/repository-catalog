@@ -60,7 +60,7 @@ class WhyLinksTest(unittest.TestCase):
         self.write(
             "why/repository.yaml",
             "repository: {alias: current, source: github:example-org/current}\nlinked: []\n"
-            "code: [src/main/**, build.gradle.kts]\ntests: ['**/*Test.kt']\n",
+            "code: [src/main/**, build.gradle.kts]\ntests: ['**/*Test.kt']\ndocs: [README.md, docs/**]\n",
         )
         self.verdict(0, "PASS")
 
@@ -110,6 +110,8 @@ class WhyLinksTest(unittest.TestCase):
             "repository: {alias: current, source: github:example-org/current}\nlinked: {}\n",
             "repository: {alias: current, source: github:example-org/current}\nlinked: []\nextra: false\n",
             "repository: {alias: current, source: github:example-org/current}\nlinked: []\ncode: []\n",
+            "repository: {alias: current, source: github:example-org/current}\nlinked: []\ndocs: []\n",
+            "repository: {alias: current, source: github:example-org/current}\nlinked: []\ndocs: [/docs/**]\n",
             "repository: {alias: current, source: github:example-org/current}\nlinked: []\ntests: [/src/**]\n",
             "repository: {alias: current, source: github:example-org/current}\nlinked: []\ncode: [../src/**]\n",
             "repository: {alias: current, source: github:example-org/current}\nlinked: []\ntests: [src/**, src/**]\n",

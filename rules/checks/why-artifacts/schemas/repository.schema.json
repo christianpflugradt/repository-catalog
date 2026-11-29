@@ -27,6 +27,10 @@
     "tests": {
       "$ref": "#/$defs/patterns",
       "description": "Glob patterns for the test files, relative to the repository root. Test citations are read from these files."
+    },
+    "docs": {
+      "$ref": "#/$defs/patterns",
+      "description": "Glob patterns for the Markdown files that explain the product to readers, relative to the repository root. Tools may index them for search. Omit the property when there are none."
     }
   },
   "$defs": {
