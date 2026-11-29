@@ -71,3 +71,14 @@ For a runtime-only migration without wording reviews, published Please Behave
 v0.1.0+ and pin `4825ec7d61ea01bd40cef3a126f107ef924f1666` retain the former
 syntax-only set. Migrate the consumer to `.please/` and run `please sync`.
 
+
+## Why ruleset merged with Why components
+
+The `rulesets/why` set now contains the component ownership Rule, which takes the code and test
+locations from `code` and `tests` in `why/repository.yaml` instead of the `source_roots` parameter.
+The repository file replaces `why/repositories.yaml`, and test citations use the `@verifies` marker
+that the new `why-citations` Rule reads. Consumers migrate together with their next ruleset update:
+rename the file, declare `code` and `tests`, mark the citations, remove the `rulesets/why-components`
+import and its parameter, and drop local copies of these Rules. The retired `rulesets/why-components`
+set remains until every consumer has migrated; remove it then together with its tracking branch
+`updates/rulesets/why-components`.

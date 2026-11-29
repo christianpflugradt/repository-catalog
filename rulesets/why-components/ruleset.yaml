@@ -1,0 +1,21 @@
+purpose: Retired shell that keeps the import path of consumers working until they have migrated to the why ruleset.
+audience: Repositories that still import this set. They remove the import and the source_roots parameter when they move to why/repository.yaml.
+commonality: >-
+  The Rule is now part of the why set and reads where the code lives from the repository file, so the set
+  needs no parameter of its own.
+rules:
+  - rule: component-consistency
+    role: Verifies ownership of every code file, Rust dependencies between components and requirement areas.
+admission:
+  - The set stays only until every consumer has migrated; then it is removed together with its tracking branch.
+excluded:
+  - description: Dependency checks for languages other than Rust.
+    rationale: Their evidence depends on module systems that differ per ecosystem; ownership is still checked.
+complements:
+  - ruleset: why
+    rationale: Its checks validate artifact structure and references, which this set relies on.
+execution_points: >-
+  The Rule runs at pre-commit for early feedback, at pre-push before sharing changes, and at
+  check so CI can validate independently of local hooks.
+references:
+  - docs/migration.md
