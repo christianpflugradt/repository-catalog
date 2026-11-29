@@ -134,7 +134,9 @@ def artifact_paths(directory, kind):
 
 def check_resource(directory, name, suffix):
     parts = Path(name).parts
-    if Path(name).suffix != suffix or any(not stat.S_ISDIR(mode(directory.joinpath(*parts[:i]))) for i in range(1, len(parts))):
+    if (suffix is not None and Path(name).suffix != suffix) or any(
+        not stat.S_ISDIR(mode(directory.joinpath(*parts[:i]))) for i in range(1, len(parts))
+    ):
         return False
     resource = directory / name
     if not stat.S_ISREG(mode(resource)):
@@ -179,6 +181,9 @@ def check():
                     for field, suffix in (("document", ".md"), ("schema", ".json")):
                         if field in contract and not check_resource(path.parent, contract[field], suffix):
                             errors.append(f"{path}: {contract['id']}.{field} must name a local {suffix} file")
+                    for resource in contract.get("resources", ()):
+                        if not check_resource(path.parent, resource, None):
+                            errors.append(f"{path}: {contract['id']}.resources must name a local file: {resource}")
             elif path.stem != identifier:
                 errors.append(f"{path}: ID {identifier} does not match the file name")
             for entry in entries:

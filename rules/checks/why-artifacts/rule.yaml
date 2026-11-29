@@ -9,7 +9,7 @@ conditions:
     rationale: Shared schemas give readers and tooling a consistent artifact format.
   - statement: Artifact IDs are unique and requirement, decision and component IDs match their filenames.
     rationale: An ID identifies one artifact in the repository.
-  - statement: Unqualified artifact references resolve locally and contract resources are local regular files of the stated type.
+  - statement: Unqualified artifact references resolve locally and contract documents, schemas and resources are local regular files, documents and schemas of the stated type.
     rationale: A reader can follow these references within the repository.
 success_criteria:
   - Schema violations, mismatched filenames, duplicate IDs, dangling local references and invalid contract resources fail.

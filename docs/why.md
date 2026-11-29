@@ -30,7 +30,7 @@ For example, a requirement's `decisions` list points to the decisions that
 shaped it. Qualified references of the form `alias:ID` are checked for
 syntax and artifact kind. Contract documents are regular `.md` files and
 optional schemas are regular `.json` files with an object or Boolean value.
-Their paths are relative to the index and cannot traverse symlinks.
+Listed resources are regular local files of any type. Their paths are relative to the index and cannot traverse symlinks.
 
 A repository without `why/` passes. Other artifact folders are ignored.
 Schema and reference violations return FAIL. Invalid artifact YAML or a

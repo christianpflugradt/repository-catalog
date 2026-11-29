@@ -124,6 +124,16 @@ class WhyArtifactsTest(unittest.TestCase):
         (resources / "interface.md").write_text("# Interface\n", encoding="utf-8")
         self.verdict(1, "CON-0001.document")
 
+    def test_contract_resources_must_be_local_regular_files_of_any_type(self):
+        self.requirement()
+        self.write("why/contracts/example/spec/interface.md", "# Interface\n")
+        self.write("why/contracts/example/spec/vectors.json", "[]")
+        self.index({**CONTRACT, "resources": ["spec/vectors.json"]})
+        self.verdict(0)
+
+        self.index({**CONTRACT, "resources": ["spec/vectors.json", "spec/missing.json"]})
+        self.verdict(1, "CON-0001.resources must name a local file: spec/missing.json")
+
     def test_contract_resource_path_cannot_leave_its_index(self):
         self.requirement()
         self.index({**CONTRACT, "document": "../outside.md"})
