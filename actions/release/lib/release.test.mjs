@@ -48,16 +48,19 @@ test("inputs have defaults and are validated", () => {
     tagFormat: "v${version}",
     assets: [],
     force: false,
+    major: false,
     repository: "o/r",
     images: [],
   });
   assert.equal(settings({ RELEASE_FORCE: "true" }).force, true);
+  assert.equal(settings({ RELEASE_MAJOR: "true" }).major, true);
+  assert.equal(settings({ RELEASE_MAJOR: "yes" }).major, false);
   assert.deepEqual(settings({ RELEASE_ASSETS: "dist/*.zip\n\n dist/SHA256SUMS \n" }).assets, ["dist/*.zip", "dist/SHA256SUMS"]);
   assert.throws(() => settings({ RELEASE_MODE: "nightly" }));
 });
 
-const analysis = (force, commits, lastVersion) =>
-  analysisPlugins({ force })[0][0].analyzeCommits(
+const analysis = (force, commits, lastVersion, major = false) =>
+  analysisPlugins({ force, major })[0][0].analyzeCommits(
     { preset: "conventionalcommits" },
     { commits: commits.map((message, index) => ({ message, hash: String(index) })), logger: { log() {} }, cwd: ".", lastRelease: { version: lastVersion } },
   );
@@ -76,10 +79,22 @@ test("a breaking change raises the minor version while the latest release is 0.x
   assert.equal(await analysis(false, ["fix: small"], "0.16.0"), "patch");
 });
 
+test("the major switch makes the next release from 0.x the step to 1.0.0 and does nothing otherwise", async () => {
+  assert.equal(await analysis(false, ["feat: add"], "0.25.0", true), "major");
+  assert.equal(await analysis(false, ["fix: small"], "0.25.0", true), "major");
+  assert.equal(await analysis(false, ["feat!: break"], "0.25.0", true), "major");
+  assert.equal(await analysis(true, ["docs: text"], "0.25.0", true), "major");
+  assert.equal(await analysis(false, ["docs: text"], "0.25.0", true), null);
+  assert.equal(await analysis(false, ["feat: add"], "1.2.3", true), "minor");
+  assert.equal(await analysis(false, ["feat!: break"], "1.2.3", true), "major");
+  assert.equal(await analysis(false, ["feat!: break"], "0.25.0", false), "minor");
+});
+
 test("the seed of a repository without release always releases the minor version 0.1.0", async () => {
   assert.equal(await analysis(false, ["fix: small"], "0.0.0"), "minor");
   assert.equal(await analysis(false, ["feat!: break"], "0.0.0"), "minor");
   assert.equal(await analysis(false, ["docs: text"], "0.0.0"), null);
+  assert.equal(await analysis(false, ["fix: small"], "0.0.0", true), "minor");
 });
 
 test("the configuration derives the repository and keeps the guard before GitHub", () => {

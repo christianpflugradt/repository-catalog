@@ -7,6 +7,9 @@ inputs:
   force:
     description: Must equal the value given to the plan action
     default: 'false'
+  major:
+    description: Must equal the value given to the plan action
+    default: 'false'
   source-sha:
     description: The commit planned by the plan action, recorded with the release
     required: true
@@ -41,6 +44,7 @@ runs:
         ACTION_ROOT: ${{ github.action_path }}/..
         EXPECTED_RELEASE_VERSION: ${{ inputs.version }}
         RELEASE_FORCE: ${{ inputs.force }}
+        RELEASE_MAJOR: ${{ inputs.major }}
         RELEASE_IMAGES: ${{ steps.images.outputs.names }}
         GITHUB_ACTOR: ${{ github.actor }}
         GITHUB_TOKEN: ${{ github.token }}

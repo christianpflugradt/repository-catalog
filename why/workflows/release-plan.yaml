@@ -94,6 +94,9 @@ inputs:
   force: >-
     Plans a patch release even if no commit would raise the version, so that the release process can be
     tested end to end. It is off by default because it is a test aid.
+  major: >-
+    Makes a release planned from a 0.x version the major one, the deliberate step to 1.0.0. It is off by default
+    and has no effect from 1.x on.
 outputs:
   release: Tells the later jobs whether there is anything to build and publish.
   version: The version that the candidate is stamped with and that is published.

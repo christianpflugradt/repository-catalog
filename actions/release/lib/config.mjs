@@ -39,23 +39,27 @@ const analyzerOptions = { preset: "conventionalcommits", parserOpts, releaseRule
 // With `force`, commits that would not release by themselves still yield a patch release; a repository uses this to
 // test the release process. While the latest official release is a 0.x version, a breaking change raises the minor
 // version, because Semver allows breaking changes in the 0.x series and the jump to 1.0.0 is a deliberate, manual step.
+// With `major`, a release planned from a 0.x version becomes the major one, the deliberate step to 1.0.0, whatever the
+// commits would raise; without it, or without any release to plan, nothing changes.
 // The seed version of a repository without a release (see first-release.mjs) always releases 0.1.0.
-function analyzer({ force }) {
+function analyzer({ force, major }) {
   return {
     async analyzeCommits(pluginConfig, context) {
       let type = await analyzeCommits(pluginConfig, context);
       if (!type && force) type = "patch";
-      if (type === "major" && context.lastRelease?.version?.startsWith("0.")) type = "minor";
-      if (type && context.lastRelease?.version === SEED_VERSION) type = "minor";
+      const last = context.lastRelease?.version;
+      if (type && major && last?.startsWith("0.") && last !== SEED_VERSION) return "major";
+      if (type === "major" && last?.startsWith("0.")) type = "minor";
+      if (type && last === SEED_VERSION) type = "minor";
       return type;
     },
   };
 }
 
 /** The commit analyzer and notes generator: all that is needed to plan a release. */
-export function analysisPlugins({ force = false } = {}) {
+export function analysisPlugins({ force = false, major = false } = {}) {
   return [
-    [analyzer({ force }), analyzerOptions],
+    [analyzer({ force, major }), analyzerOptions],
     seedRemoval,
     ["@semantic-release/release-notes-generator", { preset: "conventionalcommits", parserOpts, presetConfig: { types: noteTypes } }],
   ];
@@ -65,13 +69,13 @@ export function analysisPlugins({ force = false } = {}) {
  * The complete configuration for publication. `guard` is an inline plugin that refuses
  * publication when the planned release no longer matches; it runs between notes and GitHub.
  */
-export function createConfig({ repository, tagFormat, assets, guard, force = false }) {
+export function createConfig({ repository, tagFormat, assets, guard, force = false, major = false }) {
   return {
     repositoryUrl: `https://github.com/${repository}.git`,
     branches: ["main"],
     tagFormat,
     plugins: [
-      ...analysisPlugins({ force }),
+      ...analysisPlugins({ force, major }),
       ...(guard ? [guard] : []),
       ["@semantic-release/github", { assets, successComment: false, failComment: false, releasedLabels: false }],
     ],

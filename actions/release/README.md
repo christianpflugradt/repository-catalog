@@ -28,6 +28,9 @@ Pin every action to the same full commit SHA. The repository must not keep its o
   release, counted per day in Europe/Berlin.
 - `force: 'true'` (release mode): a patch release even if no commit would raise the version, to test the
   release process. Hand the same value to `plan` and `publish`.
+- `major: 'true'` (release mode): a release planned from a `0.x` version becomes the major one, the deliberate step
+  to `1.0.0`, whatever the commits would raise as long as something releases. It has no effect from `1.x` on and none
+  for a repository without a release. Hand the same value to `plan` and `publish`.
 
 ## Usage
 
@@ -36,6 +39,7 @@ on:
   workflow_dispatch:
     inputs:
       force: { type: boolean, default: false }
+      major: { type: boolean, default: false }
       mode: { type: choice, options: [release, prerelease], default: release }
   schedule:
     - cron: '17 4 1 * *'
@@ -45,6 +49,7 @@ on:
   with:
     mode: ${{ github.event_name == 'schedule' && 'release' || inputs.mode }}
     force: ${{ inputs.force }}
+    major: ${{ inputs.major }}
 # publish job, after the candidate was built and verified
 - uses: christianpflugradt/repository-catalog/actions/release/publish-release@<FULL_COMMIT_SHA>
   with:
@@ -53,12 +58,13 @@ on:
     source-sha: ${{ needs.plan.outputs.source_sha }}
     gateway-url: ${{ secrets.GATEWAY_URL }}
     force: ${{ inputs.force }}
+    major: ${{ inputs.major }}
     assets: |
       dist/*.zip
       dist/SHA256SUMS
 ```
 
-`mise run release --force`, `--prerelease` and `--release` set the `force` and `mode` dispatch inputs.
+`mise run release --force`, `--major`, `--prerelease` and `--release` set the `force`, `major` and `mode` dispatch inputs.
 
 ## Recording the release
 
@@ -76,7 +82,7 @@ workflow calls instead of repeating their steps:
 
 | Workflow | Replaces | Inputs |
 | --- | --- | --- |
-| `.github/workflows/release-plan.yml` | the `plan` job | `mode`, `tag-format`, `force` |
+| `.github/workflows/release-plan.yml` | the `plan` job | `mode`, `tag-format`, `force`, `major` |
 | `.github/workflows/release-readiness.yml` | the `release-readiness` job | `source-sha`, `required-jobs` |
 
 ```yaml
@@ -108,7 +114,8 @@ repository; consumers pin the workflow files and receive the tracking branch `up
 
 The release levels follow Conventional Commits. While the latest official release is a `0.x` version, a breaking change raises
 the minor version instead of the major one, because Semver allows breaking changes in the `0.x` series. The step to `1.0.0`
-is a deliberate, manual one: tag it yourself.
+is a deliberate one: dispatch the release with `major` set, which plans the next release from a `0.x` version as the major
+one, and the candidate is built, verified and published like any other release.
 
 A repository without any release starts at `0.1.0`, whatever its commits, and there is no input for another start.
 Semantic Release would start at `1.0.0` and offers no setting for that. Plan and publish therefore tag the first
@@ -119,7 +126,7 @@ the release tag is created, so it never reaches the remote. The first release no
 
 A repository publishes either files or images, and each way has its own action instead of one action with switches.
 
-- **GitHub release with files** (`publish-release`): inputs `version`, `assets` (globs), `mode`, `tag-format`, `force`. `mode: prerelease`
+- **GitHub release with files** (`publish-release`): inputs `version`, `assets` (globs), `mode`, `tag-format`, `force`, `major`. `mode: prerelease`
   publishes a development release `<stable>-dev.<yyyymmdd>.<n>` of the latest stable release instead of an official one.
 - **Container images** (`check-image` in each candidate job, `publish-image` in the publish job): every platform builds its own
   candidate on a native runner, a matrix of candidate jobs with the targets `linux-amd64` and `linux-arm64`. Each job builds an OCI
@@ -189,4 +196,4 @@ with `record` nor with a target of their own: the policy lists only the targets 
 of them from the one entry that built it.
 
 The 0.x development series of `please-behave/cli` is covered: while the latest official release is a `0.x` version, a breaking
-change raises the minor version.
+change raises the minor version, and the `major` input is the deliberate way to `1.0.0`.

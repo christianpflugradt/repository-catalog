@@ -47,13 +47,13 @@ export function guardFor(expected, env, cwd, run, hooks = {}) {
 export async function publish(env = process.env, release = semanticRelease, run = execFileSync, cwd = process.cwd(), hooks = undefined) {
   const expected = env.EXPECTED_RELEASE_VERSION;
   if (!expected) throw new Error("Planned version is required");
-  const { mode, tagFormat, assets, force, repository, images } = settings(env);
+  const { mode, tagFormat, assets, force, major, repository, images } = settings(env);
   if (images.length && mode !== "release") throw new Error("Container images are published with official releases only");
   hooks ??= hooksFor(images);
   assertNoLocalConfiguration(cwd);
   verifySource(env, cwd, run);
   if (mode === "release") {
-    const config = createConfig({ repository, tagFormat, assets, force, guard: guardFor(expected, env, cwd, run, hooks) });
+    const config = createConfig({ repository, tagFormat, assets, force, major, guard: guardFor(expected, env, cwd, run, hooks) });
     seedFirstRelease(tagFormat, cwd, env, run);
     let result;
     try {

@@ -14,12 +14,13 @@ principles:
   - principle: consistency
     how: The options carry the same names and meanings in every repository.
   - principle: frugality
-    how: Four options and no configuration; the workflow names are fixed because the release structure is fixed.
+    how: Five options and no configuration; the workflow names are fixed because the release structure is fixed.
   - principle: stability
     how: The task is shared and pinned, so it cannot drift between repositories.
 flags:
   --follow: Watches the dispatched run until it ends, so that the command's result is the result of the release.
   --force: Releases a patch version even if no commit would raise the version, to test the release process.
+  --major: Makes a release planned from a 0.x version the major one, the deliberate step to 1.0.0.
   --prerelease: Publishes a development prerelease of the latest stable release, for repositories that have them.
   --release: Publishes an official release even if the workflow defaults to a prerelease.
 waits_for: >-

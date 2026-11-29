@@ -15,6 +15,10 @@ on:
         description: "true plans a patch release even when no commit would release by itself, to test the release process"
         type: string
         default: 'false'
+      major:
+        description: "true makes a release planned from a 0.x version the major one, the deliberate step to 1.0.0; no effect from 1.x on"
+        type: string
+        default: 'false'
     outputs:
       release:
         description: "true when a release is planned"
@@ -67,3 +71,4 @@ jobs:
           mode: ${{ inputs.mode }}
           tag-format: ${{ inputs.tag-format }}
           force: ${{ inputs.force }}
+          major: ${{ inputs.major }}

@@ -2,11 +2,12 @@
 # MISE description="Wait for CI on main, then start the Release workflow; --follow watches the run"
 # USAGE flag "--follow" help="Watch the dispatched release run until it finishes"
 # USAGE flag "--force" help="Release a patch version even if no commit would raise the version, to test the release process"
+# USAGE flag "--major" help="Make a release planned from a 0.x version the major one, the deliberate step to 1.0.0"
 # USAGE flag "--prerelease" help="Publish a development prerelease of the latest stable release instead of an official release"
 # USAGE flag "--release" help="Publish an official release even if the workflow defaults to a prerelease"
 """Start the Release workflow once CI on main is idle; with --follow, watch the run.
 
---force, --prerelease and --release are passed to the workflow as the dispatch inputs `force` and `mode`;
+--force, --major, --prerelease and --release are passed to the workflow as the dispatch inputs `force`, `major` and `mode`;
 the workflow must declare them.
 """
 
@@ -78,18 +79,18 @@ def dispatch(fields=()):
     raise ValueError("The dispatched release run did not appear; check GitHub Actions.")
 
 
-FLAGS = {"--follow", "--force", "--prerelease", "--release"}
+FLAGS = {"--follow", "--force", "--major", "--prerelease", "--release"}
 
 
-def dispatch_fields(force, prerelease, official=False):
+def dispatch_fields(force, prerelease, official=False, major=False):
     """The `gh workflow run` fields for the requested dispatch inputs."""
     mode = ["-f", "mode=prerelease"] if prerelease else ["-f", "mode=release"] if official else []
-    return [*(["-f", "force=true"] if force else []), *mode]
+    return [*(["-f", "force=true"] if force else []), *(["-f", "major=true"] if major else []), *mode]
 
 
-def release(follow, force=False, prerelease=False, official=False):
+def release(follow, force=False, prerelease=False, official=False, major=False):
     wait_for_ci()
-    fields = dispatch_fields(force, prerelease, official)
+    fields = dispatch_fields(force, prerelease, official, major)
     if not follow:
         run("gh", "workflow", "run", WORKFLOW, "--ref", "main", *fields, capture=False)
         return
@@ -102,9 +103,9 @@ if __name__ == "__main__":
     try:
         flags = set(sys.argv[1:])
         if not flags <= FLAGS or len(flags) != len(sys.argv[1:]):
-            raise ValueError("Usage: mise release [--follow] [--force] [--prerelease | --release]")
+            raise ValueError("Usage: mise release [--follow] [--force] [--major] [--prerelease | --release]")
         if {"--prerelease", "--release"} <= flags:
             raise ValueError("Use either --prerelease or --release")
-        release("--follow" in flags, "--force" in flags, "--prerelease" in flags, "--release" in flags)
+        release("--follow" in flags, "--force" in flags, "--prerelease" in flags, "--release" in flags, "--major" in flags)
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as error:
         sys.exit(f"Release failed: {error}")

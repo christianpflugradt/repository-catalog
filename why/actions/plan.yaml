@@ -37,6 +37,14 @@ decisions:
       An input for the first version. It would be a flag that every repository has to set, while the answer
       is the same for all of them. Overwriting the version in a plugin, which Semantic Release prevents by
       handing plugins copies of its state.
+  - decision: The `major` input makes a release planned from a 0.x version the major one, and does nothing otherwise.
+    why: >-
+      The step to 1.0.0 stays a deliberate decision of the maintainer, who makes it by setting one input on the
+      dispatch, and the release then goes through the normal candidate, verification and publication instead of a
+      hand-made tag without files.
+    rejected: >-
+      A hand-made tag `v1.0.0`: it carries no release and no files, so the first real release would be 1.0.1 and
+      consumers that install the executable from releases would find nothing at 1.0.0.
   - decision: A forced plan releases a patch version when no commit would release by itself.
     why: A release process can only be tested by running it, so tests need a release without a releasable commit.
   - decision: A development prerelease is `<stable>-dev.<yyyymmdd>.<n>` with a tag prefixed `dev-`, counted per day in Europe/Berlin.
@@ -73,6 +81,7 @@ inputs:
   mode: Selects between an official release and a development prerelease; official is the normal case.
   tag-format: Carries the one variation of the tag name, with the standard format as default.
   force: Plans a patch release without a releasable commit, to test the process; off by default.
+  major: Makes a release planned from a 0.x version the major one, the step to 1.0.0; off by default and without effect from 1.x on.
 outputs:
   release: Whether anything is planned.
   version: The version to stamp and publish.

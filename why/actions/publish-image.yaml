@@ -67,6 +67,7 @@ revisit_when:
 inputs:
   version: The planned version, so that publication can compare it with the recalculated one.
   force: Must equal the plan's value, because a forced plan has no releasable commit that publication could find.
+  major: Must equal the plan's value, because publication recalculates the version and would otherwise refuse the planned one.
 requirements:
   Node: The tooling is a Node program, so Node has to be on the path.
   Python: The assembly and the push are a Python program using only the standard library.

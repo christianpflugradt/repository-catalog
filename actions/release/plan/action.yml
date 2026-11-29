@@ -10,6 +10,9 @@ inputs:
   force:
     description: "`true` plans a patch release even when no commit would release by itself, to test the release process"
     default: 'false'
+  major:
+    description: "`true` makes a release planned from a 0.x version the major one, the deliberate step to 1.0.0; no effect from 1.x on"
+    default: 'false'
 outputs:
   release:
     description: "`true` when a release is planned"
@@ -40,5 +43,6 @@ runs:
         RELEASE_MODE: ${{ inputs.mode }}
         RELEASE_TAG_FORMAT: ${{ inputs.tag-format }}
         RELEASE_FORCE: ${{ inputs.force }}
+        RELEASE_MAJOR: ${{ inputs.major }}
         GITHUB_TOKEN: ${{ github.token }}
         GH_TOKEN: ${{ github.token }}

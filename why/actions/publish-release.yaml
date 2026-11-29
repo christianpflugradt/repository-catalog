@@ -60,6 +60,7 @@ inputs:
   mode: Must equal the planned mode; official is the normal case.
   tag-format: Must equal the plan's tag format.
   force: Must equal the plan's value, because a forced plan has no releasable commit that publication could find.
+  major: Must equal the plan's value, because publication recalculates the version and would otherwise refuse the planned one.
   assets: The files that belong to the release, as globs; none by default.
 requirements:
   Node: The tooling is a Node program, so Node has to be on the path.

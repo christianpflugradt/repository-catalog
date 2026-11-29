@@ -18,6 +18,7 @@ export function settings(env) {
     tagFormat: env.RELEASE_TAG_FORMAT || "v${version}",
     assets: (env.RELEASE_ASSETS ?? "").split("\n").map(line => line.trim()).filter(Boolean),
     force: env.RELEASE_FORCE === "true",
+    major: env.RELEASE_MAJOR === "true",
     repository: env.GITHUB_REPOSITORY,
     images: (env.RELEASE_IMAGES ?? "").split("\n").map(line => line.trim()).filter(Boolean),
   };
@@ -37,15 +38,15 @@ export function allReleases(env, run, repository) {
 /** Plans a release without publishing: no tags, commits or uploads. */
 export async function plan(env = process.env, release = semanticRelease, run = execFileSync, cwd = process.cwd()) {
   if (!env.GITHUB_OUTPUT) throw new Error("Release planning runs only in a GitHub Actions workflow");
-  const { mode, tagFormat, force, repository } = settings(env);
+  const { mode, tagFormat, force, major, repository } = settings(env);
   assertNoLocalConfiguration(cwd);
   const source = verifySource(env, cwd, run);
   let version = "";
   if (mode === "release") {
-    const config = createConfig({ repository, tagFormat, assets: [], force });
+    const config = createConfig({ repository, tagFormat, assets: [], force, major });
     seedFirstRelease(tagFormat, cwd, env, run);
     try {
-      const result = await release({ ...config, dryRun: true, plugins: analysisPlugins({ force }) }, { cwd, env });
+      const result = await release({ ...config, dryRun: true, plugins: analysisPlugins({ force, major }) }, { cwd, env });
       version = result ? result.nextRelease.version : "";
     } finally {
       removeSeed(tagFormat, cwd, env, run);
