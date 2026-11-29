@@ -50,8 +50,8 @@ class GeminiTests(unittest.TestCase):
         opener.open.return_value.__enter__.return_value = response
         return opener
 
-    def test_protocol_zero_and_one_preserve_the_request_version_without_extra_calls(self):
-        for version in (0, 1):
+    def test_protocol_one_preserves_the_request_version_without_extra_calls(self):
+        for version in (1,):
             for status, code in (("PASS", 0), ("FAIL", 1)):
                 request = dict(self.request, protocol_version=version)
                 verdict = {"reason": "Version preserved", "findings": []}
@@ -204,7 +204,7 @@ class GeminiTests(unittest.TestCase):
 
     def test_invalid_requests_and_mixed_models_never_call_provider(self):
         invalid = []
-        for version in (True, False, -1, 2, 3, 1.0, "0", None):
+        for version in (True, False, -1, 0, 2, 3, 1.0, "0", None):
             request = deepcopy(self.request)
             request["protocol_version"] = version
             invalid.append(request)

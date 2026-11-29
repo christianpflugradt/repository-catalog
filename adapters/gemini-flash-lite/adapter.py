@@ -151,7 +151,7 @@ def with_verdict(schema):
 
 
 def review(request):
-    if not isinstance(request, dict) or type(request.get("protocol_version")) is not int or request["protocol_version"] not in (0, 1):
+    if not isinstance(request, dict) or type(request.get("protocol_version")) is not int or request["protocol_version"] != 1:
         raise ProviderError("Unsupported adapter protocol; expected version 0 or 1.")
     reviews = request.get("reviews")
     if not isinstance(reviews, list) or len(reviews) != 1 or not isinstance(reviews[0], dict):

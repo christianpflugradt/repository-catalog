@@ -93,9 +93,8 @@ the Gemini operations themselves still require network access.
 | Security | `dependency-audit-workflow.dependencies`, `audited` or `none` | Python 3.9+, Git, `yq`, Gitleaks v8 with `gitleaks dir` |
 | Why | none | Git, Python 3.11+, `yq` v4, Pandoc |
 
-The Gemini adapters accept adapter protocol versions `0` and `1` and return the
-version supplied in the request. Existing version `1` governors remain compatible;
-no additional adapter call is made for version negotiation.
+The Gemini adapters accept adapter protocol version `1` and return it in the
+response; no additional adapter call is made for version negotiation.
 
 The wording and `AGENTS.md` quality Reviews are advisory; its FAIL and ERROR results remain visible without
 blocking commits. Deterministic checks are blocking. Security and license checks
