@@ -1,4 +1,4 @@
-"""Offline tests for the Why declaration and link rule."""
+"""Offline tests for the Why repository file and link rule."""
 
 import os
 import subprocess
@@ -30,7 +30,7 @@ class WhyLinksTest(unittest.TestCase):
         lines = ["repository:", "  alias: current", "  source: github:Example-Org/current", "linked:" if linked else "linked: []"]
         for alias, source in linked:
             lines.extend((f"  - alias: {alias}", f"    source: {source}"))
-        self.write("why/repositories.yaml", "\n".join(lines) + "\n")
+        self.write("why/repository.yaml", "\n".join(lines) + "\n")
 
     def verdict(self, code, *messages, env=None):
         result = subprocess.run(
@@ -54,6 +54,14 @@ class WhyLinksTest(unittest.TestCase):
             "[guide]: https://github.com/Other-Org/Guide/blob/main/README.md\n",
         )
         self.write("why/requirements/REQ-0001.yaml", "decisions: [contracts:DEC-0001]\n")
+        self.verdict(0, "PASS")
+
+    def test_code_and_test_locations_are_accepted(self):
+        self.write(
+            "why/repository.yaml",
+            "repository: {alias: current, source: github:example-org/current}\nlinked: []\n"
+            "code: [src/main/**, build.gradle.kts]\ntests: ['**/*Test.kt']\n",
+        )
         self.verdict(0, "PASS")
 
     def test_no_why_or_declaration(self):
@@ -101,10 +109,14 @@ class WhyLinksTest(unittest.TestCase):
             "repository: {alias: current, source: https://github.com/example-org/current}\nlinked: []\n",
             "repository: {alias: current, source: github:example-org/current}\nlinked: {}\n",
             "repository: {alias: current, source: github:example-org/current}\nlinked: []\nextra: false\n",
+            "repository: {alias: current, source: github:example-org/current}\nlinked: []\ncode: []\n",
+            "repository: {alias: current, source: github:example-org/current}\nlinked: []\ntests: [/src/**]\n",
+            "repository: {alias: current, source: github:example-org/current}\nlinked: []\ncode: [../src/**]\n",
+            "repository: {alias: current, source: github:example-org/current}\nlinked: []\ntests: [src/**, src/**]\n",
             "repository: [\n",
         ):
             with self.subTest(content=content):
-                self.write("why/repositories.yaml", content)
+                self.write("why/repository.yaml", content)
                 self.verdict(1, "FAIL")
 
     def test_local_links_and_anchors_resolve(self):

@@ -1,4 +1,4 @@
-"""Check repository declarations and documentation links in the consumer working tree."""
+"""Check the repository file and documentation links in the consumer working tree."""
 
 import json
 import os
@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 SCHEMAS = Path(__file__).resolve().parent / "schemas"
-DECLARATION = Path("why/repositories.yaml")
+DECLARATION = Path("why/repository.yaml")
 MARKDOWN = {".md", ".markdown"}
 ARTIFACT = re.compile(r"why/(?:(?:requirements|decisions|components)/[^/]+\.yaml|contracts/[^/]+/api\.yaml)")
 JSON_TYPES = {"object": dict, "array": list, "string": str}
@@ -47,7 +47,7 @@ def load_yaml(path, *, declaration=False):
 
 
 def validate(schema, value, location, definitions):
-    """Validate the object, array and pattern constraints of the pinned declaration schema."""
+    """Validate the object, array and pattern constraints of the pinned repository file schema."""
     if "$ref" in schema:
         validate(definitions[schema["$ref"].removeprefix("#/$defs/")], value, location, definitions)
         return
@@ -63,6 +63,8 @@ def validate(schema, value, location, definitions):
         for key, item in value.items():
             validate(properties[key], item, f"{location}.{key}", definitions)
     elif kind == "array":
+        if len(value) < schema.get("minItems", 0):
+            raise InvalidDeclaration(f"{location}: requires at least {schema['minItems']} entries")
         if schema.get("uniqueItems") and len({json.dumps(item, sort_keys=True) for item in value}) != len(value):
             raise InvalidDeclaration(f"{location}: entries must be unique")
         for index, item in enumerate(value):
@@ -72,7 +74,7 @@ def validate(schema, value, location, definitions):
 
 
 def read_declaration():
-    schema = load_schema("repositories")
+    schema = load_schema("repository")
     declaration = load_yaml(DECLARATION, declaration=True)
     validate(schema, declaration, str(DECLARATION), schema["$defs"])
     own = declaration["repository"]

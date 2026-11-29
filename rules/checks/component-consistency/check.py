@@ -1,4 +1,4 @@
-"""Verify component ownership of compiled files, Rust dependencies between components and requirement areas."""
+"""Verify component ownership of code files, Rust dependencies between components and requirement areas."""
 
 import fnmatch
 import json
@@ -10,6 +10,7 @@ from pathlib import Path, PurePosixPath
 
 sys.dont_write_bytecode = True  # Imported rule resources must remain immutable.
 
+REPOSITORY_FILE = Path("why/repository.yaml")
 TEST_DIRECTORIES = {"tests", "__tests__"}
 TEST_PATTERNS = ("tests.rs", "*_test.rs", "*_tests.rs", "*.test.*", "*.spec.*")
 EMBED = re.compile(r'include_(?:str|bytes)!\(\s*"([^"]+)"\s*\)')
@@ -29,11 +30,36 @@ def load_artifacts(root, folder, prefix):
     return {path.stem: load_yaml(path) for path in sorted((root / "why" / folder).glob(f"{prefix}-*.yaml"))}
 
 
-def parse_roots(root, value):
+def glob_regex(pattern):
+    """** crosses directories, * and ? stay within one path segment."""
+    out, index = "", 0
+    while index < len(pattern):
+        if pattern.startswith("**/", index):
+            out, index = out + "(?:.*/)?", index + 3
+        elif pattern.startswith("**", index):
+            out, index = out + ".*", index + 2
+        elif pattern[index] == "*":
+            out, index = out + "[^/]*", index + 1
+        elif pattern[index] == "?":
+            out, index = out + "[^/]", index + 1
+        else:
+            out, index = out + re.escape(pattern[index]), index + 1
+    return re.compile(out + "$")
+
+
+def static_root(pattern):
+    """The directory a glob pattern starts in: its leading segments without wildcards."""
+    parts = []
+    for part in pattern.split("/")[:-1]:
+        if any(character in part for character in "*?"):
+            break
+        parts.append(part)
+    return "/".join(parts) or "."
+
+
+def parse_roots(root, patterns):
     roots = []
-    for entry in (part.strip() for part in value.split(",")):
-        if not entry:
-            continue
+    for entry in dict.fromkeys(static_root(pattern) for pattern in patterns):
         path = PurePosixPath(entry)
         if path.is_absolute() or ".." in path.parts:
             raise ValueError(f"source root must be relative and stay inside the repository: {entry}")
@@ -47,14 +73,22 @@ def is_test_file(relative):
     return bool(TEST_DIRECTORIES & set(relative.parts[:-1])) or any(fnmatch.fnmatch(relative.name, pattern) for pattern in TEST_PATTERNS)
 
 
-def source_files(root, source_roots):
-    """Map each non-test file below a source root, relative to the repository, to its source root."""
-    return {
-        path.relative_to(root).as_posix(): source_root
-        for source_root in source_roots
-        for path in sorted((root / source_root).rglob("*"))
-        if path.is_file() and not is_test_file(path.relative_to(root / source_root))
-    }
+def source_files(root, source_roots, code=(), tests=()):
+    """Map each non-test code file, relative to the repository, to its source root.
+    Declared code patterns select the files and declared test patterns exclude them; without them every file
+    below a source root counts and test files follow the conventions."""
+    files = {}
+    for source_root in source_roots:
+        for path in sorted((root / source_root).rglob("*")):
+            relative = path.relative_to(root).as_posix()
+            if not path.is_file() or (code and not any(expression.match(relative) for expression in code)):
+                continue
+            is_test = (
+                any(expression.match(relative) for expression in tests) if tests else is_test_file(path.relative_to(root / source_root))
+            )
+            if not is_test:
+                files[relative] = source_root
+    return files
 
 
 def production_text(path):
@@ -198,11 +232,11 @@ def check_dependencies(components, owner, files, edges):
     return errors, notes
 
 
-def check(root, source_roots):
+def check(root, source_roots, code=(), tests=()):
     root = root.resolve()
     requirements = load_artifacts(root, "requirements", "REQ")
     components = load_artifacts(root, "components", "COMP")
-    files = source_files(root, source_roots)
+    files = source_files(root, source_roots, code, tests)
     embedded, errors = embedded_files(root, files)
     owner, ownership_errors = check_ownership(components, set(files) | embedded, root)
     dependency_errors, notes = check_dependencies(components, owner, files, observed_dependencies(root, files))
@@ -210,14 +244,16 @@ def check(root, source_roots):
 
 
 def main():
-    if len(sys.argv) != 2:
-        raise ValueError("expected 1 argument: source_roots")
     root = Path.cwd().resolve()
-    source_roots = parse_roots(root, sys.argv[1])
+    declaration = load_yaml(root / REPOSITORY_FILE) if (root / REPOSITORY_FILE).is_file() else {}
+    patterns = declaration.get("code", [])
+    source_roots = parse_roots(root, patterns)
     if not source_roots:
-        print("PASS: no source roots declared")
+        print("PASS: no code patterns declared in why/repository.yaml")
         return
-    requirements, components, errors, notes = check(root, source_roots)
+    code = [glob_regex(pattern) for pattern in patterns]
+    tests = [glob_regex(pattern) for pattern in declaration.get("tests", [])]
+    requirements, components, errors, notes = check(root, source_roots, code, tests)
     assert not errors, "\n".join(errors)
     for note in notes:
         print(f"NOTE: mutual dependency {note}")

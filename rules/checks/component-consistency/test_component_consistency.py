@@ -165,13 +165,18 @@ def requirement(identifier, area):
 
 
 class RunTests(unittest.TestCase):
-    def run_check(self, root, *arguments):
-        return subprocess.run([sys.executable, "-B", str(SCRIPT), *arguments], cwd=root, capture_output=True, text=True, check=False)
+    def run_check(self, root, declaration=None):
+        if declaration is not None:
+            (Path(root) / "why").mkdir(exist_ok=True)
+            (Path(root) / "why/repository.yaml").write_text(
+                "repository: {alias: current, source: github:example-org/current}\nlinked: []\n" + declaration, encoding="utf-8"
+            )
+        return subprocess.run([sys.executable, "-B", str(SCRIPT)], cwd=root, capture_output=True, text=True, check=False)
 
-    def test_no_roots_declared_does_nothing(self):
+    def test_no_code_patterns_declared_does_nothing(self):
         with tempfile.TemporaryDirectory() as directory:
-            for value in ("", " , "):
-                result = self.run_check(directory, value)
+            for declaration in (None, ""):
+                result = self.run_check(directory, declaration)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertTrue(result.stdout.startswith("PASS:"))
 
@@ -180,20 +185,45 @@ class RunTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             (Path(directory) / "src").mkdir()
             (Path(directory) / "src/a.rs").write_text("")
-            result = self.run_check(directory, "src")
+            result = self.run_check(directory, "code: [src/**]\n")
             self.assertEqual(result.returncode, 1, result.stderr)
             self.assertTrue(result.stderr.startswith("FAIL:"))
 
+    @unittest.skipUnless(shutil.which("yq"), "yq is required to read YAML")
+    def test_declared_patterns_select_code_and_tests(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "src").mkdir()
+            (root / "src/a.rs").write_text("")
+            (root / "src/notes.txt").write_text("")
+            (root / "src/helper_spec.rs").write_text("")
+            (root / "why/components").mkdir(parents=True)
+            (root / "why/components/COMP-0001.yaml").write_text(json.dumps(component("COMP-0001", ["src/a.rs"])))
+            result = self.run_check(directory, "code: ['src/**/*.rs']\ntests: ['src/*_spec.rs']\n")
+            self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_an_invalid_root_is_an_error(self):
         with tempfile.TemporaryDirectory() as directory:
-            for value in ("missing", "../outside", "/absolute"):
-                self.assertEqual(self.run_check(directory, value).returncode, 2, value)
-
-    def test_a_missing_argument_is_an_error(self):
-        with tempfile.TemporaryDirectory() as directory:
-            result = self.run_check(directory)
+            result = self.run_check(directory, "code: [missing/**]\n")
             self.assertEqual(result.returncode, 2, result.stderr)
             self.assertTrue(result.stderr.startswith("ERROR:"))
+
+
+class PatternTests(unittest.TestCase):
+    def test_static_root_is_the_directory_before_the_first_wildcard(self):
+        for pattern, expected in [
+            ("src/**", "src"),
+            ("web/src/**/*.ts", "web/src"),
+            ("**/*.rs", "."),
+            ("build.gradle.kts", "."),
+            ("src/main.rs", "src"),
+        ]:
+            self.assertEqual(check.static_root(pattern), expected, pattern)
+
+    def test_globs_cross_directories_only_with_double_stars(self):
+        self.assertTrue(check.glob_regex("src/**/*.rs").match("src/a/b/c.rs"))
+        self.assertTrue(check.glob_regex("src/*.rs").match("src/a.rs"))
+        self.assertFalse(check.glob_regex("src/*.rs").match("src/a/b.rs"))
 
 
 if __name__ == "__main__":
