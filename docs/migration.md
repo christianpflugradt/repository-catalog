@@ -79,6 +79,4 @@ locations from `code` and `tests` in `why/repository.yaml` instead of the `sourc
 The repository file replaces `why/repositories.yaml`, and test citations use the `@verifies` marker
 that the new `why-citations` Rule reads. Consumers migrate together with their next ruleset update:
 rename the file, declare `code` and `tests`, mark the citations, remove the `rulesets/why-components`
-import and its parameter, and drop local copies of these Rules. The retired `rulesets/why-components`
-set remains until every consumer has migrated; remove it then together with its tracking branch
-`updates/rulesets/why-components`.
+import and its parameter, and drop local copies of these Rules. The `rulesets/why-components` set was removed once every consumer had migrated.

@@ -1,6 +1,0 @@
-id = "why-components"
-version = "1.1"
-name = "Why components"
-description = "Retired: the why ruleset now includes component ownership and takes the code locations from why/repository.yaml"
-run_at = ["pre-commit", "pre-push", "check"]
-rules = ["rules/checks/component-consistency"]
