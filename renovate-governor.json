@@ -70,6 +70,18 @@
       "packageNameTemplate": "jdx/mise",
       "depNameTemplate": "mise",
       "extractVersionTemplate": "^v(?<version>.+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "Track the Please Behave CLI that a Please Behave action step installs through its version input.",
+      "managerFilePatterns": ["/^actions/.+/action\\.ya?ml$/", "/^\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "matchStrings": [
+        "uses:\\s*please-behave/action@[0-9a-f]{40}[^\\n]*\\n\\s+with:\\n\\s+version:\\s*v(?<currentValue>\\d+\\.\\d+\\.\\d+)"
+      ],
+      "datasourceTemplate": "github-releases",
+      "packageNameTemplate": "please-behave/cli",
+      "depNameTemplate": "please-behave/cli",
+      "extractVersionTemplate": "^v(?<version>.+)$"
     }
   ],
   "packageRules": [
@@ -81,7 +93,7 @@
     },
     {
       "matchPackageNames": ["please-behave/cli"],
-      "matchManagers": ["mise"],
+      "matchManagers": ["mise", "custom.regex"],
       "matchDatasources": ["github-releases"],
       "automerge": true,
       "automergeType": "pr",

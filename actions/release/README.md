@@ -69,7 +69,7 @@ on:
 ## Recording the release
 
 After a successful publication, `publish-release` and `publish-image` record the release with the Please Behave action
-(`release-version`, CLI v0.24.0): the planned `version` and the planned `source-sha`. Pass `source-sha` from the `plan` output
+(`release-version`, installed CLI version tracked by Renovate): the planned `version` and the planned `source-sha`. Pass `source-sha` from the `plan` output
 and the gateway origin as `gateway-url` from the secret `GATEWAY_URL`, which the other Please Behave steps use, too. The `publish`
 job needs `id-token: write` for the authentication. A development release (`mode: prerelease`) is not recorded. Without `gateway-url`
 the step does not run, so repositories outside the platform are unaffected. A failed or conflicting recording never fails the job;
