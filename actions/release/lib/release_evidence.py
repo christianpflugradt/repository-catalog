@@ -63,7 +63,7 @@ def policy_from(path, env):
     data = read_json(Path(path))
     require(isinstance(data, dict) and set(data) == {"root", "targets"}, "Invalid artifact policy fields")
     repository = env.get("GITHUB_REPOSITORY", "")
-    require(re.fullmatch(r"(?:please-behave|christianpflugradt)/[A-Za-z0-9_.-]+", repository), "Invalid repository")
+    require(re.fullmatch(r"(?:please-behave|christianpflugradt|why-first)/[A-Za-z0-9_.-]+", repository), "Invalid repository")
     relative(data["root"], root=True)
     targets = data["targets"]
     require(isinstance(targets, dict) and 1 <= len(targets) <= 64, "Missing candidate targets")

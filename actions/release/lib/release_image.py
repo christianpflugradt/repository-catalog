@@ -45,7 +45,7 @@ def binding():
         raise ValueError("Expected a stable-series semantic release version")
     if not re.fullmatch(r"[0-9a-f]{40}", source):
         raise ValueError("Invalid source SHA")
-    if not re.fullmatch(r"(?:please-behave|christianpflugradt)/[A-Za-z0-9_.-]+", os.environ.get("GITHUB_REPOSITORY", "")):
+    if not re.fullmatch(r"(?:please-behave|christianpflugradt|why-first)/[A-Za-z0-9_.-]+", os.environ.get("GITHUB_REPOSITORY", "")):
         raise ValueError("Unexpected release repository")
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise ValueError("Release requires main")

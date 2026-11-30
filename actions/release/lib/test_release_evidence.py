@@ -56,6 +56,12 @@ class ReleaseEvidenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             evidence.policy_from(path, dict(self.env, GITHUB_REPOSITORY="attacker/repo"))
 
+    def test_policy_accepts_every_organization_that_hosts_repositories(self):
+        for repository in ("please-behave/cli", "christianpflugradt/PassingBy", "why-first/why-mcp"):
+            with self.subTest(repository=repository):
+                policy = evidence.policy_from(self.root / "policy.json", dict(self.env, GITHUB_REPOSITORY=repository))
+                self.assertEqual(policy["repository"], repository)
+
     def test_all_candidates_verify_without_running_governance(self):
         with patch.object(evidence.subprocess, "run", side_effect=AssertionError("No governance invocation")):
             evidence.verify(self.policy, self.env, self.head)

@@ -94,7 +94,7 @@ def policy_from(env):
     )
     repo = policy["repository"]
     require(
-        isinstance(repo, str) and re.fullmatch(r"(?:please-behave|christianpflugradt)/[A-Za-z0-9_.-]+", repo),
+        isinstance(repo, str) and re.fullmatch(r"(?:please-behave|christianpflugradt|why-first)/[A-Za-z0-9_.-]+", repo),
         "repository must belong to please-behave or christianpflugradt",
     )
     require(re.fullmatch(r"\.github/workflows/[A-Za-z0-9_-]+\.ya?ml", policy["workflow"]), "expected a GitHub workflow file path")
