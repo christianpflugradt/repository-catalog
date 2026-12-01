@@ -65,7 +65,7 @@ jobs:
         uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
         with:
           experimental: true
-          version: 2026.11.13
+          version: 2026.11.14
       - name: Fetch locked dependencies
         run: mise run setup
       - name: Trust the shared governance repository
