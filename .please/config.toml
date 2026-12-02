@@ -6,7 +6,7 @@ auth = "github-oidc"
 [[imports]]
 git = "https://github.com/christianpflugradt/repository-catalog.git"
 path = "rulesets/repository-conventions"
-ref = "17ac1df5666acca60b8d66f5e73e35f5d73cb6e8"
+ref = "e09ed026fd0842cfccdeeb62229ea8f1bd219993"
 
 [imports.rule_parameters.agents-size]
 max_tokens = "1500"
@@ -33,7 +33,7 @@ target = "LICENSE"
 [[imports]]
 git = "https://github.com/christianpflugradt/repository-catalog.git"
 path = "rulesets/python"
-ref = "dd8bd1862b3a0815944ff29df72f381820732274"
+ref = "e09ed026fd0842cfccdeeb62229ea8f1bd219993"
 
 [[adapter_imports]]
 id = "gemini-flash-lite"
