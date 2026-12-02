@@ -67,7 +67,7 @@ jobs:
       - name: Trust the shared governance repository
         run: please trust https://github.com/christianpflugradt/repository-catalog.git
       - name: Run Please Behave checks
-        uses: please-behave/action@0d9c81df1e374603a643223fb1c82c97c9688dc4 # v1.10.0
+        uses: please-behave/action@a8a9c01663d5ab66d02eba1cad5b7ec62750ac6a # v1.10.1
         with:
           install: 'false'
           sync: 'true'
