@@ -57,6 +57,9 @@ files in the catalog at `e1ed22f` and in Please Behave CLI at `be193c2`. Both
 had missing type annotations, mandatory docstring and subprocess findings.
 `COM812` produced 52 findings in the catalog and two in the CLI. Keep
 annotation checks enabled and use the following baseline when migrating.
+The first three ignores are technical. The next four follow from what the
+scripts are: standalone programs that print their result and call trusted tools.
+The remaining entries are style decisions that avoid churn.
 
 ```toml
 line-length = 140
@@ -64,17 +67,27 @@ line-length = 140
 [lint]
 select = ["ALL"]
 ignore = [
-  "D",      # Require docstrings where they convey information the code cannot express.
-  "COM812", # Ruff's formatter owns trailing comma placement.
-  "ISC001", # Ruff's formatter can join string literals when it collapses lines.
+  "D",       # Require docstrings where they convey information the code cannot express.
+  "COM812",  # Ruff's formatter owns trailing comma placement.
+  "ISC001",  # Ruff's formatter can join string literals when it collapses lines.
+  "INP001",  # Rule, adapter and action directories are standalone scripts, not importable packages.
+  "CPY001",  # Personal projects carry their license in LICENSE, not in file headers.
+  "T201",    # Rules, adapters and actions report their result on stdout by design.
+  "S603",    # Scripts invoke git and other tools with controlled arguments on purpose.
+  "S607",    # Scripts resolve git and other trusted tools from PATH on purpose.
+  "PT009",   # Tests use unittest assertions; converting them to bare asserts adds churn without value.
+  "PT027",   # Tests use unittest's assertRaises; the repository declares no pytest dependency.
+  "TRY003",  # Failure messages are written where the failure occurs; exception subclasses per message add no value.
+  "EM101",   # Same as TRY003: inline literal messages keep the failure and its reason together.
+  "EM102",   # Same as TRY003: inline f-string messages keep the failure and its reason together.
 ]
 ```
 
-`T201` can be a per-file exception for CLI entry points where `print` is part
-of the interface. Limit `S603` and `S607` exceptions to scripts that deliberately
-invoke trusted executables from `PATH` with controlled arguments. Record the
-reason in the repository's configuration. Keep line-length and other
-threshold-based rules enabled and tune the threshold where justified.
+Drop the `PT` and `TRY`/`EM` entries in a repository that uses pytest or wants
+dedicated exception classes. Keep threshold-based rules such as line length
+enabled and tune the threshold where justified. Move `T201`, `S603` and `S607`
+to per-file ignores in a repository where only a few scripts need them, with the
+reason beside the mapping.
 
 ## Types
 
