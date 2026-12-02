@@ -1,6 +1,6 @@
 # Tools the Rules of this ruleset run. Include this file in the root mise.toml, pinned like the ruleset import.
 [tools]
 "github:jdx/jactionlint" = "2.6.0"
+# jactionlint runs ShellCheck on workflow run blocks when it is on the PATH. Keep the version of rulesets/shell/mise.toml.
 shellcheck = "0.11.0"
-shfmt = "3.14.1"
 yq = "4.54.3"

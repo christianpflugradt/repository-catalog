@@ -1,0 +1,8 @@
+id = "shell-lint"
+version = "1.0"
+name = "Shell lint"
+description = "Tracked shell scripts pass ShellCheck with every optional check enabled"
+
+[check]
+command = "python3 @rule/check.py"
+timeout_seconds = 120

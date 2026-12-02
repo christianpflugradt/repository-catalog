@@ -1,0 +1,32 @@
+purpose: Apply the catalog's shell script standards.
+audience: Repositories with tracked shell scripts, with or without file extension.
+commonality: >-
+  POSIX sh, one ShellCheck configuration and one shfmt dialect work for application scripts, tooling,
+  test harnesses and stubs alike. The Rules discover scripts by content instead of taking a directory.
+rules:
+  - rule: shell-stack
+    role: Requires tracked scripts and the sh shebang, and manages the exceptions file.
+  - rule: shell-lint
+    role: Enforces the .shellcheckrc baseline and runs ShellCheck on every script.
+  - rule: shell-suppressions
+    role: Fails on inline ShellCheck directives in tracked scripts.
+  - rule: shell-format
+    role: Verifies shfmt formatting as POSIX sh.
+admission:
+  - A repository tracks at least one shell script.
+  - The tools and configuration are shared even when scripts are only helpers.
+excluded:
+  - description: Scripts in other languages and the run blocks of workflows.
+    rationale: workflow-syntax covers the run blocks, and each language has its own ruleset.
+  - description: Analysing zsh.
+    rationale: ShellCheck cannot analyse zsh, so such scripts stay listed exceptions.
+  - description: Script tests.
+    rationale: Each repository defines how to run its own tests.
+complements:
+  - ruleset: repository-conventions
+    rationale: Its baseline applies independently of shell scripts and ships shellcheck for the workflow analysis.
+execution_points: >-
+  Formatting runs at pre-commit for early feedback. All four Rules run at pre-push
+  before sharing changes and at check for CI.
+references:
+  - docs/shell.md

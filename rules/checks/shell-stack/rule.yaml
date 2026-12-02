@@ -1,0 +1,25 @@
+purpose: Keep shell scripts portable across systems and listed deviations explicit.
+problem: >-
+  A script written for bash or zsh fails or behaves differently where that shell is missing or old,
+  and ShellCheck cannot analyze zsh. Scripts without an extension are easily overlooked.
+value: Every shell script is found by its content and runs on the system's POSIX shell, or is a reviewed exception.
+conditions:
+  - statement: The repository tracks at least one shell script, found as a *.sh or *.zsh file or by a shell shebang, in any directory.
+    rationale: The ruleset is only imported by repositories that have shell scripts.
+  - statement: Every script has the shebang #!/bin/sh or #!/usr/bin/env sh.
+    rationale: The system's POSIX shell is the one shell that can be assumed everywhere.
+  - statement: A script with another shell or no shebang is listed in .please/shell-exceptions.txt, and every entry is the full path of such a tracked script, without wildcards.
+    rationale: Globs would silently exempt future files, and an entry that no longer matches leaves a dead exception behind.
+  - statement: Files named gradlew are not scripts of the repository.
+    rationale: gradle wrapper regenerates them, so a fix would be lost.
+success_criteria:
+  - A repository without scripts, a script with a bash, zsh or other shebang or none, and a wildcard or stale exception fail and the message names it.
+  - Scripts without extension and in hidden directories are discovered, and listed exceptions are skipped.
+out_of_scope:
+  - description: Whether a script does the right thing.
+  - description: A requirement that scripts set errexit and nounset; the trial found it too noisy for libraries, test cases and stubs.
+limitations:
+  - A file with a shell shebang that is not tracked is not examined.
+placement: The Rule belongs to the shell ecosystem and applies to repositories that track shell scripts.
+references:
+  - docs/shell.md

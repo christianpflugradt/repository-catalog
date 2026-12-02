@@ -2,7 +2,7 @@
 
 The `rulesets/repository-conventions` set runs at `pre-commit` and `check`
 and keeps its two commit rules at `commit-msg` through per-reference overrides. It requires
-Please Behave 0.8.0 or later. It contains the `agents-size`, `editorconfig`, `mise-baseline`, `mise-setup`, `renovate-baseline`, `workflow-syntax`, `shell-scripts` and `format-shell` Checks, a deterministic
+Please Behave 0.8.0 or later. It contains the `agents-size`, `editorconfig`, `mise-baseline`, `mise-setup`, `renovate-baseline` and `workflow-syntax` Checks, a deterministic
 commit syntax Check, an advisory wording Review and an advisory `AGENTS.md` quality Review.
 
 ## EditorConfig baseline
@@ -201,32 +201,6 @@ Choose the authentication method in `.please/config.toml`.
   pass `GATEWAY_KEY: ${{ secrets.GATEWAY_KEY }}` alongside `GATEWAY_URL`.
   API key is the CLI default.
 
-## Shell scripts
-
-The blocking `shell-scripts` Check runs ShellCheck on every tracked `*.sh` file of the working tree,
-in any directory. Scripts must be portable across systems: every tracked `*.sh` file needs the
-shebang `#!/bin/sh` or `#!/usr/bin/env sh`, and a tracked `*.zsh` file is rejected. A bash, zsh or
-other shebang, or none, returns FAIL. ShellCheck then analyzes each script as POSIX `sh` and reports
-bashisms. Scripts without a `.sh` extension are not examined. No scripts means PASS. Findings return
-FAIL; a missing tool or any other ShellCheck failure returns ERROR. It needs `shellcheck` on `PATH`
-and Python 3.9+.
-
-A justified exception is declared in the optional file `.please/shell-exceptions.txt` of the consuming
-repository, with one full repository-relative path per line; blank lines and lines starting with `#`
-are ignored, so put the reason in a comment. Listed scripts skip the shebang and ShellCheck analysis.
-Wildcards are not supported, and an entry that is not a tracked non-portable script, because it
-is misspelled, deleted or already portable, returns FAIL. The path is fixed instead of a parameter so
-that existing consumers need no configuration change.
-
-## Shell formatting
-
-The blocking `format-shell` Check runs `shfmt -d` on every tracked `*.sh` file of the working tree,
-in any directory. The style comes from the repository's `.editorconfig`. It only verifies; writing the
-format belongs to the repository's `format` task, for example
-`git ls-files -z '*.sh' | xargs -0 -r shfmt -w`. Differences return FAIL; a syntax error, a missing
-tool or any other shfmt failure returns ERROR. No scripts means PASS. It needs `shfmt` on `PATH`,
-usually pinned in `mise.toml`, and Python 3.9+.
-
 ## AGENTS.md size
 
 The blocking `agents-size` Check limits the root `AGENTS.md` by approximate tokens: each
@@ -377,7 +351,7 @@ Please Behave sends the whole commit message with line numbers and, because the 
 judgment to the header. The CLI validates cited lines and message stability. No comparison with
 the actual change occurs.
 These rules do not inspect commit ranges or PR titles. The Review runs only at
-`commit-msg`, not in CI `check`, pre-push or release readiness. Only the deterministic `agents-size`, `editorconfig`, `mise-baseline`, `mise-setup`, `renovate-baseline`, `workflow-syntax`, `shell-scripts` and `format-shell` Checks run at `pre-commit` and `check`.
+`commit-msg`, not in CI `check`, pre-push or release readiness. Only the deterministic `agents-size`, `editorconfig`, `mise-baseline`, `mise-setup`, `renovate-baseline`, `workflow-syntax` Checks run at `pre-commit` and `check`.
 
 A direct `please run --at commit-msg` or offline preview has no Git message
 argument and cannot run this set. Use a real Git commit/amend after setup, then

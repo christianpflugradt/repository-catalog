@@ -1,0 +1,16 @@
+purpose: Apply the full ShellCheck baseline to shell scripts.
+problem: ShellCheck's defaults hide optional checks, and a configuration found by search order can differ between machines.
+value: One root configuration makes every exception visible to reviewers, with its reason.
+conditions:
+  - statement: The root .shellcheckrc sets shell=sh and enable=all, and each disable has a reason in a comment beside or above it.
+    rationale: The full selection makes new checks visible, and exceptions stay reviewable.
+  - statement: No other ShellCheck configuration is tracked.
+    rationale: ShellCheck searches parent directories, so a second file would silently change the analysis.
+  - statement: ShellCheck reports no finding for any discovered script, which it receives explicitly.
+    rationale: Passing the files makes sure that scripts without extension and in hidden directories are analysed.
+success_criteria:
+  - A finding or a configuration violation fails.
+  - A missing tool, an invalid configuration or any other ShellCheck failure is an ERROR.
+placement: The Rule belongs to the shell ecosystem and applies to repositories that track shell scripts.
+references:
+  - docs/shell.md

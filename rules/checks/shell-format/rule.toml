@@ -1,7 +1,7 @@
-id = "format-shell"
+id = "shell-format"
 version = "1.0"
 name = "Shell formatting"
-description = "Tracked shell scripts are formatted with shfmt"
+description = "Tracked shell scripts are formatted with shfmt as POSIX sh"
 
 [check]
 command = "python3 @rule/check.py"

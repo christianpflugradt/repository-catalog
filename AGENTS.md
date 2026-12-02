@@ -22,13 +22,12 @@
 - Releasable open-source software adds the Semantic Release baseline.
 - Repositories that document with Why can opt into the Why artifact checks.
 - Admit a Rule only with a strong argument. A Rule that merely passes one command to local
-  tooling, such as a formatter or linter in check mode, stays local to each repository. Tools
-  for technology that nearly every repository has, such as shell scripts, belong in
-  repository conventions until the ecosystem model below has proven itself. Rules backed by local
-  scripts that may drift between repositories are decided individually.
+  tooling, such as a formatter or linter in check mode, stays local to each repository. Rules
+  backed by local scripts that may drift between repositories are decided individually.
 - Language ecosystems are standardized, because the repositories are personal projects: each
   language has one stack (Gradle Kotlin DSL for [Kotlin](docs/kotlin.md), [`pyproject.toml` with uv for Python](docs/python.md),
-  npm with [Biome for TypeScript](docs/typescript.md), Cargo with [Clippy for Rust](docs/rust.md)).
+  npm with [Biome for TypeScript](docs/typescript.md), Cargo with [Clippy for Rust](docs/rust.md),
+  POSIX `sh` with [ShellCheck and shfmt for shell scripts](docs/shell.md)).
   An ecosystem ruleset ships pinned tools in its `mise.toml` (Kotlin is the exception: ktlint and
   detekt are Gradle plugins and stay in each repository's build, see `docs/kotlin.md`) and Rules that verify
   the stack, the single linter configuration per tool, the

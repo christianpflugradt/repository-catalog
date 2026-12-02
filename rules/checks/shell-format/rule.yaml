@@ -1,0 +1,16 @@
+purpose: Keep shell scripts formatted with shfmt as POSIX sh.
+problem: Unformatted scripts fill diffs with noise, and shfmt guesses the dialect from the shebang and the extension.
+value: The same formatter gives maintainers consistent results locally and in CI, for every script.
+conditions:
+  - statement: The [*] section of .editorconfig sets shell_variant = posix and simplify = true.
+    rationale: shfmt ignores .editorconfig as soon as a flag such as -ln or -s is passed, and a [*.sh] section would miss scripts without extension.
+  - statement: shfmt reports no difference for any discovered script.
+    rationale: The style of indentation comes from the same .editorconfig.
+  - statement: The check only verifies and leaves scripts untouched.
+    rationale: Writing the format stays with the repository's format task.
+success_criteria:
+  - A difference or an EditorConfig violation fails.
+  - A syntax error, a missing tool, or a run in which shfmt does not recognise every discovered script is an ERROR.
+placement: The Rule belongs to the shell ecosystem and applies to repositories that track shell scripts.
+references:
+  - docs/shell.md

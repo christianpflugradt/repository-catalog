@@ -7,7 +7,7 @@ tool or version can never reach a repository without it.
 
 | Ruleset | Tools |
 | --- | --- |
-| `repository-conventions` | `jactionlint`, `shellcheck`, `shfmt`, `yq` |
+| `repository-conventions` | `jactionlint`, `shellcheck`, `yq` |
 | `security` | `gitleaks`, `yq` |
 | `open-source-software` | `yq` |
 | `private-repositories` | `yq` |
@@ -16,7 +16,14 @@ tool or version can never reach a repository without it.
 | `python` | `ruff`, `pipx:basedpyright` |
 | `typescript` | `aqua:biomejs/biome` |
 | `rust` | `github:bnjbvr/cargo-machete` |
+| `shell` | `shellcheck`, `shfmt` |
 | `kotlin` | none: ktlint and detekt are Gradle plugins of each repository, see [Kotlin](kotlin.md) |
+
+`shellcheck` is listed in both `repository-conventions` and `shell`, at the same version.
+`jactionlint` runs ShellCheck on the `run:` blocks of workflows when `shellcheck` is on the
+`PATH`, so the baseline must keep providing it for repositories without shell scripts. mise
+merges equal entries of several included files. Renovate's mise manager updates the dependency by
+name, so one change should move both files. Keep the versions equal.
 
 Languages, runtimes, formatters outside the imported rulesets and the pinned
 `github:please-behave/cli` stay in the repository's `mise.toml`. Python and uv

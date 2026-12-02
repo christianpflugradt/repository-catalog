@@ -6,7 +6,7 @@ audience: >-
 commonality: >-
   Each rule records a baseline that holds for every repository: shared formatting,
   a uniform commit history, the same basic commands, continuous updates, a lean,
-  usable AGENTS.md and workflows and shell scripts that are free of syntax mistakes.
+  usable AGENTS.md and workflows that are free of syntax mistakes.
   They can be evaluated locally. A repository that owns rules also needs a way to publish their metadata.
 rules:
   - rule: editorconfig
@@ -25,10 +25,6 @@ rules:
     role: Finds mistakes in GitHub workflows, which almost every repository has, before the push.
   - rule: rule-registration-workflow
     role: Checks that GitHub repositories with their own rules can register committed versions.
-  - rule: shell-scripts
-    role: Keeps shell scripts, which almost every repository has, portable and free of typical mistakes.
-  - rule: format-shell
-    role: Keeps shell scripts formatted with shfmt so that style is uniform without review.
   - rule: agents-size
     role: Keeps AGENTS.md small.
   - rule: agents-quality
@@ -36,7 +32,7 @@ rules:
 admission:
   - The rule applies to every repository, regardless of software, visibility or technology.
   - It works through Git hooks alone, without CI, and stays lightweight.
-  - It records a baseline and does not dictate the choice of tools; a rule that merely passes one command to local tooling stays local, unless nearly every repository has the matter regardless of any technology decision, as with workflows and shell scripts.
+  - It records a baseline and does not dictate the choice of tools; a rule that merely passes one command to local tooling stays local, unless nearly every repository has the matter regardless of any technology decision, as with workflows.
   - It does not duplicate another rule of the set.
 excluded:
   - description: Licenses and the structure of CI and statistics workflows.
@@ -47,6 +43,9 @@ excluded:
     ruleset: security
   - description: Formatters and linters as rules.
     rationale: They are a choice of tools and stay local in each repository.
+  - description: Shell script checks.
+    rationale: Shell scripts are an ecosystem of their own and belong to the shell ruleset.
+    ruleset: shell
 complements:
   - ruleset: open-source-software
     rationale: Adds what only open-source repositories need on top of the baseline.
@@ -54,6 +53,8 @@ complements:
     rationale: Adds what private repositories need on top of the baseline.
   - ruleset: security
     rationale: Adds the security policy on top of the baseline.
+  - ruleset: shell
+    rationale: Adds the shell script checks for repositories that track scripts.
 execution_points: >-
   The rules run at pre-commit and check, so that they work through Git hooks alone
   and CI repeats the same checks. The two commit rules run at commit-msg because the

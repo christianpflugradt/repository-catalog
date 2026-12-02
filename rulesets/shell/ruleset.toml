@@ -1,0 +1,11 @@
+id = "shell"
+version = "1.0"
+name = "Shell"
+description = "Verify the shell script stack, linting and formatting"
+run_at = ["pre-push", "check"]
+rules = [
+  "rules/checks/shell-stack",
+  "rules/checks/shell-lint",
+  "rules/checks/shell-suppressions",
+  { id = "rules/checks/shell-format", run_at = ["pre-commit", "pre-push", "check"] },
+]

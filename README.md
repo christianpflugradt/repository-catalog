@@ -8,7 +8,7 @@ that apply to a repository; each bundle adds to the others.
 
 | Ruleset path | Repository group | Execution points | Current rules |
 | --- | --- | --- | --- |
-| `rulesets/repository-conventions` | Every repository, public or private, software or otherwise | `pre-commit`, `check`; `commit-msg` for commit rules | `AGENTS.md` size limit, EditorConfig baseline, Conventional Commit syntax and advisory header wording, mise governor pin with `format`, `verify` and `setup` tasks, Renovate baseline, workflow syntax with `jactionlint`, rule registration setup, portable POSIX `sh` scripts checked with ShellCheck |
+| `rulesets/repository-conventions` | Every repository, public or private, software or otherwise | `pre-commit`, `check`; `commit-msg` for commit rules | `AGENTS.md` size limit, EditorConfig baseline, Conventional Commit syntax and advisory header wording, mise governor pin with `format`, `verify` and `setup` tasks, Renovate baseline, workflow syntax with `jactionlint`, rule registration setup |
 | `rulesets/open-source-software` | Open-source software | `check`, `pre-push` | Approved license, CI and Statistics workflow structure, GitHub metadata |
 | `rulesets/private-repositories` | Private repositories on the free Actions minutes, instead of open-source software | `check`, `pre-push` | CI for pull requests and main with bounded jobs, Renovate rebase policy, private visibility |
 | `rulesets/releasable-open-source-software` | Releasable open-source software | `check`, `pre-push` | `release` task, release workflow structure |
@@ -17,6 +17,7 @@ that apply to a repository; each bundle adds to the others.
 | `rulesets/python` | Repositories with tracked Python sources | `pre-push`, `check`; also `pre-commit` for formatting | Python dependency conventions, Ruff lint and format, basedpyright type checking |
 | `rulesets/kotlin` | Repositories with tracked Kotlin sources | `pre-push`, `check`; also `pre-commit` for formatting | Gradle Kotlin DSL stack, ktlint format, detekt lint with all rules, no inline suppressions |
 | `rulesets/typescript` | Repositories with tracked TypeScript sources | `pre-push`, `check`; also `pre-commit` for formatting | npm lockfiles, Biome lint and format, no inline suppressions, strict TypeScript checking |
+| `rulesets/shell` | Repositories with tracked shell scripts | `pre-push`, `check`; also `pre-commit` for formatting | Scripts found by content, POSIX `sh` shebang, ShellCheck with all checks, no inline directives, shfmt as POSIX `sh` |
 | `rulesets/rust` | Repositories with tracked Rust sources | `pre-push`, `check`; also `pre-commit` for formatting | Cargo stack, Clippy baseline, rustfmt defaults, no inline suppressions, unused dependencies |
 
 Repository conventions stay lightweight and work through Git hooks alone; `check` adds the same checks to CI.
@@ -29,8 +30,7 @@ The catalog standardizes principles and, per language ecosystem, one stack. It p
 no language and places no limit on the artifact a repository produces: a compiled binary,
 a JAR, several container images or a deployment all fit. Structure and policy are shared
 where there is no legitimate reason to deviate; where there is one, the choice stays local.
-Besides a small layer of governance tooling and the glue around a project, such as shell
-scripts, the catalog sets the tools of an ecosystem (build tool, linter, type checker) in the
+Besides a small layer of governance tooling and the glue around a project, the catalog sets the tools of an ecosystem (build tool, linter, type checker) in the
 ecosystem's own ruleset, which only repositories that use the language import.
 The platform it works on (Please Behave, GitHub, mise, Renovate) is its environment,
 not a constraint on what is built.
@@ -90,13 +90,14 @@ the Gemini operations themselves still require network access.
 
 | Bundle | Required consumer configuration | Tools and credentials |
 | --- | --- | --- |
-| Repository conventions | `agents-size.max_tokens`; `commit-message.scopes_file`; independent `gemini-flash-lite` and `gemini-flash` adapter profile imports | Python 3.9+ (3.11+ for the mise and registration checks), Git, `jactionlint`, yq v4, ShellCheck and `GEMINI_API_KEY` for the wording and `AGENTS.md` reviews |
+| Repository conventions | `agents-size.max_tokens`; `commit-message.scopes_file`; independent `gemini-flash-lite` and `gemini-flash` adapter profile imports | Python 3.9+ (3.11+ for the mise and registration checks), Git, `jactionlint`, yq v4, ShellCheck (for the workflow analysis) and `GEMINI_API_KEY` for the wording and `AGENTS.md` reviews |
 | Open-source software | `license.target`, usually `LICENSE` | Python 3.9+, Git, `yq`; network and optionally `GITHUB_TOKEN` for `github-metadata` at `check` |
 | Private repositories | none | Python 3.9+, Git, `yq`; `GITHUB_REPOSITORY` and `GITHUB_TOKEN` for `private-visibility` at `check` |
 | Releasable open-source software | none | Python 3.11+, Git |
 | Security | `dependency-audit-workflow.dependencies`, `audited` or `none` | Python 3.9+, Git, `yq`, Gitleaks v8 with `gitleaks dir` |
 | Why | none | Git, Python 3.11+, `yq` v4, Pandoc |
 | Python | `.ruff.toml` and `pyrightconfig.json` | Git, Python 3.11+, uv for setup, Ruff, basedpyright |
+| Shell | `.shellcheckrc` and the `[*]` section of `.editorconfig` | Git, Python 3.11+, ShellCheck, shfmt |
 | Kotlin | `.editorconfig` and `detekt.yml` | Git, Python 3.11+, JDK and `./gradlew` of the repository with the ktlint and detekt Gradle plugins; no tools from the ruleset |
 
 The Gemini adapters accept adapter protocol version `1` and return it in the

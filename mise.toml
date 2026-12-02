@@ -5,6 +5,7 @@ include = [
   "rulesets/why/mise.toml",
   "rulesets/python/mise.toml",
   "rulesets/rust/mise.toml",
+  "rulesets/shell/mise.toml",
 ]
 
 [tools]
@@ -18,8 +19,8 @@ description = "Install the locked release action dependencies"
 run = "npm ci --ignore-scripts --prefix actions/release"
 
 [tasks.format]
-description = "Format Python and shell sources"
-run = ["ruff format", "git ls-files -z '*.sh' | xargs -0 -r shfmt -w"]
+description = "Format Python sources"
+run = "ruff format"
 
 [tasks.verify]
 description = "Run the deterministic Please Behave checks and stop at the first blocker"

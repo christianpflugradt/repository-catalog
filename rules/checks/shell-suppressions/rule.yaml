@@ -1,0 +1,14 @@
+purpose: Keep every ShellCheck exception in .shellcheckrc.
+problem: Inline directives switch checks off where reviewers rarely look and do not show up in the configuration.
+value: Exceptions stay visible in one file, with the reason beside them.
+conditions:
+  - statement: No tracked script contains a # shellcheck directive, except source= with a path other than /dev/null.
+    rationale: disable, shell, enable and source=/dev/null hide findings at the place of the code.
+success_criteria:
+  - A directive fails and the message names file and line.
+  - Scripts without extension and in hidden directories are scanned, and listed exceptions are skipped.
+limitations:
+  - The scan is line based. Text that looks like a directive in a here-document or a string also fails.
+placement: The Rule belongs to the shell ecosystem and applies to repositories that track shell scripts.
+references:
+  - docs/shell.md

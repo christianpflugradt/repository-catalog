@@ -80,3 +80,18 @@ The repository file replaces `why/repositories.yaml`, and test citations use the
 that the new `why-citations` Rule reads. Consumers migrate together with their next ruleset update:
 rename the file, declare `code` and `tests`, mark the citations, remove the `rulesets/why-components`
 import and its parameter, and drop local copies of these Rules. The `rulesets/why-components` set was removed once every consumer had migrated.
+
+## Shell ruleset
+
+Shell script checks moved from `rulesets/repository-conventions` to the new `rulesets/shell`:
+the Rules `shell-scripts` and `format-shell` were removed, and `shell-stack`, `shell-lint`,
+`shell-suppressions` and `shell-format` replace them (see [Shell](shell.md)). The change is breaking,
+so `repository-conventions` is at version 2.0. Existing full commit pins keep the old Rules.
+
+When updating the pin, repositories that track shell scripts import `rulesets/shell`, add the
+root `.shellcheckrc` baseline and the `shell_variant` and `simplify` keys to the `[*]` section of
+`.editorconfig`, and include `rulesets/shell/mise.toml` instead of local ShellCheck and shfmt pins.
+Scripts without extension are now examined, and `.please/shell-exceptions.txt` keeps its semantics.
+Repositories without shell scripts import nothing. Their `format` tasks may drop lines such as
+`xargs -0 -r shfmt`, which never started shfmt without input. `repository-conventions` still ships
+`shellcheck`, because `jactionlint` uses it for workflow `run:` blocks.
