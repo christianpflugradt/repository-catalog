@@ -3,9 +3,9 @@
 import json
 import stat
 import subprocess
-from pathlib import Path
 import sys
-
+from pathlib import Path
+from typing import cast
 
 # Imported rule resources must remain immutable.
 sys.dont_write_bytecode = True
@@ -13,21 +13,26 @@ sys.dont_write_bytecode = True
 SNAPSHOTS = {"pre-commit": "worktree", "check": "worktree", "pre-push": "head"}
 
 
-def execution_point(context_file):
-    with open(context_file, encoding="utf-8") as handle:
-        point = json.load(handle).get("execution_point")
+def as_dict(value: object) -> dict[str, object]:
+    return cast("dict[str, object]", value) if isinstance(value, dict) else {}
+
+
+def execution_point(context_file: str) -> str:
+    with Path(context_file).open(encoding="utf-8") as handle:
+        context = cast("object", json.load(handle))
+    point = as_dict(context).get("execution_point")
     if not isinstance(point, str) or not point:
         raise ValueError("run context has no execution point")
     return point
 
 
-def select_snapshot(point):
+def select_snapshot(point: str) -> str:
     if point not in SNAPSHOTS:
         raise ValueError(f"unsupported execution point: {point}")
     return SNAPSHOTS[point]
 
 
-def read_file(selected, name):
+def read_file(selected: str, name: str) -> bytes | None:
     """Return the bytes of a root file in the selected snapshot, or None when it is absent."""
     if selected == "head":
         listed = subprocess.run(["git", "ls-tree", "-z", "HEAD", "--", f":(literal){name}"], capture_output=True, check=False)
@@ -51,9 +56,10 @@ def read_file(selected, name):
     return path.read_bytes()
 
 
+ARGUMENT_COUNT = 2
 TARGET = ".editorconfig"
 # Section glob -> required properties. Other sections and properties are the repository's own.
-BASELINE = {
+BASELINE: dict[str | None, dict[str, str]] = {
     None: {"root": "true"},
     "*": {
         "charset": "utf-8",
@@ -68,26 +74,26 @@ BASELINE = {
 }
 
 
-def parse(text):
+def parse(text: str) -> dict[str | None, dict[str, str]]:
     """Return {section glob or None: {key: value}}; keys and values are case-insensitive."""
-    sections = {None: {}}
+    sections: dict[str | None, dict[str, str]] = {None: {}}
     current = None
-    for line in text.splitlines():
-        line = line.strip()
+    for raw in text.splitlines():
+        line = raw.strip()
         if not line or line[0] in "#;":
             continue
         if line[0] == "[" and line[-1] == "]":
             current = line[1:-1]
-            sections.setdefault(current, {})
+            _ = sections.setdefault(current, {})
         elif "=" in line:
             key, value = line.split("=", 1)
             sections[current][key.strip().lower()] = value.strip().lower()
     return sections
 
 
-def violations(text):
+def violations(text: str) -> list[str]:
     sections = parse(text)
-    found = []
+    found: list[str] = []
     for glob, required in BASELINE.items():
         label = "preamble" if glob is None else f"[{glob}]"
         if glob is not None and glob not in sections:
@@ -100,8 +106,8 @@ def violations(text):
     return found
 
 
-def main():
-    if len(sys.argv) != 2:
+def main() -> int:
+    if len(sys.argv) != ARGUMENT_COUNT:
         raise ValueError("expected one argument: context file")
     point = execution_point(sys.argv[1])
     content = read_file(select_snapshot(point), TARGET)
@@ -124,4 +130,4 @@ if __name__ == "__main__":
         sys.exit(2)
     except Exception as exc:  # A crash is a technical failure, never a FAIL verdict.
         print(f"ERROR: unexpected {type(exc).__name__}", file=sys.stderr)
-        sys.exit(2)
+        raise SystemExit(2) from exc

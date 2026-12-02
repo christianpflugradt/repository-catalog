@@ -4,43 +4,53 @@ import json
 import re
 import stat
 import subprocess
-from pathlib import Path
 import sys
+from collections.abc import Callable
+from pathlib import Path
+from typing import cast
 
 # Imported rule resources must remain immutable.
 sys.dont_write_bytecode = True
 
 SNAPSHOTS = {"pre-commit": "worktree", "check": "worktree", "pre-push": "head"}
+REGULAR_MODES = (b"100644", b"100755")
+EXPECTED_ARGUMENTS = 2
 
 
-def execution_point(context_file):
-    with open(context_file, encoding="utf-8") as handle:
-        point = json.load(handle).get("execution_point")
+def mapping(value: object) -> dict[str, object]:
+    return cast("dict[str, object]", value) if isinstance(value, dict) else {}
+
+
+def execution_point(context_file: str) -> str:
+    with Path(context_file).open(encoding="utf-8") as handle:
+        document = cast("object", json.load(handle))
+    point = mapping(document).get("execution_point")
     if not isinstance(point, str) or not point:
         raise ValueError("run context has no execution point")
     return point
 
 
-def select_snapshot(point):
+def select_snapshot(point: str) -> str:
     if point not in SNAPSHOTS:
         raise ValueError(f"unsupported execution point: {point}")
     return SNAPSHOTS[point]
 
 
-def read_file(selected, name):
-    """Return the bytes of a root file in the selected snapshot, or None when it is absent."""
-    if selected == "head":
-        listed = subprocess.run(["git", "ls-tree", "-z", "HEAD", "--", f":(literal){name}"], capture_output=True, check=False)
-        if listed.returncode != 0:
-            raise RuntimeError(listed.stderr.decode(errors="replace").strip())
-        if not listed.stdout:
-            return None
-        if listed.stdout.split(b" ", 1)[0] not in (b"100644", b"100755"):
-            raise RuntimeError(f"{name} is not a regular file in HEAD")
-        shown = subprocess.run(["git", "show", f"HEAD:{name}"], capture_output=True, check=False)
-        if shown.returncode != 0:
-            raise RuntimeError(shown.stderr.decode(errors="replace").strip())
-        return shown.stdout
+def read_head(name: str) -> bytes | None:
+    listed = subprocess.run(["git", "ls-tree", "-z", "HEAD", "--", f":(literal){name}"], capture_output=True, check=False)
+    if listed.returncode != 0:
+        raise RuntimeError(listed.stderr.decode(errors="replace").strip())
+    if not listed.stdout:
+        return None
+    if listed.stdout.split(b" ", 1)[0] not in REGULAR_MODES:
+        raise RuntimeError(f"{name} is not a regular file in HEAD")
+    shown = subprocess.run(["git", "show", f"HEAD:{name}"], capture_output=True, check=False)
+    if shown.returncode != 0:
+        raise RuntimeError(shown.stderr.decode(errors="replace").strip())
+    return shown.stdout
+
+
+def read_worktree(name: str) -> bytes | None:
     path = Path.cwd().resolve() / name
     try:
         mode = path.lstat().st_mode
@@ -51,47 +61,52 @@ def read_file(selected, name):
     return path.read_bytes()
 
 
-def parse(content):
+def read_file(selected: str, name: str) -> bytes | None:
+    """Return the bytes of a root file in the selected snapshot, or None when it is absent."""
+    return read_head(name) if selected == "head" else read_worktree(name)
+
+
+def parse(content: bytes) -> dict[str, object]:
     """Return the workflow as a dict; invalid YAML or a non-mapping document is a technical failure."""
-    result = subprocess.run(["yq", "--output-format=json", "."], input=content, capture_output=True)
+    result = subprocess.run(["yq", "--output-format=json", "."], input=content, capture_output=True, check=False)
     if result.returncode:
         raise ValueError(f"yq cannot parse the workflow: {result.stderr.decode(errors='replace').strip()}")
-    document = json.loads(result.stdout)
-    if not isinstance(document, dict):
-        raise ValueError("the workflow is not a YAML mapping")
-    return document
+    document = cast("object", json.loads(result.stdout))
+    if isinstance(document, dict):
+        return cast("dict[str, object]", document)
+    raise ValueError("the workflow is not a YAML mapping")
 
 
-def flag(value):
+def flag(value: object) -> str:
     """Compare booleans and their quoted spellings alike."""
     return str(value).lower()
 
 
-def as_list(value):
+def as_list(value: object) -> list[object]:
     if value is None:
         return []
-    return value if isinstance(value, list) else [value]
+    return cast("list[object]", value) if isinstance(value, list) else [value]
 
 
-def as_dict(value):
-    return value if isinstance(value, dict) else {}
+def as_dict(value: object) -> dict[str, object]:
+    return mapping(value)
 
 
-def triggers(document):
+def triggers(document: dict[str, object]) -> dict[str, object]:
     """Map each trigger event to its configuration, whichever form `on` is written in."""
     declared = document.get("on")
     if isinstance(declared, dict):
-        return declared
+        return cast("dict[str, object]", declared)
     return {event: None for event in as_list(declared) if isinstance(event, str)}
 
 
-def jobs(document):
+def jobs(document: dict[str, object]) -> dict[str, dict[str, object]]:
     return {name: as_dict(job) for name, job in as_dict(document.get("jobs")).items()}
 
 
-def common(document):
+def common(document: dict[str, object]) -> list[str]:
     """Rules every shared workflow follows: read-only default permissions and timeouts."""
-    found = []
+    found: list[str] = []
     if document.get("permissions") != {"contents": "read"}:
         found.append("top-level permissions must be exactly contents: read")
     for job_id, job in jobs(document).items():
@@ -101,9 +116,9 @@ def common(document):
     return found
 
 
-def run(argv, name, violations):
+def run(argv: list[str], name: str, violations: Callable[[dict[str, object]], list[str]]) -> int:
     """Evaluate one workflow file of the snapshot selected by the execution point; return the exit status."""
-    if len(argv) != 2:
+    if len(argv) != EXPECTED_ARGUMENTS:
         raise ValueError("expected argument: context file")
     point = execution_point(argv[1])
     target = f".github/workflows/{name}"
@@ -125,16 +140,18 @@ GOVERNANCE = "christianpflugradt/repository-catalog"
 CHECK = ".github/workflows/ci-check-private.yml"
 GATEWAY_URL = {"GATEWAY_URL": "${{ secrets.GATEWAY_URL }}"}
 GATEWAY_KEY = {"GATEWAY_KEY": "${{ secrets.GATEWAY_KEY }}"}
+SECRETS_SCOPE = "job check may pass only GATEWAY_URL and, with the URL, GATEWAY_KEY as the secrets of the same name,"
+SECRETS_REASON = "because the reviews stay out of private CI"
 
 
-def governed(job, path):
+def governed(job: dict[str, object], path: str) -> bool:
     """True when the job calls the shared workflow of the governance repository, pinned to a full commit SHA."""
     return re.fullmatch(rf"{re.escape(GOVERNANCE)}/{re.escape(path)}@[0-9a-f]{{40}}( #.*)?", str(job.get("uses", ""))) is not None
 
 
-def check_violations(job):
+def check_violations(job: dict[str, object]) -> list[str]:
     """The caller job only calls the shared workflow, which runs no reviews, and hands over at most the gateway secrets."""
-    found = []
+    found: list[str] = []
     if not governed(job, CHECK):
         found.append(f"job check must use the shared workflow {CHECK} pinned to a full commit SHA")
     if "steps" in job:
@@ -143,19 +160,14 @@ def check_violations(job):
     if inputs.get("runner") is not None and not RUNNER.fullmatch(str(inputs["runner"])):
         found.append(f"input runner must name a versioned runner such as ubuntu-26.04, not {inputs['runner']!r}")
     if as_dict(job.get("secrets")) not in ({}, GATEWAY_URL, GATEWAY_URL | GATEWAY_KEY):
-        found.append(
-            "job check may pass only GATEWAY_URL and, with the URL, GATEWAY_KEY as the secrets of the same name, "
-            "because the reviews stay out of private CI"
-        )
+        found.append(f"{SECRETS_SCOPE} {SECRETS_REASON}")
     if "matrix" in as_dict(job.get("strategy")):
         found.append("job check must not use a matrix")
     return found
 
 
-def violations(document):
-    found = []
-    if document.get("name") != "CI":
-        found.append('name must be "CI"')
+def trigger_violations(document: dict[str, object]) -> list[str]:
+    found: list[str] = []
     events = triggers(document)
     if "pull_request" not in events:
         found.append("must run on pull_request")
@@ -164,6 +176,14 @@ def violations(document):
         found.append(f"may only run on pull_request, push to main and workflow_dispatch, not on {', '.join(extra)}")
     if "push" in events and as_list(as_dict(events["push"]).get("branches")) != ["main"]:
         found.append("push must be limited to branches: [main]")
+    return found
+
+
+def violations(document: dict[str, object]) -> list[str]:
+    found: list[str] = []
+    if document.get("name") != "CI":
+        found.append('name must be "CI"')
+    found += trigger_violations(document)
     if flag(as_dict(document.get("concurrency")).get("cancel-in-progress")) != "true":
         found.append("requires concurrency with cancel-in-progress: true")
     job = jobs(document).get("check")
@@ -174,7 +194,7 @@ def violations(document):
     return found + common(document)
 
 
-def main():
+def main() -> int:
     return run(sys.argv, "ci.yml", violations)
 
 
@@ -184,6 +204,6 @@ if __name__ == "__main__":
     except (OSError, RuntimeError, ValueError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         sys.exit(2)
-    except Exception as exc:  # A crash is a technical failure, never a FAIL verdict.
+    except Exception as exc:
         print(f"ERROR: unexpected {type(exc).__name__}", file=sys.stderr)
-        sys.exit(2)
+        raise SystemExit(2) from exc

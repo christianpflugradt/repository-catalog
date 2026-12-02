@@ -1,100 +1,125 @@
 """Baseline detection, snapshots and technical failures of the renovate-baseline check."""
 
 import copy
-import json
 import importlib.util
-from pathlib import Path
+import json
 import subprocess
 import sys
 import tempfile
 import unittest
+from collections.abc import Callable
+from pathlib import Path
+from typing import Protocol, cast
+
+type Json = dict[str, object]
+
+MONTHLY = ":maintainLockFilesMonthly"
+MAJOR = "major"
+CLI_EXCLUSION = "!please-behave/cli"
+ACTION_EXCLUSION = "!please-behave/action"
 
 
-def write_context(directory, point, **fields):
+class Check(Protocol):
+    def violations(self, config: object) -> list[str]: ...
+
+
+def write_context(directory: str, point: str) -> str:
     path = Path(directory) / f"context-{point}.json"
-    path.write_text(json.dumps(dict(execution_point=point, **fields)))
+    _ = path.write_text(json.dumps({"execution_point": point}), encoding="utf-8")
     return str(path)
 
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "rules/checks/renovate-baseline/check.py"
-spec = importlib.util.spec_from_file_location("renovate_baseline", SCRIPT)
-mod = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(mod)
-
-BASELINE = json.loads((ROOT / "renovate.json").read_text())
 
 
-def changed(mutate):
+def load_check() -> Check:
+    spec = importlib.util.spec_from_file_location("renovate_baseline", SCRIPT)
+    if spec is None or spec.loader is None:
+        raise ImportError(SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return cast("Check", cast("object", module))
+
+
+mod = load_check()
+
+BASELINE = cast("Json", json.loads((ROOT / "renovate.json").read_text(encoding="utf-8")))
+
+
+def changed(mutate: Callable[[Json], object]) -> Json:
     config = copy.deepcopy(BASELINE)
-    mutate(config)
+    _ = mutate(config)
     return config
 
 
-def rule(config, key, value):
-    return next(r for r in config["packageRules"] if value in r.get(key, []))
+def strings(config: Json, key: str) -> list[str]:
+    return cast("list[str]", config[key])
+
+
+def rule(config: Json, key: str, value: str) -> Json:
+    rules = cast("list[Json]", config["packageRules"])
+    return next(r for r in rules if value in cast("list[str]", r.get(key, [])))
 
 
 class BaselineTests(unittest.TestCase):
-    def test_repository_file_and_extensions_pass(self):
+    def test_repository_file_and_extensions_pass(self) -> None:
         self.assertEqual(mod.violations(BASELINE), [])
         extended = changed(lambda c: c.update(automerge=False, rebaseWhen="behind-base-branch"))
-        extended["packageRules"].append({"matchPackageNames": ["eclipse-temurin"], "allowedVersions": "/^21/"})
+        cast("list[Json]", extended["packageRules"]).append({"matchPackageNames": ["eclipse-temurin"], "allowedVersions": "/^21/"})
         self.assertEqual(mod.violations(extended), [])
 
-    def test_lock_file_maintenance_is_required_in_any_accepted_form(self):
-        without = changed(lambda c: c["extends"].remove(":maintainLockFilesMonthly"))
+    def test_lock_file_maintenance_is_required_in_any_accepted_form(self) -> None:
+        without = changed(lambda c: strings(c, "extends").remove(MONTHLY))
         self.assertTrue(any("lock file maintenance" in message for message in mod.violations(without)))
         for preset in (":maintainLockFilesDaily", ":maintainLockFilesWeekly"):
-            self.assertEqual(
-                mod.violations(changed(lambda c, p=preset: c["extends"].__setitem__(c["extends"].index(":maintainLockFilesMonthly"), p))),
-                [],
-            )
-        enabled = changed(lambda c: (c["extends"].remove(":maintainLockFilesMonthly"), c.update(lockFileMaintenance={"enabled": True})))
+            replaced = changed(lambda c, p=preset: strings(c, "extends").__setitem__(strings(c, "extends").index(MONTHLY), p))
+            self.assertEqual(mod.violations(replaced), [])
+        enabled = changed(lambda c: (strings(c, "extends").remove(MONTHLY), c.update(lockFileMaintenance={"enabled": True})))
         self.assertEqual(mod.violations(enabled), [])
-        disabled = changed(lambda c: (c["extends"].remove(":maintainLockFilesMonthly"), c.update(lockFileMaintenance={"enabled": False})))
+        disabled = changed(lambda c: (strings(c, "extends").remove(MONTHLY), c.update(lockFileMaintenance={"enabled": False})))
         self.assertTrue(mod.violations(disabled))
 
-    def test_equivalent_forms_pass(self):
-        def mutate(config):
+    def test_equivalent_forms_pass(self) -> None:
+        def mutate(config: Json) -> None:
             config["minimumReleaseAge"] = "1 week"
-            rule(config, "matchUpdateTypes", "major")["minimumReleaseAge"] = "2 weeks"
-            rule(config, "matchManagers", "github-actions")["matchPackageNames"].insert(0, "!please-behave/cli")
-            config["packageRules"].append(
-                {"matchFileNames": [".github/**"], "minimumReleaseAge": "14 days", "matchPackageNames": ["!please-behave/action"]}
+            rule(config, "matchUpdateTypes", MAJOR)["minimumReleaseAge"] = "2 weeks"
+            strings(rule(config, "matchManagers", "github-actions"), "matchPackageNames").insert(0, CLI_EXCLUSION)
+            cast("list[Json]", config["packageRules"]).append(
+                {"matchFileNames": [".github/**"], "minimumReleaseAge": "14 days", "matchPackageNames": [ACTION_EXCLUSION]}
             )
 
         self.assertEqual(mod.violations(changed(mutate)), [])
 
-    def test_deviations_are_reported(self):
-        def drop_rule(key, value):
-            return lambda c: c["packageRules"].remove(rule(c, key, value))
+    def test_deviations_are_reported(self) -> None:
+        def drop_rule(key: str, value: str) -> Callable[[Json], object]:
+            return lambda c: cast("list[Json]", c["packageRules"]).remove(rule(c, key, value))
 
-        cases = {
+        cases: dict[str, tuple[object, int]] = {
             "empty": ({}, 7),
-            "no governor": (changed(lambda c: c.update(extends=["config:best-practices", ":maintainLockFilesMonthly"])), 1),
+            "no governor": (changed(lambda c: c.update(extends=["config:best-practices", MONTHLY])), 1),
             "platform automerge": (changed(lambda c: c.update(platformAutomerge=True)), 1),
             "short default age": (changed(lambda c: c.update(minimumReleaseAge="6 days")), 1),
             "unsupported age": (changed(lambda c: c.update(minimumReleaseAge="a week")), 1),
-            "no major rule": (changed(drop_rule("matchUpdateTypes", "major")), 1),
-            "short major age": (changed(lambda c: rule(c, "matchUpdateTypes", "major").update(minimumReleaseAge="13 days")), 1),
+            "no major rule": (changed(drop_rule("matchUpdateTypes", MAJOR)), 1),
+            "short major age": (changed(lambda c: rule(c, "matchUpdateTypes", MAJOR).update(minimumReleaseAge="13 days")), 1),
             "major delays cli": (
-                changed(lambda c: rule(c, "matchUpdateTypes", "major")["matchPackageNames"].remove("!please-behave/cli")),
+                changed(lambda c: strings(rule(c, "matchUpdateTypes", MAJOR), "matchPackageNames").remove(CLI_EXCLUSION)),
                 1,
             ),
             "major delays action": (
-                changed(lambda c: rule(c, "matchUpdateTypes", "major")["matchPackageNames"].remove("!please-behave/action")),
+                changed(lambda c: strings(rule(c, "matchUpdateTypes", MAJOR), "matchPackageNames").remove(ACTION_EXCLUSION)),
                 1,
             ),
             "no actions rule": (changed(drop_rule("matchManagers", "github-actions")), 1),
             "actions delay action": (
-                changed(lambda c: rule(c, "matchManagers", "github-actions")["matchPackageNames"].remove("!please-behave/action")),
+                changed(lambda c: strings(rule(c, "matchManagers", "github-actions"), "matchPackageNames").remove(ACTION_EXCLUSION)),
                 1,
             ),
             "actions without exclusions": (changed(lambda c: rule(c, "matchManagers", "github-actions").pop("matchPackageNames")), 1),
             "no automerge": (changed(lambda c: rule(c, "matchUpdateTypes", "minor").update(automerge=False)), 1),
-            "major automerge": (changed(lambda c: rule(c, "matchUpdateTypes", "minor")["matchUpdateTypes"].append("major")), 1),
-            "patch missing": (changed(lambda c: rule(c, "matchUpdateTypes", "minor")["matchUpdateTypes"].remove("patch")), 1),
+            "major automerge": (changed(lambda c: strings(rule(c, "matchUpdateTypes", "minor"), "matchUpdateTypes").append(MAJOR)), 1),
+            "patch missing": (changed(lambda c: strings(rule(c, "matchUpdateTypes", "minor"), "matchUpdateTypes").remove("patch")), 1),
             "not an object": ([], 1),
             "malformed values": ({"extends": "x", "packageRules": ["x", {"matchUpdateTypes": "major"}]}, 7),
         }
@@ -104,7 +129,7 @@ class BaselineTests(unittest.TestCase):
 
 
 class CommandTests(unittest.TestCase):
-    def run_check(self, point, content):
+    def run_check(self, point: str, content: str | bytes | None) -> subprocess.CompletedProcess[str]:
         with tempfile.TemporaryDirectory(prefix="renovate-baseline-") as temporary:
             repo = Path(temporary)
             for args in (
@@ -113,15 +138,15 @@ class CommandTests(unittest.TestCase):
                 ["config", "user.email", "t@example.invalid"],
                 ["config", "commit.gpgsign", "false"],
             ):
-                subprocess.run(["git", *args], cwd=repo, check=True)
+                _ = subprocess.run(["git", *args], cwd=repo, check=True)
             if content is not None:
-                (repo / "renovate.json").write_bytes(content if isinstance(content, bytes) else content.encode())
-            subprocess.run(["git", "add", "."], cwd=repo, check=True)
-            subprocess.run(["git", "commit", "--quiet", "--allow-empty", "-m", "test: record"], cwd=repo, check=True)
+                _ = (repo / "renovate.json").write_bytes(content if isinstance(content, bytes) else content.encode())
+            _ = subprocess.run(["git", "add", "."], cwd=repo, check=True)
+            _ = subprocess.run(["git", "commit", "--quiet", "--allow-empty", "-m", "test: record"], cwd=repo, check=True)
             context = write_context(temporary, point)
-            return subprocess.run([sys.executable, "-B", str(SCRIPT), context], cwd=repo, capture_output=True, text=True)
+            return subprocess.run([sys.executable, "-B", str(SCRIPT), context], cwd=repo, capture_output=True, text=True, check=False)
 
-    def test_verdicts(self):
+    def test_verdicts(self) -> None:
         text = json.dumps(BASELINE)
         self.assertEqual(self.run_check("pre-commit", text).returncode, 0)
         self.assertEqual(self.run_check("check", text).returncode, 0)
@@ -131,15 +156,15 @@ class CommandTests(unittest.TestCase):
         self.assertIn("missing", missing.stdout)
         self.assertEqual(self.run_check("pre-push", "{}").returncode, 1)
 
-    def test_invalid_json_is_a_verdict(self):
+    def test_invalid_json_is_a_verdict(self) -> None:
         result = self.run_check("check", "{ not json")
         self.assertEqual(result.returncode, 1)
         self.assertIn("not valid JSON", result.stdout)
 
-    def test_unsupported_point_and_binary_file_are_errors(self):
+    def test_unsupported_point_and_binary_file_are_errors(self) -> None:
         self.assertEqual(self.run_check("commit-msg", json.dumps(BASELINE)).returncode, 2)
         self.assertEqual(self.run_check("check", b"\xff").returncode, 2)
 
 
 if __name__ == "__main__":
-    unittest.main()
+    _ = unittest.main()

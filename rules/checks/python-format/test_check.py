@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import cast
 
 SCRIPT = Path(__file__).with_name("check.py").resolve()
 
@@ -15,17 +16,17 @@ class PythonFormatTests(unittest.TestCase):
     def run_check(self, source: str, *, config: str = "", with_tool: bool = True) -> subprocess.CompletedProcess[str]:
         with tempfile.TemporaryDirectory() as temporary:
             repo = Path(temporary)
-            subprocess.run(["git", "init", "-q", str(repo)], check=True)
+            _ = subprocess.run(["git", "init", "-q", str(repo)], check=True)
             script = repo / "-script with spaces.py"
-            script.write_text(source, encoding="utf-8")
-            (repo / ".ruff.toml").write_text(config, encoding="utf-8")
-            (repo / "untracked.py").write_text("value=1\n", encoding="utf-8")
-            subprocess.run(["git", "add", "--", script.name], cwd=repo, check=True)
+            _ = script.write_text(source, encoding="utf-8")
+            _ = (repo / ".ruff.toml").write_text(config, encoding="utf-8")
+            _ = (repo / "untracked.py").write_text("value=1\n", encoding="utf-8")
+            _ = subprocess.run(["git", "add", "--", script.name], cwd=repo, check=True)
             env = os.environ.copy()
             if not with_tool:
                 tools = repo / "bin"
                 tools.mkdir()
-                (tools / "git").symlink_to(shutil.which("git"))
+                (tools / "git").symlink_to(cast("str", shutil.which("git")))
                 env["PATH"] = str(tools)
             result = subprocess.run([sys.executable, str(SCRIPT)], cwd=repo, env=env, capture_output=True, text=True, check=False)
             self.assertEqual(script.read_text(encoding="utf-8"), source)
@@ -44,4 +45,4 @@ class PythonFormatTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    _ = unittest.main()

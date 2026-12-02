@@ -5,6 +5,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import cast
 
 sys.dont_write_bytecode = True  # Imported rule resources must remain immutable.
 
@@ -15,14 +16,15 @@ TEST_DIRECTORIES = {"test", "tests", "__tests__", "spec", "specs"}
 TEST_NAME = re.compile(r"(^test_|_test\.|Tests?\.|\.(test|spec)\.)")
 
 
-def load_yaml(path):
+def load_yaml(path: Path) -> dict[str, object]:
     result = subprocess.run(["yq", "-o=json", "-I=0", ".", "-"], input=path.read_bytes(), capture_output=True, check=False)
     if result.returncode:
         raise RuntimeError(f"{path}: yq could not parse YAML")
-    return json.loads(result.stdout)
+    document = cast("object", json.loads(result.stdout))
+    return cast("dict[str, object]", document) if isinstance(document, dict) else {}
 
 
-def glob_regex(pattern):
+def glob_regex(pattern: str) -> re.Pattern[str]:
     """** crosses directories, * and ? stay within one path segment."""
     out, index = "", 0
     while index < len(pattern):
@@ -39,14 +41,15 @@ def glob_regex(pattern):
     return re.compile(out + "$")
 
 
-def repository_files():
+def repository_files() -> list[Path]:
     listing = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], capture_output=True, check=True)
     return sorted({Path(name.decode()) for name in listing.stdout.split(b"\0") if name})
 
 
-def test_files(files):
+def test_files(files: list[Path]) -> tuple[list[Path], bool]:
     """The declared test files, or the conventional ones, and whether the declaration was used."""
-    patterns = load_yaml(REPOSITORY_FILE).get("tests") if REPOSITORY_FILE.is_file() else None
+    declared = load_yaml(REPOSITORY_FILE).get("tests") if REPOSITORY_FILE.is_file() else None
+    patterns = [str(pattern) for pattern in cast("list[object]", declared)] if isinstance(declared, list) and declared else []
     if patterns:
         expressions = [glob_regex(pattern) for pattern in patterns]
         return [f for f in files if any(e.match(f.as_posix()) for e in expressions)], True
@@ -58,8 +61,8 @@ def test_files(files):
     return conventional, False
 
 
-def citations(paths):
-    cited = {}
+def citations(paths: list[Path]) -> dict[str, list[str]]:
+    cited: dict[str, list[str]] = {}
     for path in paths:
         if not path.is_file():
             continue
@@ -68,15 +71,15 @@ def citations(paths):
         except UnicodeDecodeError:
             continue
         for number, line in enumerate(lines, 1):
-            for group in MARKER.findall(line):
-                for identifier in re.findall(r"REQ-[0-9]{4}", group):
+            for group in cast("list[str]", MARKER.findall(line)):
+                for identifier in cast("list[str]", re.findall(r"REQ-[0-9]{4}", group)):
                     cited.setdefault(identifier, []).append(f"{path}:{number}")
     return cited
 
 
-def check():
+def check() -> tuple[list[str], list[str], int]:
     directory = Path("why/requirements")
-    requirements = {}
+    requirements: dict[str, dict[str, object]] = {}
     for path in sorted(directory.glob("REQ-*.yaml")) if directory.is_dir() else []:
         requirements[path.stem] = load_yaml(path)
     if not requirements:
@@ -101,20 +104,20 @@ def check():
     return errors, notes, len(requirements)
 
 
-def main():
+def main() -> int:
     errors, notes, count = check()
     for note in notes:
         print(f"NOTE: {note}")
-    assert not errors, "\n".join(errors)
+    if errors:
+        print("FAIL: " + "\n".join(errors), file=sys.stderr)
+        return 1
     print(f"PASS: {count} requirements are cited by a test or exempted")
+    return 0
 
 
 if __name__ == "__main__":
     try:
-        main()
-    except AssertionError as error:  # A verdict about the repository.
-        print(f"FAIL: {error}", file=sys.stderr)
-        sys.exit(1)
+        sys.exit(main())
     except Exception as error:  # A crash is a technical failure, never a FAIL verdict.
         print(f"ERROR: {type(error).__name__}: {error}", file=sys.stderr)
-        sys.exit(2)
+        raise SystemExit(2) from error

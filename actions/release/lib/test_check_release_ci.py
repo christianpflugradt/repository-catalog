@@ -1,111 +1,145 @@
 """Offline GitHub evidence fixtures, including successful partial reruns."""
 
-from copy import deepcopy
+from __future__ import annotations
+
 import importlib.util
-import json
-import os
-from pathlib import Path
-import tempfile
+import io
 import unittest
+from copy import deepcopy
+from http.client import HTTPMessage
+from pathlib import Path
+from typing import TYPE_CHECKING, Self, final
 from unittest.mock import patch
+from urllib.request import Request
 
-spec = importlib.util.spec_from_file_location("ci_proof", Path(__file__).with_name("check_release_ci.py"))
-mod = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(mod)
+if TYPE_CHECKING:
+    from . import check_release_ci as mod
+    from .check_release_ci import JsonObject, Policy
+else:
+    spec = importlib.util.spec_from_file_location("ci_proof", Path(__file__).with_name("check_release_ci.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
 SHA = "a" * 40
-POLICY = dict(
-    repository="christianpflugradt/PassingBy",
-    workflow=".github/workflows/ci.yml",
-    event="push",
-    branch="main",
-    required_jobs=["Check (linux)", "Check (macos)"],
-)
-ENV = dict(
-    GITHUB_SHA=SHA,
-    GITHUB_REPOSITORY=POLICY["repository"],
-    GITHUB_REPOSITORY_ID="7",
-    GITHUB_RUN_ID="99",
-    GITHUB_WORKFLOW_REF="christianpflugradt/PassingBy/.github/workflows/release.yml@refs/heads/main",
-)
+REPOSITORY = "christianpflugradt/PassingBy"
+POLICY: Policy = {
+    "repository": REPOSITORY,
+    "workflow": ".github/workflows/ci.yml",
+    "event": "push",
+    "branch": "main",
+    "required_jobs": ["Check (linux)", "Check (macos)"],
+}
+ENV = {
+    "GITHUB_SHA": SHA,
+    "GITHUB_REPOSITORY": REPOSITORY,
+    "GITHUB_REPOSITORY_ID": "7",
+    "GITHUB_RUN_ID": "99",
+    "GITHUB_WORKFLOW_REF": f"{REPOSITORY}/.github/workflows/release.yml@refs/heads/main",
+}
+PAGE_SIZE = 100
+SECOND = 2
 
 
-def job(name, attempt=1, conclusion="success", ident=1):
-    return dict(id=ident, name=name, run_id=10, head_sha=SHA, run_attempt=attempt, status="completed", conclusion=conclusion)
+def job(name: str, attempt: int = 1, conclusion: str | None = "success", ident: int = 1) -> JsonObject:
+    return {
+        "id": ident,
+        "name": name,
+        "run_id": 10,
+        "head_sha": SHA,
+        "run_attempt": attempt,
+        "status": "completed",
+        "conclusion": conclusion,
+    }
 
 
+@final
 class API:
-    def __init__(self):
-        self.run = dict(
-            id=10,
-            run_number=1,
-            run_attempt=1,
-            head_sha=SHA,
-            workflow_id=8,
-            path=POLICY["workflow"],
-            head_branch="main",
-            event="push",
-            status="completed",
-            conclusion="success",
-            updated_at="unchanged",
-            repository=dict(id=7, full_name=POLICY["repository"]),
-            head_repository=dict(id=7, full_name=POLICY["repository"]),
-        )
-        self.runs = [self.run]
-        self.attempts = {1: [job("Check (linux)"), job("Check (macos)", ident=2)]}
+    def __init__(self) -> None:
+        self.run: JsonObject = {
+            "id": 10,
+            "run_number": 1,
+            "run_attempt": 1,
+            "head_sha": SHA,
+            "workflow_id": 8,
+            "path": POLICY["workflow"],
+            "head_branch": "main",
+            "event": "push",
+            "status": "completed",
+            "conclusion": "success",
+            "updated_at": "unchanged",
+            "repository": {"id": 7, "full_name": REPOSITORY},
+            "head_repository": {"id": 7, "full_name": REPOSITORY},
+        }
+        self.runs: list[JsonObject] = [self.run]
+        self.attempts: dict[int, list[JsonObject]] = {1: [job("Check (linux)"), job("Check (macos)", ident=2)]}
         self.reads = 0
 
-    def get(self, path):
-        if path == "/repos/christianpflugradt/PassingBy":
-            return dict(id=7, full_name="christianpflugradt/PassingBy")
+    def get(self, path: str, **_: str | int) -> JsonObject:
+        if path == f"/repos/{REPOSITORY}":
+            return {"id": 7, "full_name": REPOSITORY}
         if path.endswith("/workflows/ci.yml"):
-            return dict(id=8, path=POLICY["workflow"])
+            return {"id": 8, "path": POLICY["workflow"]}
         if path.endswith("/runs/10"):
             self.reads += 1
             return deepcopy(self.run)
         raise AssertionError(path)
 
-    def pages(self, path, key, **params):
+    def pages(self, path: str, key: str, **params: str | int) -> list[JsonObject]:
         if key == "workflow_runs":
-            assert params == dict(head_sha=SHA, event="push", branch="main")
+            if params != {"head_sha": SHA, "event": "push", "branch": "main"}:
+                raise AssertionError(params)
             return deepcopy(self.runs)
         return deepcopy(self.attempts[int(path.split("/")[-2])])
 
 
+def verify(api: API, policy: Policy | None = None, env: dict[str, str] | None = None) -> mod.Evidence:
+    return mod.verify(policy or POLICY, env or ENV, SHA, api)
+
+
+@final
+class Response:
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        return None
+
+    def read(self, _: int) -> bytes:
+        return b"not json"
+
+
 class ProofTests(unittest.TestCase):
-    def setUp(self):
-        self.api = API()
-
-    def verify(self, policy=None, env=None):
-        return mod.verify(policy or POLICY, env or ENV, SHA, self.api)
-
-    def test_success_records_exact_identity_and_jobs(self):
-        proof = self.verify()
+    def test_success_records_exact_identity_and_jobs(self) -> None:
+        proof = verify(API())
         self.assertEqual(proof["source_sha"], SHA)
         self.assertEqual(proof["repository_id"], 7)
         self.assertEqual(proof["workflow_id"], 8)
         self.assertEqual(set(proof["jobs"]), set(POLICY["required_jobs"]))
 
-    def test_successful_partial_rerun_retains_successful_previous_jobs(self):
-        self.api.run["run_attempt"] = 2
-        self.api.attempts[1][1]["conclusion"] = "failure"
-        self.api.attempts[2] = [job("Check (macos)", 2, ident=3)]
-        proof = self.verify()
+    def test_successful_partial_rerun_retains_successful_previous_jobs(self) -> None:
+        api = API()
+        api.run["run_attempt"] = 2
+        api.attempts[1][1]["conclusion"] = "failure"
+        api.attempts[2] = [job("Check (macos)", 2, ident=3)]
+        proof = verify(api)
         self.assertEqual(proof["jobs"]["Check (linux)"]["attempt"], 1)
         self.assertEqual(proof["jobs"]["Check (macos)"]["attempt"], 2)
 
-    def test_newest_job_execution_wins_over_old_success(self):
-        self.api.run["run_attempt"] = 2
+    def test_newest_job_execution_wins_over_old_success(self) -> None:
+        api = API()
+        api.run["run_attempt"] = 2
         for status in ("failure", "skipped", "cancelled", "neutral", None):
             with self.subTest(status=status):
-                self.api.attempts[2] = [job("Check (linux)", 2, status, ident=3)]
-                with self.assertRaises(mod.NotReady):
-                    self.verify()
+                api.attempts[2] = [job("Check (linux)", 2, status, ident=3)]
+                with self.assertRaises(mod.NotReadyError):
+                    _ = verify(api)
 
-    def test_missing_pending_failed_runs_never_pass(self):
-        self.api.runs = []
-        with self.assertRaises(mod.NotReady):
-            self.verify()
-        self.api.runs = [self.api.run]
+    def test_missing_pending_failed_runs_never_pass(self) -> None:
+        api = API()
+        api.runs = []
+        with self.assertRaises(mod.NotReadyError):
+            _ = verify(api)
+        api.runs = [api.run]
         for status, conclusion in [
             ("queued", None),
             ("in_progress", None),
@@ -113,21 +147,21 @@ class ProofTests(unittest.TestCase):
             ("completed", "cancelled"),
             ("completed", "skipped"),
         ]:
-            self.api.run.update(status=status, conclusion=conclusion)
-            with self.assertRaises(mod.NotReady):
-                self.verify()
+            api.run.update(status=status, conclusion=conclusion)
+            with self.assertRaises(mod.NotReadyError):
+                _ = verify(api)
 
-    def test_does_not_fall_back_to_older_successful_run(self):
-        old = deepcopy(self.api.run)
-        old.update(id=9, run_number=0)
-        # Valid run numbers are positive; use two ordered runs.
-        old["run_number"] = 1
-        self.api.run.update(run_number=2, conclusion="failure")
-        self.api.runs = [old, self.api.run]
-        with self.assertRaises(mod.NotReady):
-            self.verify()
+    def test_does_not_fall_back_to_older_successful_run(self) -> None:
+        api = API()
+        old = deepcopy(api.run)
+        old.update(id=9, run_number=1)
+        api.run.update(run_number=2, conclusion="failure")
+        api.runs = [old, api.run]
+        with self.assertRaises(mod.NotReadyError):
+            _ = verify(api)
 
-    def test_untrusted_identity_and_self_reference_are_rejected(self):
+    def test_untrusted_identity_and_self_reference_are_rejected(self) -> None:
+        api = API()
         for field, value in [
             ("head_sha", "b" * 40),
             ("workflow_id", 9),
@@ -136,115 +170,123 @@ class ProofTests(unittest.TestCase):
             ("path", ".github/workflows/other.yml"),
         ]:
             with self.subTest(field=field):
-                original = self.api.run[field]
-                self.api.run[field] = value
+                original = api.run[field]
+                api.run[field] = value
                 with self.assertRaises(ValueError):
-                    self.verify()
-                self.api.run[field] = original
+                    _ = verify(api)
+                api.run[field] = original
         for key in ("repository", "head_repository"):
-            original = self.api.run[key]
-            self.api.run[key] = dict(id=70, full_name="attacker/cli")
+            original = api.run[key]
+            api.run[key] = {"id": 70, "full_name": "attacker/cli"}
             with self.assertRaises(ValueError):
-                self.verify()
-            self.api.run[key] = original
+                _ = verify(api)
+            api.run[key] = original
         for change in [
-            dict(GITHUB_SHA="b" * 40),
-            dict(GITHUB_REPOSITORY="attacker/cli"),
-            dict(GITHUB_REPOSITORY_ID="8"),
-            dict(GITHUB_RUN_ID="10"),
-            dict(GITHUB_WORKFLOW_REF="christianpflugradt/PassingBy/.github/workflows/ci.yml@refs/heads/main"),
-            dict(GITHUB_API_URL="https://attacker.invalid"),
+            {"GITHUB_SHA": "b" * 40},
+            {"GITHUB_REPOSITORY": "attacker/cli"},
+            {"GITHUB_REPOSITORY_ID": "8"},
+            {"GITHUB_RUN_ID": "10"},
+            {"GITHUB_WORKFLOW_REF": f"{REPOSITORY}/.github/workflows/ci.yml@refs/heads/main"},
+            {"GITHUB_API_URL": "https://attacker.invalid"},
         ]:
             with self.subTest(change=change), self.assertRaises(ValueError):
-                self.verify(env=dict(ENV, **change))
+                _ = verify(api, env={**ENV, **change})
 
-    def test_missing_duplicate_foreign_and_pending_jobs_block(self):
-        self.api.attempts[1] = [job("Check (linux)")]
-        with self.assertRaises(mod.NotReady):
-            self.verify()
-        self.api.attempts[1] = [job("Check (linux)"), job("Check (linux)", ident=2)]
+    def test_missing_duplicate_foreign_and_pending_jobs_block(self) -> None:
+        api = API()
+        api.attempts[1] = [job("Check (linux)")]
+        with self.assertRaises(mod.NotReadyError):
+            _ = verify(api)
+        api.attempts[1] = [job("Check (linux)"), job("Check (linux)", ident=2)]
         with self.assertRaises(ValueError):
-            self.verify()
-        self.api.attempts[1] = [job("Check (linux)"), job("Check (macos)", ident=2)]
+            _ = verify(api)
+        api.attempts[1] = [job("Check (linux)"), job("Check (macos)", ident=2)]
         for field, value in [("run_id", 9), ("head_sha", "b" * 40), ("run_attempt", 2)]:
-            original = self.api.attempts[1][0][field]
-            self.api.attempts[1][0][field] = value
+            original = api.attempts[1][0][field]
+            api.attempts[1][0][field] = value
             with self.assertRaises(ValueError):
-                self.verify()
-            self.api.attempts[1][0][field] = original
-        self.api.attempts[1][0]["status"] = "in_progress"
-        with self.assertRaises(mod.NotReady):
-            self.verify()
+                _ = verify(api)
+            api.attempts[1][0][field] = original
+        api.attempts[1][0]["status"] = "in_progress"
+        with self.assertRaises(mod.NotReadyError):
+            _ = verify(api)
 
-    def test_rerun_or_new_run_during_verification_blocks(self):
-        get = self.api.get
+    def test_rerun_during_verification_blocks(self) -> None:
+        api = API()
+        get = api.get
 
-        def changed(path):
-            result = get(path)
-            if self.api.reads == 2:
+        def changed(path: str, **parameters: str | int) -> JsonObject:
+            result = get(path, **parameters)
+            if api.reads == SECOND:
                 result["run_attempt"] = 2
             return result
 
-        with patch.object(self.api, "get", side_effect=changed), self.assertRaises(ValueError):
-            self.verify()
-        self.api = API()
-        pages = self.api.pages
+        with patch.object(api, "get", side_effect=changed), self.assertRaises(ValueError):
+            _ = verify(api)
+
+    def test_new_run_during_verification_blocks(self) -> None:
+        api = API()
+        pages = api.pages
         calls = 0
 
-        def newer(path, key, **params):
+        def newer(path: str, key: str, **params: str | int) -> list[JsonObject]:
             nonlocal calls
             result = pages(path, key, **params)
             if key == "workflow_runs":
                 calls += 1
-                if calls == 2:
+                if calls == SECOND:
                     result[0].update(id=11, run_number=2)
             return result
 
-        with patch.object(self.api, "pages", side_effect=newer), self.assertRaises(ValueError):
-            self.verify()
+        with patch.object(api, "pages", side_effect=newer), self.assertRaises(ValueError):
+            _ = verify(api)
 
-    def test_policy_is_derived_from_the_context_and_two_inputs(self):
-        env = dict(GITHUB_REPOSITORY=POLICY["repository"], CI_REQUIRED_JOBS="Check (linux)\n\n Check (macos) \n")
+    def test_policy_is_derived_from_the_context_and_two_inputs(self) -> None:
+        env = {"GITHUB_REPOSITORY": REPOSITORY, "CI_REQUIRED_JOBS": "Check (linux)\n\n Check (macos) \n"}
         self.assertEqual(mod.policy_from(env), POLICY)
-        self.assertEqual(mod.policy_from(dict(GITHUB_REPOSITORY=POLICY["repository"]))["required_jobs"], ["Check"])
+        self.assertEqual(mod.policy_from({"GITHUB_REPOSITORY": REPOSITORY})["required_jobs"], ["Check"])
         for change in [
-            dict(CI_REQUIRED_JOBS=" \n"),
-            dict(CI_REQUIRED_JOBS="Check\nCheck"),
-            dict(GITHUB_REPOSITORY="attacker/cli"),
-            dict(CI_WORKFLOW="../ci.yml"),
+            {"CI_REQUIRED_JOBS": " \n"},
+            {"CI_REQUIRED_JOBS": "Check\nCheck"},
+            {"GITHUB_REPOSITORY": "attacker/cli"},
+            {"CI_WORKFLOW": "../ci.yml"},
         ]:
             with self.assertRaises(ValueError):
-                mod.policy_from(dict(env, **change))
+                _ = mod.policy_from({**env, **change})
 
-    def test_api_pagination_is_complete_and_fails_closed(self):
+    def test_api_pagination_is_complete_and_fails_closed(self) -> None:
         api = mod.GitHub("test-token")
-        entries = [dict(id=i + 1) for i in range(101)]
-        with patch.object(api, "get", side_effect=[dict(total_count=101, jobs=entries[:100]), dict(total_count=101, jobs=entries[100:])]):
-            self.assertEqual(api.pages("/repos/christianpflugradt/PassingBy/jobs", "jobs"), entries)
-        for result in [
-            dict(total_count=1, jobs=[]),
-            dict(total_count=1000, jobs=[]),
-            dict(total_count=2, jobs=[dict(id=1), dict(id=1)]),
-            dict(total_count="1", jobs=[]),
-        ]:
+        entries = [{"id": i + 1} for i in range(PAGE_SIZE + 1)]
+        pages = [{"total_count": PAGE_SIZE + 1, "jobs": entries[:PAGE_SIZE]}, {"total_count": PAGE_SIZE + 1, "jobs": entries[PAGE_SIZE:]}]
+        with patch.object(api, "get", side_effect=pages):
+            self.assertEqual(api.pages(f"/repos/{REPOSITORY}/jobs", "jobs"), entries)
+        invalid: list[JsonObject] = [
+            {"total_count": 1, "jobs": []},
+            {"total_count": 1000, "jobs": []},
+            {"total_count": 2, "jobs": [{"id": 1}, {"id": 1}]},
+            {"total_count": "1", "jobs": []},
+        ]
+        for result in invalid:
             with patch.object(api, "get", return_value=result), self.assertRaises(ValueError):
-                api.pages("/repos/christianpflugradt/PassingBy/jobs", "jobs")
+                _ = api.pages(f"/repos/{REPOSITORY}/jobs", "jobs")
 
-    def test_api_errors_and_invalid_json_cannot_pass_or_disclose_tokens(self):
+    def test_api_errors_and_invalid_json_cannot_pass_or_disclose_tokens(self) -> None:
         api = mod.GitHub("private-test-token")
-        with patch.object(api.opener, "open", side_effect=OSError("private-test-token")):
-            with self.assertRaisesRegex(ValueError, "request failed") as error:
-                api.get("/repos/christianpflugradt/PassingBy")
-            self.assertNotIn("private-test-token", str(error.exception))
-        response = unittest.mock.MagicMock()
-        response.__enter__.return_value.read.return_value = b"not json"
-        with patch.object(api.opener, "open", return_value=response), self.assertRaises(ValueError):
-            api.get("/repos/christianpflugradt/PassingBy")
+        with (
+            patch.object(api.opener, "open", side_effect=OSError("private-test-token")),
+            self.assertRaisesRegex(ValueError, "request failed") as error,
+        ):
+            _ = api.get(f"/repos/{REPOSITORY}")
+        self.assertNotIn("private-test-token", str(error.exception))
+        with patch.object(api.opener, "open", return_value=Response()), self.assertRaises(ValueError):
+            _ = api.get(f"/repos/{REPOSITORY}")
         with self.assertRaises(ValueError):
-            mod.GitHub("")
+            _ = mod.GitHub("")
         with self.assertRaises(ValueError):
-            mod.NoRedirect().redirect_request(None, None, 302, None, None, "https://evil.invalid")
+            _ = mod.NoRedirect().redirect_request(
+                Request("https://api.github.com/"), io.BytesIO(), 302, "Found", HTTPMessage(), "https://evil.invalid"
+            )
 
 
 if __name__ == "__main__":
-    unittest.main()
+    _ = unittest.main()

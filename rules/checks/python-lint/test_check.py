@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import cast
 
 SCRIPT = Path(__file__).with_name("check.py").resolve()
 CONFIG = '[lint]\nselect = ["ALL"]\nignore = ["CPY001"] # The repository license covers this fixture.\n'
@@ -17,17 +18,17 @@ class PythonLintTests(unittest.TestCase):
     def run_check(self, files: dict[str, str], *, with_tool: bool = True, source: str = SOURCE) -> subprocess.CompletedProcess[str]:
         with tempfile.TemporaryDirectory() as temporary:
             repo = Path(temporary)
-            subprocess.run(["git", "init", "-q", str(repo)], check=True)
+            _ = subprocess.run(["git", "init", "-q", str(repo)], check=True)
             for name, contents in {"script.py": source, **files}.items():
                 path = repo / name
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(contents, encoding="utf-8")
-            subprocess.run(["git", "add", "."], cwd=repo, check=True)
+                _ = path.write_text(contents, encoding="utf-8")
+            _ = subprocess.run(["git", "add", "."], cwd=repo, check=True)
             env = os.environ.copy()
             if not with_tool:
                 tools = repo / "bin"
                 tools.mkdir()
-                (tools / "git").symlink_to(shutil.which("git"))
+                (tools / "git").symlink_to(cast("str", shutil.which("git")))
                 env["PATH"] = str(tools)
             return subprocess.run([sys.executable, str(SCRIPT)], cwd=repo, env=env, capture_output=True, text=True, check=False)
 
@@ -58,7 +59,7 @@ class PythonLintTests(unittest.TestCase):
 
     def test_undocumented_ignores_and_excludes_fail(self) -> None:
         for config in (
-            CONFIG.split(" #")[0],
+            CONFIG.split(" #", maxsplit=1)[0],
             CONFIG + 'per-file-ignores = { "script.py" = ["D"] }\n',
             CONFIG + '[lint.per-file-ignores]\n"script.py" = ["D"]\n',
             CONFIG + 'exclude = ["script.py"]\n',
@@ -88,4 +89,4 @@ class PythonLintTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    _ = unittest.main()

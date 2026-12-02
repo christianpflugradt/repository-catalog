@@ -1,12 +1,12 @@
 """Limit the approximate token count of the root AGENTS.md."""
 
 import json
+import re
 import stat
 import subprocess
-from pathlib import Path
-import re
 import sys
-
+from pathlib import Path
+from typing import cast
 
 # Imported rule resources must remain immutable.
 sys.dont_write_bytecode = True
@@ -14,21 +14,26 @@ sys.dont_write_bytecode = True
 SNAPSHOTS = {"pre-commit": "worktree", "check": "worktree", "pre-push": "head"}
 
 
-def execution_point(context_file):
-    with open(context_file, encoding="utf-8") as handle:
-        point = json.load(handle).get("execution_point")
+def as_dict(value: object) -> dict[str, object]:
+    return cast("dict[str, object]", value) if isinstance(value, dict) else {}
+
+
+def execution_point(context_file: str) -> str:
+    with Path(context_file).open(encoding="utf-8") as handle:
+        context = cast("object", json.load(handle))
+    point = as_dict(context).get("execution_point")
     if not isinstance(point, str) or not point:
         raise ValueError("run context has no execution point")
     return point
 
 
-def select_snapshot(point):
+def select_snapshot(point: str) -> str:
     if point not in SNAPSHOTS:
         raise ValueError(f"unsupported execution point: {point}")
     return SNAPSHOTS[point]
 
 
-def read_file(selected, name):
+def read_file(selected: str, name: str) -> bytes | None:
     """Return the bytes of a root file in the selected snapshot, or None when it is absent."""
     if selected == "head":
         listed = subprocess.run(["git", "ls-tree", "-z", "HEAD", "--", f":(literal){name}"], capture_output=True, check=False)
@@ -55,23 +60,23 @@ def read_file(selected, name):
 TARGET = "AGENTS.md"
 
 
-def require_arguments(count):
+def require_arguments(count: int) -> None:
     if len(sys.argv) != count + 1:
         raise ValueError(f"expected {count} arguments: context file and max_tokens")
 
 
-def count_tokens(text):
+def count_tokens(text: str) -> int:
     """Approximate tokens as runs of word characters and single other marks."""
     return len(re.findall(r"\w+|[^\w\s]", text))
 
 
-def parse_limit(value):
+def parse_limit(value: str | None) -> int:
     if value is None or not re.fullmatch(r"[0-9]+", value) or int(value) < 1:
         raise ValueError("max_tokens must be a positive integer")
     return int(value)
 
 
-def main():
+def main() -> int:
     require_arguments(2)
     point = execution_point(sys.argv[1])
     limit = parse_limit(sys.argv[2])
@@ -95,4 +100,4 @@ if __name__ == "__main__":
         sys.exit(2)
     except Exception as exc:  # A crash is a technical failure, never a FAIL verdict.
         print(f"ERROR: unexpected {type(exc).__name__}", file=sys.stderr)
-        sys.exit(2)
+        raise SystemExit(2) from exc

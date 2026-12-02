@@ -6,33 +6,39 @@ import re
 import sys
 import urllib.error
 import urllib.request
+from typing import TYPE_CHECKING, cast
+
+if TYPE_CHECKING:
+    from http.client import HTTPResponse
 
 REPOSITORY = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
+TIMEOUT_SECONDS = 20
 
 
-def fetch(repository, token):
+def fetch(repository: str, token: str | None) -> dict[str, object]:
     """Return the repository document; a private repository needs the token."""
     headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "private-visibility-check"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
     request = urllib.request.Request(f"https://api.github.com/repos/{repository}", headers=headers)
     try:
-        with urllib.request.urlopen(request, timeout=20) as response:
-            document = json.load(response)
+        opener = urllib.request.build_opener(urllib.request.HTTPSHandler)
+        with cast("HTTPResponse", opener.open(request, timeout=TIMEOUT_SECONDS)) as response:
+            document = cast("object", json.load(response))
     except urllib.error.HTTPError as exc:
         raise RuntimeError(f"GitHub API returned HTTP {exc.code} for {repository}") from None
     except (urllib.error.URLError, TimeoutError, ValueError) as exc:
         raise RuntimeError(f"GitHub API request for {repository} failed: {type(exc).__name__}") from None
-    if not isinstance(document, dict):
-        raise RuntimeError("GitHub API returned an unexpected document")
-    return document
+    if isinstance(document, dict):
+        return cast("dict[str, object]", document)
+    raise RuntimeError("GitHub API returned an unexpected document")
 
 
-def violations(document):
+def violations(document: dict[str, object]) -> list[str]:
     return [] if document.get("private") is True else ["repository is not private; use the open-source ruleset for public repositories"]
 
 
-def main():
+def main() -> int:
     repository = os.environ.get("GITHUB_REPOSITORY", "")
     if not REPOSITORY.fullmatch(repository):
         raise RuntimeError("GITHUB_REPOSITORY is not set to owner/name; this check runs in GitHub Actions")
@@ -50,6 +56,6 @@ if __name__ == "__main__":
     except (OSError, RuntimeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         sys.exit(2)
-    except Exception as exc:  # A crash is a technical failure, never a FAIL verdict.
+    except Exception as exc:
         print(f"ERROR: unexpected {type(exc).__name__}", file=sys.stderr)
-        sys.exit(2)
+        raise SystemExit(2) from exc

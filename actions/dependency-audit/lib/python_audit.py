@@ -1,30 +1,45 @@
 """Audit the uv lockfile of one Python project directory and record the result."""
 
+from __future__ import annotations
+
 import argparse
-import json
-import os
 import sys
 import tempfile
-
-import audit_report
+from importlib import import_module
+from pathlib import Path
+from typing import TYPE_CHECKING
 
 # Imported action resources must remain immutable.
 sys.dont_write_bytecode = True
 
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
-def pip_findings(output):
+    from . import audit_report
+    from .audit_report import Finding
+else:
+    audit_report = import_module("audit_report")
+
+
+class Arguments(argparse.Namespace):
+    directory: str = "."
+
+
+def pip_findings(output: str | bytes) -> list[Finding]:
     """Normalize `pip-audit --format json`; pip-audit reports no severity, so every finding is unknown."""
-    found = {}
-    for dependency in json.loads(output)["dependencies"]:
-        for vulnerability in dependency.get("vulns") or []:
-            advisory_id = vulnerability["id"]
+    found: dict[str, Finding] = {}
+    for raw in audit_report.as_list(audit_report.as_object(audit_report.parse_json(output))["dependencies"]):
+        dependency = audit_report.as_object(raw)
+        for item in audit_report.as_list(dependency.get("vulns") or []):
+            vulnerability = audit_report.as_object(item)
+            advisory_id = str(vulnerability["id"])
             entry = found.setdefault(
                 advisory_id,
                 {
                     "id": advisory_id,
-                    "aliases": sorted(vulnerability.get("aliases") or []),
+                    "aliases": sorted(audit_report.as_strings(vulnerability.get("aliases"))),
                     "severity": "unknown",
-                    "description": (vulnerability.get("description") or "").split("\n")[0][:200] or None,
+                    "description": audit_report.first_line(vulnerability.get("description")),
                     "url": f"https://osv.dev/vulnerability/{advisory_id}",
                     "packages": [],
                 },
@@ -33,19 +48,18 @@ def pip_findings(output):
     return list(found.values())
 
 
-def locked_findings(directory):
+def locked_findings(directory: str) -> list[Finding]:
     """Audit exactly the locked versions: export the lock as pinned requirements and audit them without resolving anything."""
     exported = audit_report.run_tool(
         ["uv", "export", "--locked", "--no-hashes", "--no-emit-project", "--format", "requirements-txt"], directory, accepted=(0,)
     )
     with tempfile.TemporaryDirectory() as scratch:
-        requirements = os.path.join(scratch, "requirements.txt")
-        with open(requirements, "wb") as handle:
-            handle.write(exported)
+        requirements = Path(scratch) / "requirements.txt"
+        _ = requirements.write_bytes(exported)
         command = [
             "pip-audit",
             "--requirement",
-            requirements,
+            str(requirements),
             "--no-deps",
             "--disable-pip",
             "--format",
@@ -56,10 +70,10 @@ def locked_findings(directory):
         return pip_findings(audit_report.run_tool(command, "."))
 
 
-def main(argv):
+def main(argv: Sequence[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--directory", default=".", help="directory with a pyproject.toml and a uv.lock")
-    args = parser.parse_args(argv)
+    _ = parser.add_argument("--directory", default=".", help="directory with a pyproject.toml and a uv.lock")
+    args = parser.parse_args(argv, namespace=Arguments())
     return audit_report.record(
         audit_report.report_directory(), audit_report.label("python", args.directory), lambda: locked_findings(args.directory)
     )

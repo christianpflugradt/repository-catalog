@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import cast
 
 SCRIPT = Path(__file__).with_name("check.py").resolve()
 CONFIG = '{"typeCheckingMode": "all"}\n'
@@ -24,52 +25,52 @@ class PythonTypesTests(unittest.TestCase):
     ) -> subprocess.CompletedProcess[str]:
         with tempfile.TemporaryDirectory() as temporary:
             repo = Path(temporary).resolve()
-            subprocess.run(["git", "init", "-q", str(repo)], check=True)
+            _ = subprocess.run(["git", "init", "-q", str(repo)], check=True)
             script = repo / "with spaces.py"
-            script.write_text("answer: int = 'wrong'\n", encoding="utf-8")
+            _ = script.write_text("answer: int = 'wrong'\n", encoding="utf-8")
             if config is not None:
-                (repo / "pyrightconfig.json").write_text(config, encoding="utf-8")
+                _ = (repo / "pyrightconfig.json").write_text(config, encoding="utf-8")
             for name, contents in (extra_files or {}).items():
                 path = repo / name
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(contents, encoding="utf-8")
-            subprocess.run(["git", "add", "."], cwd=repo, check=True)
+                _ = path.write_text(contents, encoding="utf-8")
+            _ = subprocess.run(["git", "add", "."], cwd=repo, check=True)
             tools = repo / "bin"
             tools.mkdir()
-            (tools / "git").symlink_to(shutil.which("git"))
+            (tools / "git").symlink_to(cast("str", shutil.which("git")))
             if tool_exit is not None:
                 scripts = sorted(["with spaces.py", *(name for name in extra_files or {} if name.endswith(".py"))])
                 hidden = any(name.startswith(".") for name in scripts)
-                diagnostics = []
+                diagnostics: list[dict[str, object]] = []
                 if tool_exit == 1:
                     diagnostics.append(
                         {"file": str(repo / scripts[0]), "range": {"start": {"line": 0}}, "message": "Type str is not assignable to int"}
                     )
                 executable = tools / "basedpyright"
-                report = {
+                report: dict[str, object] = {
                     "generalDiagnostics": diagnostics,
                     "summary": {"filesAnalyzed": len(scripts) if files_analyzed is None else files_analyzed},
                 }
-                executable.write_text(
-                    f"#!{sys.executable}\n"
-                    "import json\n"
-                    "import sys\n"
-                    "from pathlib import Path\n"
-                    "assert sys.argv[1] == '--project'\n"
-                    "project = Path(sys.argv[2])\n"
-                    f"if {hidden!r}:\n"
-                    "    assert not project.is_relative_to(Path.cwd())\n"
-                    "    overlay = json.loads(project.read_text())\n"
-                    "    assert overlay['extends'] == str(Path.cwd() / 'pyrightconfig.json')\n"
-                    "    assert overlay['executionEnvironments'][-1] == {'root': str(Path.cwd())}\n"
-                    "else:\n"
-                    "    assert project == Path('pyrightconfig.json')\n"
-                    "assert '--warnings' in sys.argv and '--outputjson' in sys.argv\n"
-                    f"assert sys.argv[sys.argv.index('--outputjson') + 1:] == {['./' + name for name in scripts]!r}\n"
-                    f"print({json.dumps(report)!r})\n"
-                    f"sys.exit({tool_exit})\n",
-                    encoding="utf-8",
-                )
+                lines = [
+                    f"#!{sys.executable}",
+                    "import json",
+                    "import sys",
+                    "from pathlib import Path",
+                    "assert sys.argv[1] == '--project'",
+                    "project = Path(sys.argv[2])",
+                    f"if {hidden!r}:",
+                    "    assert not project.is_relative_to(Path.cwd())",
+                    "    overlay = json.loads(project.read_text())",
+                    "    assert overlay['extends'] == str(Path.cwd() / 'pyrightconfig.json')",
+                    "    assert overlay['executionEnvironments'][-1] == {'root': str(Path.cwd())}",
+                    "else:",
+                    "    assert project == Path('pyrightconfig.json')",
+                    "assert '--warnings' in sys.argv and '--outputjson' in sys.argv",
+                    f"assert sys.argv[sys.argv.index('--outputjson') + 1:] == {['./' + name for name in scripts]!r}",
+                    f"print({json.dumps(report)!r})",
+                    f"sys.exit({tool_exit})",
+                ]
+                _ = executable.write_text("\n".join(lines) + "\n", encoding="utf-8")
                 executable.chmod(0o755)
             return subprocess.run(
                 [sys.executable, str(SCRIPT)], cwd=repo, env=dict(os.environ, PATH=str(tools)), capture_output=True, text=True, check=False
@@ -104,4 +105,4 @@ class PythonTypesTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    _ = unittest.main()

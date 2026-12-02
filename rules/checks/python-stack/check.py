@@ -7,6 +7,7 @@ import sys
 import tokenize
 import tomllib
 from pathlib import Path
+from typing import cast
 
 ALTERNATIVES = (
     "requirements*.txt",
@@ -32,16 +33,21 @@ ALTERNATIVES = (
 DYNAMIC_DEPENDENCIES = {"dependencies", "optional-dependencies"}
 
 
+def mapping(value: object) -> dict[str, object]:
+    return cast("dict[str, object]", value) if isinstance(value, dict) else {}
+
+
 def script_dependencies(path: Path) -> bool:
     with tokenize.open(path) as source:
         for token in tokenize.generate_tokens(source.readline):
             if token.type != tokenize.COMMENT or token.start[1] != 0 or token.string != "# /// script":
                 continue
-            metadata = []
-            for line in source:
-                line = line.rstrip("\r\n")
+            metadata: list[str] = []
+            for raw in source:
+                line = raw.rstrip("\r\n")
                 if line == "# ///":
-                    if tomllib.loads("\n".join(metadata)).get("dependencies"):
+                    declared: dict[str, object] = tomllib.loads("\n".join(metadata))
+                    if declared.get("dependencies"):
                         return True
                     break
                 if line != "#" and not line.startswith("# "):
@@ -52,15 +58,15 @@ def script_dependencies(path: Path) -> bool:
 
 def project_violations(path: Path, tracked: set[Path]) -> list[str]:
     with path.open("rb") as source:
-        data = tomllib.load(source)
-    tool = data.get("tool", {})
-    project = data.get("project", {})
-    alternatives = [f"[tool.{name}]" for name in ("poetry", "pdm", "pipenv", "pixi") if name in tool]
-    if "metadata" in tool.get("flit", {}):
+        data: dict[str, object] = tomllib.load(source)
+    tool = mapping(data.get("tool"))
+    project = mapping(data.get("project"))
+    alternatives: list[str] = [f"[tool.{name}]" for name in ("poetry", "pdm", "pipenv", "pixi") if name in tool]
+    if "metadata" in mapping(tool.get("flit")):
         alternatives.append("[tool.flit.metadata]")
-    if "dev-dependencies" in tool.get("uv", {}):
+    if "dev-dependencies" in mapping(tool.get("uv")):
         alternatives.append("tool.uv.dev-dependencies")
-    if DYNAMIC_DEPENDENCIES.intersection(project.get("dynamic", [])):
+    if DYNAMIC_DEPENDENCIES.intersection(cast("list[str]", project.get("dynamic", []))):
         alternatives.append("dynamic project dependencies")
     failures = [f"{path}: {name} is forbidden" for name in alternatives]
     dependencies = project.get("dependencies") or project.get("optional-dependencies") or data.get("dependency-groups")
@@ -72,7 +78,7 @@ def project_violations(path: Path, tracked: set[Path]) -> list[str]:
 def main() -> int:
     result = subprocess.run(["git", "ls-files", "-z"], check=True, capture_output=True)
     tracked = {Path(os.fsdecode(path)) for path in result.stdout.split(b"\0") if path}
-    failures = []
+    failures: list[str] = []
     if not any(path.name.endswith(".py") for path in tracked):
         failures.append("No tracked Python sources")
     for path in sorted(tracked):
@@ -92,4 +98,4 @@ if __name__ == "__main__":
         sys.exit(main())
     except Exception as error:
         print(f"ERROR: could not verify the Python stack ({type(error).__name__})", file=sys.stderr)
-        sys.exit(2)
+        raise SystemExit(2) from error

@@ -6,12 +6,15 @@ ecosystem. Findings of unknown severity always reach the threshold.
 """
 
 import argparse
-import glob
 import json
+import logging
 import os
 import re
 import subprocess
 import sys
+from collections.abc import Callable, Sequence
+from pathlib import Path
+from typing import Literal, NotRequired, TypedDict, TypeGuard, cast
 
 # Imported action resources must remain immutable.
 sys.dont_write_bytecode = True
@@ -19,17 +22,76 @@ sys.dont_write_bytecode = True
 SCHEMA = 1
 SEVERITIES = ("low", "medium", "high", "critical")
 FINDING_KEYS = ("id", "aliases", "severity", "description", "url", "packages")
+STATUSES = ("complete", "error")
+FINDINGS_EXIT = 1
+ERROR_EXIT = 2
+DESCRIPTION_LIMIT = 200
 
 
-def report_directory():
-    return os.path.join(os.environ["RUNNER_TEMP"], "dependency-audit")
+class Finding(TypedDict):
+    id: str
+    aliases: list[str]
+    severity: str
+    description: str | None
+    url: str | None
+    packages: list[str]
 
 
-def label(tool, directory):
+class Report(TypedDict):
+    schema: int
+    name: str
+    status: str
+    findings: list[Finding]
+    error: NotRequired[str]
+
+
+class Arguments(argparse.Namespace):
+    command: str = ""
+    fail_on: str = ""
+    directory: str | None = None
+
+
+def parse_json(text: str | bytes) -> object:
+    return cast("object", json.loads(text))
+
+
+def is_object(value: object) -> TypeGuard[dict[str, object]]:
+    return isinstance(value, dict)
+
+
+def is_list(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
+def as_object(value: object) -> dict[str, object]:
+    if not is_object(value):
+        raise TypeError(f"expected a JSON object, got {type(value).__name__}")
+    return value
+
+
+def as_list(value: object) -> list[object]:
+    if not is_list(value):
+        raise TypeError(f"expected a JSON array, got {type(value).__name__}")
+    return value
+
+
+def as_strings(value: object) -> list[str]:
+    return [str(item) for item in as_list(value or [])]
+
+
+def first_line(value: object) -> str | None:
+    return str(value or "").split("\n")[0][:DESCRIPTION_LIMIT] or None
+
+
+def report_directory() -> Path:
+    return Path(os.environ["RUNNER_TEMP"]) / "dependency-audit"
+
+
+def label(tool: str, directory: str) -> str:
     return tool if directory == "." else f"{tool} {directory}"
 
 
-def run_tool(command, directory, accepted=(0, 1)):
+def run_tool(command: list[str], directory: str, accepted: tuple[int, ...] = (0, 1)) -> bytes:
     """Run an audit tool and return its output; audit tools exit 1 when they found something, any other status is an error."""
     result = subprocess.run(command, cwd=directory, capture_output=True, check=False)
     if result.returncode not in accepted:
@@ -40,24 +102,24 @@ def run_tool(command, directory, accepted=(0, 1)):
     return result.stdout
 
 
-def document(name, status, findings, error=None):
-    result = {"schema": SCHEMA, "name": name, "status": status, "findings": findings}
+def document(name: str, status: str, findings: list[Finding], error: str | None = None) -> Report:
+    result = Report(schema=SCHEMA, name=name, status=status, findings=findings)
     if error:
         result["error"] = error
     return result
 
 
-def write(path, content, mode):
-    with open(path, mode, encoding="utf-8") as handle:
+def write(path: Path, content: Report, mode: Literal["w", "x"]) -> None:
+    with path.open(mode, encoding="utf-8") as handle:
         json.dump(content, handle, indent=2)
 
 
-def record(directory, name, produce):
+def record(directory: Path, name: str, produce: Callable[[], list[Finding]]) -> int:
     """Record one scan. A placeholder that says the scan did not complete is written first, so that a scan which dies
     is never missing and never clean; the real result replaces it. A scan that fails technically is recorded and
     judged by `report`, so the step itself stays green and later audit steps still run."""
-    os.makedirs(directory, exist_ok=True)
-    path = os.path.join(directory, re.sub(r"[^A-Za-z0-9._-]+", "-", name).strip("-") + ".json")
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / (re.sub(r"[^A-Za-z0-9._-]+", "-", name).strip("-") + ".json")
     try:
         write(path, document(name, "error", [], "the scan did not complete"), "x")
     except FileExistsError:
@@ -65,53 +127,64 @@ def record(directory, name, produce):
     try:
         result = document(name, "complete", produce())
     except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
-        result = document(name, "error", [], f"{type(error).__name__}: {error}")
-        print(f"::error title=Dependency audit::{name} could not be scanned: {result['error']}")
+        message = f"{type(error).__name__}: {error}"
+        result = document(name, "error", [], message)
+        print(f"::error title=Dependency audit::{name} could not be scanned: {message}")
     write(path, result, "w")
-    findings = len(result["findings"])
-    print(f"{name}: {result['status']}, {findings} findings recorded.")
+    print(f"{name}: {result['status']}, {len(result['findings'])} findings recorded.")
     return 0
 
 
-def validate(content, path):
+def validate(content: object, path: Path) -> Report:
     """A report of another schema or shape is a technical error, never a clean result."""
-    if not isinstance(content, dict) or content.get("schema") != SCHEMA:
+    if not is_object(content) or content.get("schema") != SCHEMA:
         raise ValueError(f"{path} is not a dependency audit report of schema {SCHEMA}")
-    if not isinstance(content.get("name"), str) or content.get("status") not in ("complete", "error"):
+    if not isinstance(content.get("name"), str) or content.get("status") not in STATUSES:
         raise ValueError(f"{path} has no name or a status other than complete or error")
     findings = content.get("findings")
-    if not isinstance(findings, list):
+    if not is_list(findings):
         raise ValueError(f"{path} has no list of findings")
     for finding in findings:
-        if not isinstance(finding, dict) or any(key not in finding for key in FINDING_KEYS):
+        if not is_object(finding) or any(key not in finding for key in FINDING_KEYS):
             raise ValueError(f"{path} has a finding without all of: {', '.join(FINDING_KEYS)}")
-        if finding["severity"] not in SEVERITIES + ("unknown",):
+        if finding["severity"] not in (*SEVERITIES, "unknown"):
             raise ValueError(f"{path} has a finding with the unsupported severity {finding['severity']!r}")
+    return cast("Report", cast("object", content))
 
 
-def load(directory):
-    paths = sorted(glob.glob(os.path.join(directory, "*.json")))
+def load(directory: Path) -> list[Report]:
+    paths = sorted(directory.glob("*.json"))
     if not paths:
         raise ValueError("no audit report was recorded; call at least one audit action before report")
-    reports = []
+    reports: list[Report] = []
     for path in paths:
-        with open(path, encoding="utf-8") as handle:
-            content = json.load(handle)
-        validate(content, path)
-        reports.append(content)
+        with path.open(encoding="utf-8") as handle:
+            content = parse_json(handle.read())
+        reports.append(validate(content, path))
     return reports
 
 
-def reaches(severity, threshold):
+def reaches(severity: str, threshold: str) -> bool:
     return severity == "unknown" or SEVERITIES.index(severity) >= SEVERITIES.index(threshold)
 
 
-def ordering(finding):
+def ordering(finding: Finding) -> tuple[bool, int, str]:
     severity = finding["severity"]
     return (severity != "unknown", -SEVERITIES.index(severity) if severity in SEVERITIES else 0, finding["id"])
 
 
-def render(reports, threshold):
+def render_finding(finding: Finding) -> str:
+    advisory = f"[{finding['id']}]({finding['url']})" if finding.get("url") else finding["id"]
+    return "| {} | {} | {} | {} | {} |".format(
+        finding["severity"],
+        advisory,
+        ", ".join(finding["aliases"]) or "-",
+        "; ".join(finding["packages"]) or "-",
+        (finding.get("description") or "-").replace("|", "\\|"),
+    )
+
+
+def render(reports: list[Report], threshold: str) -> str:
     lines = ["# Dependency audit", "", f"Fails from severity `{threshold}`; findings of unknown severity always fail.", ""]
     for item in reports:
         if item["status"] != "complete":
@@ -121,59 +194,49 @@ def render(reports, threshold):
         lines.append(f"## {item['name']}: {len(findings)} findings\n")
         if findings:
             lines += ["| Severity | Advisory | Aliases | Packages | Description |", "| --- | --- | --- | --- | --- |"]
-        for finding in findings:
-            advisory = f"[{finding['id']}]({finding['url']})" if finding.get("url") else finding["id"]
-            lines.append(
-                "| {} | {} | {} | {} | {} |".format(
-                    finding["severity"],
-                    advisory,
-                    ", ".join(finding["aliases"]) or "-",
-                    "; ".join(finding["packages"]) or "-",
-                    (finding.get("description") or "-").replace("|", "\\|"),
-                )
-            )
+        lines.extend(render_finding(finding) for finding in findings)
         lines.append("")
     return "\n".join(lines)
 
 
-def report(directory, threshold):
+def report(directory: Path, threshold: str) -> int:
     reports = load(directory)
     text = render(reports, threshold)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
-        with open(summary, "a", encoding="utf-8") as handle:
-            handle.write(text + "\n")
+        with Path(summary).open("a", encoding="utf-8") as handle:
+            _ = handle.write(text + "\n")
     else:
         print(text)
     if any(item["status"] != "complete" for item in reports):
-        return 2
+        return ERROR_EXIT
     blocking = [f["id"] for item in reports for f in item["findings"] if reaches(f["severity"], threshold)]
     if blocking:
         print(f"FAIL: {len(blocking)} findings at or above {threshold}: {', '.join(sorted(set(blocking)))}")
-        return 1
+        return FINDINGS_EXIT
     print(f"PASS: no findings at or above {threshold}")
     return 0
 
 
-def main(argv):
+def main(argv: Sequence[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     evaluate = commands.add_parser("report")
-    evaluate.add_argument("--fail-on", required=True, choices=SEVERITIES)
-    evaluate.add_argument("--directory", default=None, help="directory of the recorded reports; defaults to the runner's")
-    args = parser.parse_args(argv)
-    return report(args.directory or report_directory(), args.fail_on)
+    _ = evaluate.add_argument("--fail-on", required=True, choices=SEVERITIES)
+    _ = evaluate.add_argument("--directory", default=None, help="directory of the recorded reports; defaults to the runner's")
+    args = parser.parse_args(argv, namespace=Arguments())
+    return report(Path(args.directory) if args.directory else report_directory(), args.fail_on)
 
 
-def guarded(entry, argv):
+def guarded(entry: Callable[[Sequence[str]], int], argv: Sequence[str]) -> int:
     """Run an entry point; a crash is a technical failure, never a verdict about findings."""
     try:
         return entry(argv)
     except SystemExit:
         raise
     except Exception as error:
-        print(f"ERROR: {type(error).__name__}: {error}", file=sys.stderr)
-        return 2
+        logging.getLogger(__name__).exception("ERROR: %s", type(error).__name__)
+        return ERROR_EXIT
 
 
 if __name__ == "__main__":

@@ -4,31 +4,38 @@ import json
 import re
 import stat
 import subprocess
-from pathlib import Path
 import sys
-
+from pathlib import Path
+from typing import cast
 
 # Imported rule resources must remain immutable.
 sys.dont_write_bytecode = True
 
+type Json = dict[str, object]
+
 SNAPSHOTS = {"pre-commit": "worktree", "check": "worktree", "pre-push": "head"}
+ARGUMENT_COUNT = 2
 
 
-def execution_point(context_file):
-    with open(context_file, encoding="utf-8") as handle:
-        point = json.load(handle).get("execution_point")
+def load_json(data: str | bytes) -> object:
+    return cast("object", json.loads(data))
+
+
+def execution_point(context_file: str) -> str:
+    context = load_json(Path(context_file).read_text(encoding="utf-8"))
+    point = cast("Json", context).get("execution_point") if isinstance(context, dict) else None
     if not isinstance(point, str) or not point:
         raise ValueError("run context has no execution point")
     return point
 
 
-def select_snapshot(point):
+def select_snapshot(point: str) -> str:
     if point not in SNAPSHOTS:
         raise ValueError(f"unsupported execution point: {point}")
     return SNAPSHOTS[point]
 
 
-def read_file(selected, name):
+def read_file(selected: str, name: str) -> bytes | None:
     """Return the bytes of a root file in the selected snapshot, or None when it is absent."""
     if selected == "head":
         listed = subprocess.run(["git", "ls-tree", "-z", "HEAD", "--", f":(literal){name}"], capture_output=True, check=False)
@@ -57,67 +64,62 @@ GOVERNOR = "github>christianpflugradt/repository-catalog:renovate-governor"
 LOCK_MAINTENANCE_PRESETS = (":maintainLockFilesDaily", ":maintainLockFilesWeekly", ":maintainLockFilesMonthly")
 DEFAULT_DAYS = 7
 SLOW_DAYS = 14
+DAYS_PER_WEEK = 7
 # The governor preset applies updates of these packages immediately; cooldown rules must not delay them.
 # The governor is a mise tool and the action a GitHub Action, so a rule excludes only what it can match.
 GOVERNOR_PACKAGE = "please-behave/cli"
 ACTION_PACKAGE = "please-behave/action"
 
 
-def days(value):
+def days(value: object) -> int:
     """Return a minimumReleaseAge such as "7 days" or "2 weeks" in days; 0 when absent or unsupported."""
     match = re.fullmatch(r"(\d+) (day|week)s?", value) if isinstance(value, str) else None
-    return int(match.group(1)) * (7 if match.group(2) == "week" else 1) if match else 0
+    return int(match.group(1)) * (DAYS_PER_WEEK if match.group(2) == "week" else 1) if match else 0
 
 
-def items(value):
-    return value if isinstance(value, list) else []
+def items(value: object) -> list[object]:
+    return cast("list[object]", value) if isinstance(value, list) else []
 
 
-def has(rule, key, value):
+def has(rule: Json, key: str, value: str) -> bool:
     return value in items(rule.get(key))
 
 
-def slow(rule, *immediate):
+def slow(rule: Json, *immediate: str) -> bool:
     """True when the rule delays updates for SLOW_DAYS without delaying the given immediate packages."""
     return days(rule.get("minimumReleaseAge")) >= SLOW_DAYS and all(has(rule, "matchPackageNames", f"!{name}") for name in immediate)
 
 
-def exclusions(*names):
+def exclusions(*names: str) -> str:
     return " and ".join(f"!{name}" for name in names)
 
 
-def violations(config):
-    """Return what the parsed renovate.json lacks. Everything else in it is the repository's own."""
-    if not isinstance(config, dict):
-        return ["must be a JSON object"]
-    found = []
-    if GOVERNOR not in items(config.get("extends")):
-        found.append(f"must extend {GOVERNOR}")
+def lock_maintenance_violations(config: Json) -> list[str]:
     lock_maintenance = config.get("lockFileMaintenance")
-    if not (
-        any(preset in items(config.get("extends")) for preset in LOCK_MAINTENANCE_PRESETS)
-        or (isinstance(lock_maintenance, dict) and lock_maintenance.get("enabled") is True)
-    ):
-        found.append(
-            f"requires lock file maintenance: extend {', '.join(LOCK_MAINTENANCE_PRESETS)} or set lockFileMaintenance.enabled to true"
-        )
-    if config.get("platformAutomerge") is not False:
-        found.append("requires platformAutomerge = false")
-    if days(config.get("minimumReleaseAge")) < DEFAULT_DAYS:
-        found.append(f"requires a minimumReleaseAge of at least {DEFAULT_DAYS} days")
-    rules = [rule for rule in items(config.get("packageRules")) if isinstance(rule, dict)]
+    if any(preset in items(config.get("extends")) for preset in LOCK_MAINTENANCE_PRESETS):
+        return []
+    if isinstance(lock_maintenance, dict) and cast("Json", lock_maintenance).get("enabled") is True:
+        return []
+    return [f"requires lock file maintenance: extend {', '.join(LOCK_MAINTENANCE_PRESETS)} or set lockFileMaintenance.enabled to true"]
+
+
+def slow_rule_message(subject: str, *immediate: str) -> str:
+    return " ".join(
+        [
+            f"requires a packageRules entry for {subject} with a minimumReleaseAge of at least {SLOW_DAYS} days",
+            f"and matchPackageNames {exclusions(*immediate)}",
+        ]
+    )
+
+
+def rule_violations(rules: list[Json]) -> list[str]:
+    found: list[str] = []
     if not any(has(r, "matchUpdateTypes", "major") and slow(r, GOVERNOR_PACKAGE, ACTION_PACKAGE) for r in rules):
-        found.append(
-            f"requires a packageRules entry for major updates with a minimumReleaseAge of at least {SLOW_DAYS} days "
-            f"and matchPackageNames {exclusions(GOVERNOR_PACKAGE, ACTION_PACKAGE)}"
-        )
+        found.append(slow_rule_message("major updates", GOVERNOR_PACKAGE, ACTION_PACKAGE))
     if not any(
         (has(r, "matchManagers", "github-actions") or has(r, "matchFileNames", ".github/**")) and slow(r, ACTION_PACKAGE) for r in rules
     ):
-        found.append(
-            f"requires a packageRules entry for GitHub Actions with a minimumReleaseAge of at least {SLOW_DAYS} days "
-            f"and matchPackageNames {exclusions(ACTION_PACKAGE)}"
-        )
+        found.append(slow_rule_message("GitHub Actions", ACTION_PACKAGE))
     if not any(
         r.get("automerge") is True
         and has(r, "matchUpdateTypes", "minor")
@@ -129,8 +131,25 @@ def violations(config):
     return found
 
 
-def main():
-    if len(sys.argv) != 2:
+def violations(config: object) -> list[str]:
+    """Return what the parsed renovate.json lacks. Everything else in it is the repository's own."""
+    if not isinstance(config, dict):
+        return ["must be a JSON object"]
+    declared = cast("Json", config)
+    found: list[str] = []
+    if GOVERNOR not in items(declared.get("extends")):
+        found.append(f"must extend {GOVERNOR}")
+    found += lock_maintenance_violations(declared)
+    if declared.get("platformAutomerge") is not False:
+        found.append("requires platformAutomerge = false")
+    if days(declared.get("minimumReleaseAge")) < DEFAULT_DAYS:
+        found.append(f"requires a minimumReleaseAge of at least {DEFAULT_DAYS} days")
+    rules = [cast("Json", rule) for rule in items(declared.get("packageRules")) if isinstance(rule, dict)]
+    return found + rule_violations(rules)
+
+
+def main() -> int:
+    if len(sys.argv) != ARGUMENT_COUNT:
         raise ValueError("expected one argument: context file")
     point = execution_point(sys.argv[1])
     content = read_file(select_snapshot(point), TARGET)
@@ -138,7 +157,7 @@ def main():
         print(f"FAIL: {TARGET} is missing")
         return 1
     try:
-        config = json.loads(content.decode("utf-8"))
+        config = load_json(content.decode("utf-8"))
     except json.JSONDecodeError as exc:
         print(f"FAIL: {TARGET} is not valid JSON ({exc.msg} at line {exc.lineno})")
         return 1
@@ -156,6 +175,6 @@ if __name__ == "__main__":
     except (OSError, RuntimeError, ValueError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         sys.exit(2)
-    except Exception as exc:  # A crash is a technical failure, never a FAIL verdict.
-        print(f"ERROR: unexpected {type(exc).__name__}", file=sys.stderr)
-        sys.exit(2)
+    except Exception as error:
+        print(f"ERROR: unexpected {type(error).__name__}", file=sys.stderr)
+        raise SystemExit(2) from error

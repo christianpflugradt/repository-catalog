@@ -7,12 +7,12 @@ from pathlib import Path
 ACTION = Path("actions/release")
 
 
-def main():
+def main() -> int:
     if not (ACTION / "node_modules").is_dir():
         # Missing dependencies are a tooling problem, not a verdict about the tests.
         print("ERROR: run `mise run setup` to install the locked release action dependencies", file=sys.stderr)
         return 2
-    return 1 if subprocess.run(["node", "--test", str(ACTION)]).returncode else 0
+    return 1 if subprocess.run(["node", "--test", str(ACTION)], check=False).returncode else 0
 
 
 if __name__ == "__main__":
@@ -20,4 +20,4 @@ if __name__ == "__main__":
         sys.exit(main())
     except Exception as error:  # A crash is a technical failure, never a FAIL verdict.
         print(f"ERROR: {type(error).__name__}: {error}", file=sys.stderr)
-        sys.exit(2)
+        raise SystemExit(2) from error

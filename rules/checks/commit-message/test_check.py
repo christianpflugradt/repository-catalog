@@ -1,16 +1,16 @@
 """Validate the commit-message check."""
 
 import json
-from pathlib import Path
 import os
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 
-def write_context(directory, point, **fields):
+def write_context(directory: Path, point: str, **fields: object) -> str:
     path = Path(directory) / f"context-{point}.json"
-    path.write_text(json.dumps(dict(execution_point=point, **fields)))
+    _ = path.write_text(json.dumps({"execution_point": point, **fields}))
     return str(path)
 
 
@@ -18,21 +18,22 @@ ROOT = Path(__file__).resolve().parents[3]
 RULE = ROOT / "rules/checks/commit-message"
 
 
-def run(args, *, cwd=None, env=None, expected=0):
-    result = subprocess.run(args, cwd=cwd, env=env, text=True, capture_output=True)
-    assert result.returncode == expected, (args, result.returncode, result.stdout, result.stderr)
+def run(args: list[str], *, env: dict[str, str], expected: int = 0) -> subprocess.CompletedProcess[str]:
+    result = subprocess.run(args, env=env, text=True, capture_output=True, check=False)
+    if result.returncode != expected:
+        raise AssertionError((args, result.returncode, result.stdout, result.stderr))
     return result
 
 
-def script_tests(root):
+def script_tests(root: Path) -> None:
     message = root / "commit message.txt"
     scopes = root / "allowed scopes.txt"
-    scopes.write_text("cli\nconfig\ndocs\n")
+    _ = scopes.write_text("cli\nconfig\ndocs\n")
     env = {k: v for k, v in os.environ.items() if not k.startswith("PLEASE_")}
 
-    def check(expected, point="commit-msg", context=None, scopes_file=scopes):
-        context = context or write_context(root, point, commit_message=dict(file=str(message)))
-        return run([sys.executable, str(RULE / "check.py"), context, str(scopes_file)], env=env, expected=expected)
+    def check(expected: int, point: str = "commit-msg", context: str | None = None, scopes_file: Path = scopes) -> None:
+        context = context or write_context(root, point, commit_message={"file": str(message)})
+        _ = run([sys.executable, str(RULE / "check.py"), context, str(scopes_file)], env=env, expected=expected)
 
     accepted = [f"{kind}: describe the change" for kind in (RULE / "commit-types.txt").read_text().splitlines()]
     accepted += ["feat(cli)!: change behavior", "fix!: change behavior", "docs: explain\n\nDetails."]
@@ -53,19 +54,19 @@ def script_tests(root):
     ]
     for code, messages in [(0, accepted), (1, rejected)]:
         for text in messages:
-            message.write_text(text)
+            _ = message.write_text(text)
             check(code)
-    message.write_text("feat(cli): add command\n")
+    _ = message.write_text("feat(cli): add command\n")
     check(2, point="pre-commit")
     check(2, scopes_file=root / "missing")
-    check(2, context=write_context(root, "commit-msg", commit_message=dict(file=str(root / "missing"))))
+    check(2, context=write_context(root, "commit-msg", commit_message={"file": str(root / "missing")}))
     check(2, context=write_context(root, "commit-msg"))
     check(2, context=str(root / "missing.json"))
-    run([sys.executable, str(RULE / "check.py")], env=env, expected=2)
+    _ = run([sys.executable, str(RULE / "check.py")], env=env, expected=2)
     print(f"Script tests passed: {len(accepted) + len(rejected)} messages and missing context/resources.")
 
 
-def main():
+def main() -> None:
     with tempfile.TemporaryDirectory(prefix="ruleset-tests-") as directory:
         root = Path(directory)
         script_tests(root)

@@ -1,5 +1,7 @@
 """Offline tests for the normalizers of the ecosystem audit actions and their recording."""
 
+from __future__ import annotations
+
 import contextlib
 import io
 import json
@@ -8,17 +10,29 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from importlib import import_module
 from pathlib import Path
+from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import audit_report
-import cargo_audit
-import npm_audit
-import owasp_audit
-import python_audit
 
-CARGO = {
+if TYPE_CHECKING:
+    from collections.abc import Generator
+
+    from . import audit_report, cargo_audit, npm_audit, owasp_audit, python_audit
+else:
+    audit_report = import_module("audit_report")
+    cargo_audit = import_module("cargo_audit")
+    npm_audit = import_module("npm_audit")
+    owasp_audit = import_module("owasp_audit")
+    python_audit = import_module("python_audit")
+
+TOOL_FAILURE = 3
+NPM_FINDINGS = 2
+OWASP_FINDINGS = 3
+
+CARGO: dict[str, object] = {
     "vulnerabilities": {
         "list": [
             {
@@ -39,7 +53,7 @@ CARGO = {
         ]
     }
 }
-PIP = {
+PIP: dict[str, object] = {
     "dependencies": [
         {
             "name": "pyyaml",
@@ -51,7 +65,7 @@ PIP = {
         {"name": "skipped", "skip_reason": "not on PyPI"},
     ]
 }
-NPM = {
+NPM: dict[str, object] = {
     "vulnerabilities": {
         "picomatch": {
             "via": [
@@ -69,7 +83,7 @@ NPM = {
         "old": {"via": [{"source": 7, "name": "old", "title": "Legacy", "severity": "moderate"}]},
     }
 }
-OWASP = {
+OWASP: dict[str, object] = {
     "dependencies": [
         {
             "fileName": "left-1.0.jar",
@@ -87,20 +101,20 @@ OWASP = {
 
 
 class NormalizationTests(unittest.TestCase):
-    def test_cargo_findings_keep_aliases_severity_and_merge_packages(self):
+    def test_cargo_findings_keep_aliases_severity_and_merge_packages(self) -> None:
         found = {f["id"]: f for f in cargo_audit.cargo_findings(json.dumps(CARGO))}
         self.assertEqual(found["RUSTSEC-2099-0001"]["severity"], "critical")
         self.assertEqual(found["RUSTSEC-2099-0001"]["aliases"], ["CVE-2099-1", "GHSA-aaaa-bbbb-cccc"])
         self.assertEqual(found["RUSTSEC-2099-0001"]["packages"], ["left 1.0.0", "left 1.1.0"])
         self.assertEqual(found["RUSTSEC-2099-0002"]["severity"], "unknown")
 
-    def test_npm_findings_use_ghsa_ids_skip_propagated_entries_and_map_severity(self):
+    def test_npm_findings_use_ghsa_ids_skip_propagated_entries_and_map_severity(self) -> None:
         found = {f["id"]: f for f in npm_audit.npm_findings(json.dumps(NPM))}
         self.assertEqual(set(found), {"GHSA-aaaa-bbbb-cccc", "npm:7"})
         self.assertEqual(found["GHSA-aaaa-bbbb-cccc"]["severity"], "high")
         self.assertEqual(found["npm:7"]["severity"], "medium")
 
-    def test_pip_findings_are_unknown_severity_and_merge_packages(self):
+    def test_pip_findings_are_unknown_severity_and_merge_packages(self) -> None:
         found = python_audit.pip_findings(json.dumps(PIP))
         self.assertEqual(len(found), 1)
         self.assertEqual(found[0]["severity"], "unknown")
@@ -108,7 +122,7 @@ class NormalizationTests(unittest.TestCase):
         self.assertEqual(found[0]["packages"], ["pyyaml 5.3", "pyyaml-old 1"])
         self.assertEqual(found[0]["description"], "Flaw")
 
-    def test_owasp_findings_keep_severity_fall_back_and_merge_packages(self):
+    def test_owasp_findings_keep_severity_fall_back_and_merge_packages(self) -> None:
         found = {f["id"]: f for f in owasp_audit.owasp_findings(json.dumps(OWASP))}
         self.assertEqual(set(found), {"CVE-2099-1", "CVE-2099-2", "sonatype-2099-3"})
         self.assertEqual(found["CVE-2099-1"]["severity"], "high")
@@ -116,15 +130,15 @@ class NormalizationTests(unittest.TestCase):
         self.assertEqual(found["CVE-2099-2"]["severity"], "medium")
         self.assertEqual(found["sonatype-2099-3"]["severity"], "unknown")
 
-    def test_owasp_report_without_dependencies_is_not_an_empty_result(self):
+    def test_owasp_report_without_dependencies_is_not_an_empty_result(self) -> None:
         with self.assertRaises(KeyError):
-            owasp_audit.owasp_findings(json.dumps({}))
+            _ = owasp_audit.owasp_findings(json.dumps({}))
 
-    def test_npm_error_document_is_not_an_empty_result(self):
+    def test_npm_error_document_is_not_an_empty_result(self) -> None:
         with self.assertRaises(ValueError):
-            npm_audit.npm_findings(json.dumps({"error": {"code": "ENOTFOUND"}}))
+            _ = npm_audit.npm_findings(json.dumps({"error": {"code": "ENOTFOUND"}}))
 
-    def test_cvss_severity_bands(self):
+    def test_cvss_severity_bands(self) -> None:
         low = "CVSS:3.1/AV:L/AC:H/PR:H/UI:R/S:U/C:L/I:N/A:N"
         medium = "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:N"
         self.assertEqual(cargo_audit.cvss3_severity(low), "low")
@@ -134,74 +148,79 @@ class NormalizationTests(unittest.TestCase):
         self.assertIsNone(cargo_audit.cvss3_severity(None))
 
 
+@contextlib.contextmanager
+def runner() -> Generator[Path]:
+    with tempfile.TemporaryDirectory() as scratch, patch.dict(os.environ, {"RUNNER_TEMP": scratch}):
+        yield Path(scratch)
+
+
+def recorded(temp: Path, name: str) -> dict[str, object]:
+    return audit_report.as_object(audit_report.parse_json((temp / "dependency-audit" / name).read_text()))
+
+
+def tool(outputs: dict[str, bytes], code: int = 1) -> tuple[list[tuple[str, str]], contextlib.AbstractContextManager[object]]:
+    calls: list[tuple[str, str]] = []
+
+    def fake(command: list[str], cwd: str, **_: object) -> subprocess.CompletedProcess[bytes]:
+        calls.append((command[0], cwd))
+        return subprocess.CompletedProcess(command, code, stdout=outputs[command[0]], stderr=b"")
+
+    return calls, patch("subprocess.run", side_effect=fake)
+
+
 class ActionTests(unittest.TestCase):
     """Run each action's entry point against faked tools and read what it recorded."""
 
-    def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp.cleanup)
-        patcher = patch.dict(os.environ, {"RUNNER_TEMP": self.temp.name})
-        patcher.start()
-        self.addCleanup(patcher.stop)
+    def test_each_directory_is_one_scan_and_findings_do_not_fail_the_step(self) -> None:
+        with runner() as temp:
+            calls, fake = tool({"npm": json.dumps(NPM).encode(), "cargo": json.dumps(CARGO).encode()})
+            with fake, contextlib.redirect_stdout(io.StringIO()):
+                codes = [npm_audit.main([]), npm_audit.main(["--directory", "renderer"]), cargo_audit.main(["--directory", "backend"])]
+            self.assertEqual(codes, [0, 0, 0])
+            self.assertEqual(calls, [("npm", "."), ("npm", "renderer"), ("cargo", "backend")])
+            self.assertEqual(len(audit_report.as_list(recorded(temp, "npm.json")["findings"])), NPM_FINDINGS)
+            self.assertEqual(recorded(temp, "npm-renderer.json")["name"], "npm renderer")
+            self.assertEqual(recorded(temp, "cargo-backend.json")["status"], "complete")
 
-    def recorded(self, name):
-        with open(os.path.join(self.temp.name, "dependency-audit", name)) as handle:
-            return json.load(handle)
+    def test_an_unparsable_or_unexpected_tool_result_is_recorded_as_error(self) -> None:
+        with runner() as temp:
+            _, fake = tool({"npm": b"not json"})
+            with fake, contextlib.redirect_stdout(io.StringIO()):
+                _ = npm_audit.main([])
+            self.assertEqual(recorded(temp, "npm.json")["status"], "error")
+            _, fake = tool({"cargo": json.dumps(CARGO).encode()}, code=TOOL_FAILURE)
+            with fake, contextlib.redirect_stdout(io.StringIO()):
+                _ = cargo_audit.main([])
+            self.assertEqual(recorded(temp, "cargo.json")["status"], "error")
 
-    def tool(self, outputs, code=1):
-        calls = []
+    def test_python_audits_the_exported_lock_without_resolving(self) -> None:
+        with runner() as temp:
+            calls, fake = tool({"uv": b"pyyaml==5.3\n", "pip-audit": json.dumps(PIP).encode()}, code=0)
+            with fake, contextlib.redirect_stdout(io.StringIO()):
+                _ = python_audit.main(["--directory", "tool"])
+            self.assertEqual(calls, [("uv", "tool"), ("pip-audit", ".")])
+            self.assertEqual(recorded(temp, "python-tool.json")["status"], "complete")
 
-        def fake(command, cwd, **_):
-            calls.append((command[0], cwd))
-            return subprocess.CompletedProcess(command, code, stdout=outputs[command[0]], stderr=b"")
+    def test_python_with_an_outdated_lock_is_an_error(self) -> None:
+        with runner() as temp:
+            _, fake = tool({"uv": b""}, code=1)
+            with fake, contextlib.redirect_stdout(io.StringIO()):
+                _ = python_audit.main([])
+            self.assertEqual(recorded(temp, "python.json")["status"], "error")
 
-        return calls, patch.object(audit_report.subprocess, "run", side_effect=fake)
-
-    def test_each_directory_is_one_scan_and_findings_do_not_fail_the_step(self):
-        calls, fake = self.tool({"npm": json.dumps(NPM).encode(), "cargo": json.dumps(CARGO).encode()})
-        with fake, contextlib.redirect_stdout(io.StringIO()):
-            codes = [npm_audit.main([]), npm_audit.main(["--directory", "renderer"]), cargo_audit.main(["--directory", "backend"])]
-        self.assertEqual(codes, [0, 0, 0])
-        self.assertEqual(calls, [("npm", "."), ("npm", "renderer"), ("cargo", "backend")])
-        self.assertEqual(len(self.recorded("npm.json")["findings"]), 2)
-        self.assertEqual(self.recorded("npm-renderer.json")["name"], "npm renderer")
-        self.assertEqual(self.recorded("cargo-backend.json")["status"], "complete")
-
-    def test_an_unparsable_or_unexpected_tool_result_is_recorded_as_error(self):
-        _, fake = self.tool({"npm": b"not json"})
-        with fake, contextlib.redirect_stdout(io.StringIO()):
-            npm_audit.main([])
-        self.assertEqual(self.recorded("npm.json")["status"], "error")
-        _, fake = self.tool({"cargo": json.dumps(CARGO).encode()}, code=3)
-        with fake, contextlib.redirect_stdout(io.StringIO()):
-            cargo_audit.main([])
-        self.assertEqual(self.recorded("cargo.json")["status"], "error")
-
-    def test_python_audits_the_exported_lock_without_resolving(self):
-        calls, fake = self.tool({"uv": b"pyyaml==5.3\n", "pip-audit": json.dumps(PIP).encode()}, code=0)
-        with fake, contextlib.redirect_stdout(io.StringIO()):
-            python_audit.main(["--directory", "tool"])
-        self.assertEqual(calls, [("uv", "tool"), ("pip-audit", ".")])
-        self.assertEqual(self.recorded("python-tool.json")["status"], "complete")
-
-    def test_python_with_an_outdated_lock_is_an_error(self):
-        _, fake = self.tool({"uv": b""}, code=1)
-        with fake, contextlib.redirect_stdout(io.StringIO()):
-            python_audit.main([])
-        self.assertEqual(self.recorded("python.json")["status"], "error")
-
-    def test_an_owasp_report_is_read_and_a_missing_one_is_an_error(self):
-        report = os.path.join(self.temp.name, "owasp.json")
-        with open(report, "w") as handle:
-            json.dump(OWASP, handle)
-        with contextlib.redirect_stdout(io.StringIO()):
-            owasp_audit.main(["--report", report])
-        self.assertEqual((self.recorded("owasp.json")["status"], len(self.recorded("owasp.json")["findings"])), ("complete", 3))
-        os.remove(os.path.join(self.temp.name, "dependency-audit", "owasp.json"))
-        with contextlib.redirect_stdout(io.StringIO()):
-            owasp_audit.main(["--report", os.path.join(self.temp.name, "missing.json")])
-        self.assertEqual(self.recorded("owasp.json")["status"], "error")
+    def test_an_owasp_report_is_read_and_a_missing_one_is_an_error(self) -> None:
+        with runner() as temp:
+            report = temp / "owasp.json"
+            _ = report.write_text(json.dumps(OWASP))
+            with contextlib.redirect_stdout(io.StringIO()):
+                _ = owasp_audit.main(["--report", str(report)])
+            result = recorded(temp, "owasp.json")
+            self.assertEqual((result["status"], len(audit_report.as_list(result["findings"]))), ("complete", OWASP_FINDINGS))
+            (temp / "dependency-audit" / "owasp.json").unlink()
+            with contextlib.redirect_stdout(io.StringIO()):
+                _ = owasp_audit.main(["--report", str(temp / "missing.json")])
+            self.assertEqual(recorded(temp, "owasp.json")["status"], "error")
 
 
 if __name__ == "__main__":
-    unittest.main()
+    _ = unittest.main()

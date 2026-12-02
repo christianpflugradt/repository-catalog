@@ -4,30 +4,38 @@ import json
 import re
 import stat
 import subprocess
-from pathlib import Path
 import sys
+from collections.abc import Callable
+from pathlib import Path
+from typing import cast
 
 # Imported rule resources must remain immutable.
 sys.dont_write_bytecode = True
 
+ARGUMENT_COUNT = 2
 SNAPSHOTS = {"pre-commit": "worktree", "check": "worktree", "pre-push": "head"}
 
 
-def execution_point(context_file):
-    with open(context_file, encoding="utf-8") as handle:
-        point = json.load(handle).get("execution_point")
+def as_dict(value: object) -> dict[str, object]:
+    return cast("dict[str, object]", value) if isinstance(value, dict) else {}
+
+
+def execution_point(context_file: str) -> str:
+    with Path(context_file).open(encoding="utf-8") as handle:
+        context = cast("object", json.load(handle))
+    point = as_dict(context).get("execution_point")
     if not isinstance(point, str) or not point:
         raise ValueError("run context has no execution point")
     return point
 
 
-def select_snapshot(point):
+def select_snapshot(point: str) -> str:
     if point not in SNAPSHOTS:
         raise ValueError(f"unsupported execution point: {point}")
     return SNAPSHOTS[point]
 
 
-def read_file(selected, name):
+def read_file(selected: str, name: str) -> bytes | None:
     """Return the bytes of a root file in the selected snapshot, or None when it is absent."""
     if selected == "head":
         listed = subprocess.run(["git", "ls-tree", "-z", "HEAD", "--", f":(literal){name}"], capture_output=True, check=False)
@@ -51,47 +59,45 @@ def read_file(selected, name):
     return path.read_bytes()
 
 
-def parse(content):
+def parse(content: bytes) -> dict[str, object]:
     """Return the workflow as a dict; invalid YAML or a non-mapping document is a technical failure."""
-    result = subprocess.run(["yq", "--output-format=json", "."], input=content, capture_output=True)
+    result = subprocess.run(["yq", "--output-format=json", "."], input=content, capture_output=True, check=False)
     if result.returncode:
         raise ValueError(f"yq cannot parse the workflow: {result.stderr.decode(errors='replace').strip()}")
-    document = json.loads(result.stdout)
-    if not isinstance(document, dict):
-        raise ValueError("the workflow is not a YAML mapping")
-    return document
+    document = cast("object", json.loads(result.stdout))
+    match document:
+        case dict():
+            return cast("dict[str, object]", document)
+        case _:
+            raise ValueError("the workflow is not a YAML mapping")
 
 
-def flag(value):
+def flag(value: object) -> str:
     """Compare booleans and their quoted spellings alike."""
     return str(value).lower()
 
 
-def as_list(value):
+def as_list(value: object) -> list[object]:
     if value is None:
         return []
-    return value if isinstance(value, list) else [value]
+    return cast("list[object]", value) if isinstance(value, list) else [value]
 
 
-def as_dict(value):
-    return value if isinstance(value, dict) else {}
-
-
-def triggers(document):
+def triggers(document: dict[str, object]) -> dict[str, object]:
     """Map each trigger event to its configuration, whichever form `on` is written in."""
     declared = document.get("on")
     if isinstance(declared, dict):
-        return declared
+        return cast("dict[str, object]", declared)
     return {event: None for event in as_list(declared) if isinstance(event, str)}
 
 
-def jobs(document):
+def jobs(document: dict[str, object]) -> dict[str, dict[str, object]]:
     return {name: as_dict(job) for name, job in as_dict(document.get("jobs")).items()}
 
 
-def common(document):
+def common(document: dict[str, object]) -> list[str]:
     """Rules every shared workflow follows: read-only default permissions and timeouts."""
-    found = []
+    found: list[str] = []
     if document.get("permissions") != {"contents": "read"}:
         found.append("top-level permissions must be exactly contents: read")
     for job_id, job in jobs(document).items():
@@ -101,9 +107,9 @@ def common(document):
     return found
 
 
-def run(argv, name, violations):
+def run(argv: list[str], name: str, violations: Callable[[dict[str, object]], list[str]]) -> int:
     """Evaluate one workflow file of the snapshot selected by the execution point; return the exit status."""
-    if len(argv) != 2:
+    if len(argv) != ARGUMENT_COUNT:
         raise ValueError("expected argument: context file")
     point = execution_point(argv[1])
     target = f".github/workflows/{name}"
@@ -127,14 +133,18 @@ CHECK = ".github/workflows/ci-check.yml"
 GEMINI = {"GEMINI_API_KEY": "${{ secrets.GEMINI_API_KEY }}"}
 GATEWAY_URL = {"GATEWAY_URL": "${{ secrets.GATEWAY_URL }}"}
 GATEWAY_KEY = {"GATEWAY_KEY": "${{ secrets.GATEWAY_KEY }}"}
+SECRETS_MESSAGE = (
+    "job check must pass GEMINI_API_KEY as ${{ secrets.GEMINI_API_KEY }}, "
+    "with optional GATEWAY_URL and, with the URL, optional GATEWAY_KEY as the secrets of the same name"
+)
 
 
-def governed(job, path):
+def governed(job: dict[str, object], path: str) -> bool:
     """True when the job calls the shared workflow of the governance repository, pinned to a full commit SHA."""
     return re.fullmatch(rf"{re.escape(GOVERNANCE)}/{re.escape(path)}@[0-9a-f]{{40}}( #.*)?", str(job.get("uses", ""))) is not None
 
 
-def runner_violations(job):
+def runner_violations(job: dict[str, object]) -> list[str]:
     """The input runner names a versioned runner, or a matrix key of the job that lists only versioned runners."""
     runner = as_dict(job.get("with")).get("runner")
     if runner is None:
@@ -150,24 +160,21 @@ def runner_violations(job):
     return [f"matrix {key.group(1)} must list versioned runners such as ubuntu-26.04"]
 
 
-def check_violations(job):
-    """The caller job only calls the shared workflow, which runs the reviews, and hands over the key of their model API and optionally the gateway secrets."""
-    found = []
+def check_violations(job: dict[str, object]) -> list[str]:
+    """The caller job only calls the shared workflow, which runs the reviews, and passes the model API key and gateway secrets."""
+    found: list[str] = []
     if not governed(job, CHECK):
         found.append(f"job check must use the shared workflow {CHECK} pinned to a full commit SHA")
     if "steps" in job:
         found.append("job check must not define its own steps; the shared workflow runs the checks")
     found += runner_violations(job)
     if as_dict(job.get("secrets")) not in (GEMINI, GEMINI | GATEWAY_URL, GEMINI | GATEWAY_URL | GATEWAY_KEY):
-        found.append(
-            "job check must pass GEMINI_API_KEY as ${{ secrets.GEMINI_API_KEY }}, "
-            "with optional GATEWAY_URL and, with the URL, optional GATEWAY_KEY as the secrets of the same name"
-        )
+        found.append(SECRETS_MESSAGE)
     return found
 
 
-def violations(document):
-    found = []
+def violations(document: dict[str, object]) -> list[str]:
+    found: list[str] = []
     if document.get("name") != "CI":
         found.append('name must be "CI"')
     events = triggers(document)
@@ -184,7 +191,7 @@ def violations(document):
     return found + common(document)
 
 
-def main():
+def main() -> int:
     return run(sys.argv, "ci.yml", violations)
 
 
@@ -196,4 +203,4 @@ if __name__ == "__main__":
         sys.exit(2)
     except Exception as exc:  # A crash is a technical failure, never a FAIL verdict.
         print(f"ERROR: unexpected {type(exc).__name__}", file=sys.stderr)
-        sys.exit(2)
+        raise SystemExit(2) from exc

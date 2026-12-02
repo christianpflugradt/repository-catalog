@@ -6,58 +6,69 @@ Only the header is validated; body and footer are not inspected.
 """
 
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
+from typing import cast
+
+ARGUMENT_COUNT = 3
 
 
-class Fail(Exception):
+class FailError(Exception):
     """A verdict about the commit message, never a technical failure."""
 
 
-def read_lines(path):
+def read_lines(path: str | Path) -> list[str]:
     return Path(path).read_text(encoding="utf-8").splitlines()
 
 
-def validate(header, types, scopes):
-    if ": " not in header:
-        raise Fail("Expected '<type>[optional scope][!]: <description>'")
-    prefix, description = header.split(": ", 1)
-    if not description.strip():
-        raise Fail("Commit description must not be blank")
-    if prefix.endswith("!"):
-        prefix = prefix[:-1]
+def split_scope(prefix: str) -> tuple[str, str]:
     kind, scope = prefix, ""
     if prefix.endswith(")") and "(" in prefix:
         kind, _, scope = prefix[:-1].partition("(")
         if not scope:
-            raise Fail("Commit scope must not be empty")
+            raise FailError("Commit scope must not be empty")
     elif "(" in prefix or ")" in prefix:
-        raise Fail("Invalid commit scope syntax")
+        raise FailError("Invalid commit scope syntax")
+    return kind, scope
+
+
+def validate(header: str, types: list[str], scopes: list[str]) -> None:
+    if ": " not in header:
+        raise FailError("Expected '<type>[optional scope][!]: <description>'")
+    prefix, description = header.split(": ", 1)
+    if not description.strip():
+        raise FailError("Commit description must not be blank")
+    kind, scope = split_scope(prefix.removesuffix("!"))
     if not kind:
-        raise Fail("Commit type must not be empty")
+        raise FailError("Commit type must not be empty")
     if kind not in types:
-        raise Fail(f"Commit type '{kind}' is not allowed")
+        raise FailError(f"Commit type '{kind}' is not allowed")
     if scope:
         if "(" in scope or ")" in scope:
-            raise Fail("Invalid commit scope syntax")
+            raise FailError("Invalid commit scope syntax")
         if scope not in scopes:
-            raise Fail(f"Commit scope '{scope}' is not allowed")
+            raise FailError(f"Commit scope '{scope}' is not allowed")
 
 
-def main():
-    if len(sys.argv) != 3:
+def validate_message(message: list[str], types: list[str], scopes: list[str]) -> None:
+    if not message:
+        raise FailError("Commit message is empty")
+    validate(message[0], types, scopes)
+
+
+def main() -> int:
+    if len(sys.argv) != ARGUMENT_COUNT:
         raise ValueError("expected arguments: context file and scopes file")
-    context = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    context = cast("dict[str, object]", json.loads(Path(sys.argv[1]).read_text(encoding="utf-8")))
     if context.get("execution_point") != "commit-msg":
         raise ValueError("Expected the commit-msg execution point")
-    message = read_lines(context["commit_message"]["file"])
+    commit_message = cast("dict[str, str]", context["commit_message"])
+    message = read_lines(commit_message["file"])
     types = read_lines(Path(__file__).with_name("commit-types.txt"))
     scopes = read_lines(sys.argv[2])
     try:
-        if not message:
-            raise Fail("Commit message is empty")
-        validate(message[0], types, scopes)
-    except Fail as verdict:
+        validate_message(message, types, scopes)
+    except FailError as verdict:
         print(f"FAIL commit-message: {verdict}")
         return 1
     print("PASS commit-message")
@@ -72,4 +83,4 @@ if __name__ == "__main__":
         sys.exit(2)
     except Exception as exc:  # A crash is a technical failure, never a FAIL verdict.
         print(f"ERROR: unexpected {type(exc).__name__}", file=sys.stderr)
-        sys.exit(2)
+        raise SystemExit(2) from exc

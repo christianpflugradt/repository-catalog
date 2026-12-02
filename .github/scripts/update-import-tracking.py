@@ -1,37 +1,39 @@
-"""Publish content-aware import branches for rulesets, adapter profiles, mise task groups and actions pointing to commits already tested by CI."""
+"""Publish content-aware import branches for rulesets, adapter profiles, mise task groups and actions
+pointing to commits already tested by CI."""
 
 import argparse
-from pathlib import Path
 import re
 import subprocess
 import sys
 import tomllib
+from pathlib import Path
+from typing import cast
 
-
+GROUP_DEPTH = 2
 PREFIX = "refs/remotes/origin/updates/"
 PACKAGE = re.compile(r"(?:(?:rulesets|adapters|mise-tasks|actions)/[a-z0-9][a-z0-9-]*|workflows/(?:ci|release|statistics))")
 WORKFLOW = re.compile(r"\.github/workflows/(ci|release|statistics)-[a-z-]+\.yml")
 RULE = re.compile(r"rules/(?:checks|reviews)/[a-z0-9][a-z0-9-]*")
 
 
-def git(root, *args):
+def git(root: Path, *args: str) -> bytes:
     return subprocess.run(["git", *args], cwd=root, capture_output=True, check=True, timeout=120).stdout
 
 
-def ancestor(root, older, newer):
-    result = subprocess.run(["git", "merge-base", "--is-ancestor", older, newer], cwd=root, capture_output=True, timeout=120)
+def ancestor(root: Path, older: str, newer: str) -> bool:
+    result = subprocess.run(["git", "merge-base", "--is-ancestor", older, newer], cwd=root, capture_output=True, check=False, timeout=120)
     if result.returncode not in (0, 1):
         raise RuntimeError(result.stderr.decode(errors="replace"))
     return result.returncode == 0
 
 
-def packages(root, revision):
+def packages(root: Path, revision: str) -> list[str]:
     names = (
         git(root, "ls-tree", "-r", "--name-only", revision, "--", "rulesets", "adapters", "mise-tasks", "actions", ".github/workflows")
         .decode()
         .splitlines()
     )
-    found = set()
+    found: set[str] = set()
     for name in names:
         if (name.startswith("rulesets/") and name.endswith("/ruleset.toml")) or (
             name.startswith("adapters/") and name.endswith("/adapter.toml")
@@ -40,13 +42,13 @@ def packages(root, revision):
         elif match := WORKFLOW.fullmatch(name):
             # The reusable workflows of one family form one package, because GitHub allows no subdirectories for them.
             found.add(f"workflows/{match.group(1)}")
-        elif name.startswith(("mise-tasks/", "actions/")) and name.count("/") >= 2:
+        elif name.startswith(("mise-tasks/", "actions/")) and name.count("/") >= GROUP_DEPTH:
             # A task group or action group is every file below its directory, such as mise-tasks/release or actions/release.
-            found.add("/".join(name.split("/")[:2]))
+            found.add("/".join(name.split("/")[:GROUP_DEPTH]))
     return sorted(found)
 
 
-def definition(root, revision, package):
+def definition(root: Path, revision: str, package: str) -> bytes:
     try:
         return git(root, "show", f"{revision}:{package}/ruleset.toml")
     except subprocess.CalledProcessError:
@@ -54,41 +56,60 @@ def definition(root, revision, package):
         return git(root, "show", f"{revision}:{package}/config.toml")
 
 
-def snapshot(root, revision, package):
+def rule_id(entry: object) -> str:
+    if isinstance(entry, str):
+        return entry
+    identifier = cast("dict[str, object]", entry)["id"]
+    if not isinstance(identifier, str):
+        raise TypeError
+    return identifier
+
+
+def workflow_paths(root: Path, revision: str, package: str) -> set[str]:
+    listing = git(root, "ls-tree", "--name-only", "-z", revision, ".github/workflows/").decode().split("\0")
+    family = package.removeprefix("workflows/")
+    return {name for name in listing if (match := WORKFLOW.fullmatch(name)) and match.group(1) == family}
+
+
+def rule_paths(root: Path, revision: str, package: str) -> set[str]:
+    config = cast("dict[str, object]", tomllib.loads(definition(root, revision, package).decode()))
+    # This catalog uses direct Rule references, without nested imports.
+    if "imports" in config or "rule_sets" in config:
+        raise ValueError(f"nested imports are unsupported: {package}")
+    paths: set[str] = set()
+    for entry in cast("list[object]", config["rules"]):
+        rule = rule_id(entry)
+        if not RULE.fullmatch(rule):
+            raise ValueError(f"unsupported Rule path: {rule}")
+        _ = git(root, "cat-file", "-e", f"{revision}:{rule}/rule.toml")
+        paths.add(rule)
+    return paths
+
+
+def snapshot(root: Path, revision: str, package: str) -> bytes:
     if not PACKAGE.fullmatch(package):
         raise ValueError(f"unsupported package path: {package}")
     paths = {package}
     if package.startswith("workflows/"):
-        listing = git(root, "ls-tree", "--name-only", "-z", revision, ".github/workflows/").decode().split("\0")
-        family = package.removeprefix("workflows/")
-        paths = {name for name in listing if (match := WORKFLOW.fullmatch(name)) and match.group(1) == family}
+        paths = workflow_paths(root, revision, package)
     elif package.startswith("rulesets/"):
-        config = tomllib.loads(definition(root, revision, package).decode())
-        # This catalog uses direct Rule references, without nested imports.
-        if "imports" in config or "rule_sets" in config:
-            raise ValueError(f"nested imports are unsupported: {package}")
-        for entry in config["rules"]:
-            rule = entry if isinstance(entry, str) else entry["id"]
-            if not RULE.fullmatch(rule):
-                raise ValueError(f"unsupported Rule path: {rule}")
-            git(root, "cat-file", "-e", f"{revision}:{rule}/rule.toml")
-            paths.add(rule)
+        paths |= rule_paths(root, revision, package)
     elif package.startswith("adapters/"):
-        git(root, "cat-file", "-e", f"{revision}:{package}/adapter.toml")
+        _ = git(root, "cat-file", "-e", f"{revision}:{package}/adapter.toml")
     # Tree entries cover bytes, filenames and modes; commit metadata is excluded.
     return git(root, "ls-tree", "-r", "-z", revision, "--", *sorted(paths))
 
 
-def plan(root, revision):
+def plan(root: Path, revision: str) -> list[str]:
     available = set(packages(root, revision))
-    existing = {}
+    existing: dict[str, str] = {}
     for line in git(root, "for-each-ref", "--format=%(refname) %(objectname)", PREFIX).decode().splitlines():
         reference, commit = line.split()
         existing[reference.removeprefix(PREFIX)] = commit
     removed = existing.keys() - available
     if removed:
         raise ValueError(f"migrate consumers before retiring packages: {', '.join(sorted(removed))}")
-    updates = []
+    updates: list[str] = []
     for package in sorted(available):
         current = existing.get(package)
         content = snapshot(root, revision, package)
@@ -103,22 +124,22 @@ def plan(root, revision):
     return updates
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
+    _ = parser.add_argument(
         "--publish", action="store_true", help="fetch tracking refs and atomically push changed branches; otherwise preview"
     )
-    args = parser.parse_args()
+    publish = cast("bool", parser.parse_args().publish)
     root = Path.cwd()
     revision = git(root, "rev-parse", "HEAD^{commit}").decode().strip()
-    if args.publish:
-        git(root, "fetch", "--prune", "--no-tags", "origin", f"refs/heads/updates/*:{PREFIX}*")
+    if publish:
+        _ = git(root, "fetch", "--prune", "--no-tags", "origin", f"refs/heads/updates/*:{PREFIX}*")
     updates = plan(root, revision)
     for update in updates:
         print(f"Update {update}")
-    if args.publish and updates:
-        git(root, "push", "--atomic", "origin", *updates)
-    print(f"{'Published' if args.publish else 'Planned'} {len(updates)} tracking branch updates")
+    if publish and updates:
+        _ = git(root, "push", "--atomic", "origin", *updates)
+    print(f"{'Published' if publish else 'Planned'} {len(updates)} tracking branch updates")
 
 
 if __name__ == "__main__":
@@ -126,4 +147,4 @@ if __name__ == "__main__":
         main()
     except Exception as error:
         print(f"ERROR: {error}", file=sys.stderr)
-        sys.exit(2)
+        raise SystemExit(2) from error

@@ -2,46 +2,51 @@
 
 import json
 import os
-from pathlib import Path
 import shutil
 import stat
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
+from typing import cast
 
+type Json = dict[str, object]
 
 LEAK_EXIT = 10
-
-
+ARGUMENT_COUNT = 2
 # Imported rule resources must remain immutable.
 sys.dont_write_bytecode = True
 
 SNAPSHOTS = {"pre-commit": "worktree", "check": "worktree", "pre-push": "head"}
 
 
-def execution_point(context_file):
-    with open(context_file, encoding="utf-8") as handle:
-        point = json.load(handle).get("execution_point")
+def load_json(data: str) -> object:
+    return cast("object", json.loads(data))
+
+
+def execution_point(context_file: str) -> str:
+    context = load_json(Path(context_file).read_text(encoding="utf-8"))
+    point = cast("Json", context).get("execution_point") if isinstance(context, dict) else None
     if not isinstance(point, str) or not point:
         raise ValueError("run context has no execution point")
     return point
 
 
-def select_snapshot(point):
+def select_snapshot(point: str) -> str:
     if point not in SNAPSHOTS:
         raise ValueError(f"unsupported execution point: {point}")
     return SNAPSHOTS[point]
 
 
-def command(*args):
-    result = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+def command(*args: str) -> bytes:
+    result = subprocess.run(args, capture_output=True, check=False)
     if result.returncode:
         # Tool diagnostics can contain sensitive content; do not echo them.
         raise RuntimeError(f"{args[0]} failed (exit {result.returncode})")
     return result.stdout
 
 
-def target_path(dest, raw):
+def target_path(dest: Path, raw: bytes) -> Path:
     relative = Path(os.fsdecode(raw))
     if relative.is_absolute() or ".." in relative.parts:
         raise RuntimeError("unsafe snapshot path")
@@ -50,7 +55,7 @@ def target_path(dest, raw):
     return target
 
 
-def populate_worktree(dest):
+def populate_worktree(dest: Path) -> None:
     index = command("git", "ls-files", "--stage", "-z")
     if any(entry.startswith(b"160000 ") for entry in index.split(b"\0")):
         raise RuntimeError("Git submodules are outside snapshot coverage")
@@ -65,11 +70,11 @@ def populate_worktree(dest):
         except FileNotFoundError:
             continue  # Deleted working-tree files have no current contents.
         if not stat.S_ISREG(mode):
-            raise RuntimeError(f"unsupported working-tree entry {ascii(str(source))}")
-        shutil.copyfile(source, target_path(dest, rel))
+            raise RuntimeError(f"unsupported working-tree entry {str(source)!a}")
+        _ = shutil.copyfile(source, target_path(dest, rel))
 
 
-def populate_commit(dest):
+def populate_commit(dest: Path) -> None:
     # Read blobs directly: git archive honors export-ignore/export-subst.
     raw = command("git", "ls-tree", "-rz", "HEAD")
     for entry in raw.split(b"\0"):
@@ -80,67 +85,75 @@ def populate_commit(dest):
         if mode == b"120000":
             continue  # Never follow symlinks.
         if kind != b"blob" or mode not in (b"100644", b"100755"):
-            raise RuntimeError(f"unsupported commit entry {ascii(os.fsdecode(rel))}")
-        target_path(dest, rel).write_bytes(command("git", "cat-file", "blob", oid.decode("ascii")))
+            raise RuntimeError(f"unsupported commit entry {os.fsdecode(rel)!a}")
+        _ = target_path(dest, rel).write_bytes(command("git", "cat-file", "blob", oid.decode("ascii")))
 
 
-def findings_from(report, status):
+def is_finding(item: object) -> bool:
+    if not isinstance(item, dict):
+        return False
+    finding = cast("Json", item)
+    return all(isinstance(finding.get(key), str) and finding[key] for key in ("File", "RuleID"))
+
+
+def findings_from(report: Path, status: int) -> list[Json]:
     if status not in (0, LEAK_EXIT):
         raise RuntimeError(f"gitleaks failed (exit {status}); check the tool and scanner configuration")
-    findings = json.loads(report.read_text())
-    if not isinstance(findings, list) or any(
-        not isinstance(item, dict) or not all(isinstance(item.get(key), str) and item[key] for key in ("File", "RuleID"))
-        for item in findings
-    ):
+    findings = load_json(report.read_text(encoding="utf-8"))
+    if not isinstance(findings, list) or not all(is_finding(item) for item in cast("list[object]", findings)):
         raise ValueError("invalid Gitleaks findings report")
-    if bool(findings) != (status == LEAK_EXIT):
+    listed = cast("list[Json]", findings)
+    if bool(listed) != (status == LEAK_EXIT):
         raise ValueError("Gitleaks exit status and findings report disagree")
-    return findings
+    return listed
 
 
-def main():
-    if len(sys.argv) != 2:
+def scan(scanner: str, snapshot: Path, report: Path) -> list[Json]:
+    # Use scanner configuration from the selected snapshot, including its
+    # .gitleaksignore, rather than files from the caller's working tree.
+    env = {key: value for key, value in os.environ.items() if key not in ("GITLEAKS_CONFIG", "GITLEAKS_CONFIG_TOML")}
+    result = subprocess.run(
+        [
+            scanner,
+            "dir",
+            "--no-banner",
+            "--redact",
+            "--exit-code",
+            str(LEAK_EXIT),
+            "--report-format",
+            "json",
+            "--report-path",
+            str(report),
+            ".",
+        ],
+        cwd=snapshot,
+        env=env,
+        capture_output=True,
+        check=False,
+    )
+    return findings_from(report, result.returncode)
+
+
+def main() -> int:
+    if len(sys.argv) != ARGUMENT_COUNT:
         raise ValueError("expected one argument: context file")
     point = execution_point(sys.argv[1])
     selected = select_snapshot(point)
-    scanner = shutil.which("gitleaks")
-    if scanner is None:
+    found = shutil.which("gitleaks")
+    if found is None:
         raise RuntimeError("gitleaks is not installed or is not on PATH")
-    scanner = str(Path(scanner).resolve())
+    scanner = str(Path(found).resolve())
     with tempfile.TemporaryDirectory(prefix="please-secret-scan-") as temp:
         base = Path(temp)
         snapshot = base / "snapshot"
         snapshot.mkdir()
-        report = base / "report.json"
         if selected == "worktree":
             populate_worktree(snapshot)
         else:
             populate_commit(snapshot)
-        # Use scanner configuration from the selected snapshot, including its
-        # .gitleaksignore, rather than files from the caller's working tree.
-        env = {key: value for key, value in os.environ.items() if key not in ("GITLEAKS_CONFIG", "GITLEAKS_CONFIG_TOML")}
-        result = subprocess.run(
-            [
-                scanner,
-                "dir",
-                "--no-banner",
-                "--redact",
-                "--exit-code",
-                str(LEAK_EXIT),
-                "--report-format",
-                "json",
-                "--report-path",
-                str(report),
-                ".",
-            ],
-            cwd=snapshot,
-            env=env,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-        )
-        findings = findings_from(report, result.returncode)
+        findings = scan(scanner, snapshot, base / "report.json")
         for finding in findings:
-            print(f"FAIL: {ascii(finding['File'])}: {ascii(finding['RuleID'])}")
+            print(f"FAIL: {finding['File']!a}: {finding['RuleID']!a}")
         if findings:
             print(f"Gitleaks detected {len(findings)} potential secret(s); values are not displayed.")
             return 1
@@ -154,6 +167,6 @@ if __name__ == "__main__":
     except (OSError, RuntimeError, ValueError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         sys.exit(2)
-    except Exception as exc:  # A crash is a technical failure, never a FAIL verdict.
-        print(f"ERROR: unexpected {type(exc).__name__}", file=sys.stderr)
-        sys.exit(2)
+    except Exception as error:
+        print(f"ERROR: unexpected {type(error).__name__}", file=sys.stderr)
+        raise SystemExit(2) from error

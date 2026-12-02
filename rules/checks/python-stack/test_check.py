@@ -13,12 +13,12 @@ class PythonStackTests(unittest.TestCase):
     def run_check(self, files: dict[str, str], *, untracked_lock: bool = False) -> subprocess.CompletedProcess[str]:
         with tempfile.TemporaryDirectory() as temporary:
             repo = Path(temporary)
-            subprocess.run(["git", "init", "-q", str(repo)], check=True)
+            _ = subprocess.run(["git", "init", "-q", str(repo)], check=True)
             for name, contents in files.items():
                 path = repo / name
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(contents, encoding="utf-8")
-            subprocess.run(["git", "add", "."], cwd=repo, check=True)
+                _ = path.write_text(contents, encoding="utf-8")
+            _ = subprocess.run(["git", "add", "."], cwd=repo, check=True)
             if untracked_lock:
                 (repo / "uv.lock").touch()
             return subprocess.run([sys.executable, str(SCRIPT)], cwd=repo, capture_output=True, text=True, check=False)
@@ -89,4 +89,4 @@ class PythonStackTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    _ = unittest.main()

@@ -3,13 +3,13 @@ include = [
   "rulesets/security/mise.toml",
   "rulesets/open-source-software/mise.toml",
   "rulesets/why/mise.toml",
+  "rulesets/python/mise.toml",
 ]
 
 [tools]
 "github:please-behave/cli" = "2.0.0"
 python = "3.15.2"
 node = "26.13.1"
-ruff = "0.17.6"
 
 [tasks.setup]
 description = "Install the locked release action dependencies"

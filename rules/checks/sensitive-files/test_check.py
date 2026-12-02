@@ -1,17 +1,31 @@
 """Filename policy boundaries."""
 
 import importlib.util
-from pathlib import Path
 import unittest
+from pathlib import Path
+from typing import Protocol, cast
 
 MODULE = Path(__file__).resolve().parents[3] / "rules/checks/sensitive-files/check.py"
-spec = importlib.util.spec_from_file_location("sensitive_files", MODULE)
-mod = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(mod)
+
+
+class Check(Protocol):
+    def prohibited(self, path: str) -> bool: ...
+
+
+def load_check() -> Check:
+    spec = importlib.util.spec_from_file_location("sensitive_files", MODULE)
+    if spec is None or spec.loader is None:
+        raise ImportError(MODULE)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return cast("Check", cast("object", module))
+
+
+mod = load_check()
 
 
 class SensitiveFilesTests(unittest.TestCase):
-    def test_blocked(self):
+    def test_blocked(self) -> None:
         for name in (
             ".env",
             ".env.test",
@@ -24,7 +38,7 @@ class SensitiveFilesTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertTrue(mod.prohibited(name))
 
-    def test_allowed(self):
+    def test_allowed(self) -> None:
         for name in (
             ".env.example",
             "nested/.env.sample",
@@ -41,4 +55,4 @@ class SensitiveFilesTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    _ = unittest.main()
