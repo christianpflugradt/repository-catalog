@@ -11,7 +11,7 @@ include = [
 "github:please-behave/cli" = "2.0.0"
 python = "3.15.2"
 node = "26.13.1"
-rust = { version = "1.99.0", components = "clippy,rustfmt" }
+rust = { version = "1.100.0", components = "clippy,rustfmt" }
 
 [tasks.setup]
 description = "Install the locked release action dependencies"
