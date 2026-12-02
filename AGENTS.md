@@ -22,13 +22,23 @@
 - Releasable open-source software adds the Semantic Release baseline.
 - Repositories that document with Why can opt into the Why artifact checks.
 - Admit a Rule only with a strong argument. A Rule that merely passes one command to local
-  tooling, such as a formatter or linter in check mode, stays local to each repository: accept
-  the redundancy instead of centrally managing tool choices. Tools for technology that nearly
-  every repository has, such as shell scripts, are the exception and belong here. Rules backed by local scripts that
-  may drift between repositories are decided individually. Do not dictate technology stacks; a
-  stack-specific ruleset (for example Java applications, where Maven or Gradle may be used) is
-  neither excluded nor assumed and needs its own case. This is maintainer advice for this
-  catalog, not a requirement of Please Behave, which supports any setup.
+  tooling, such as a formatter or linter in check mode, stays local to each repository. Tools
+  for technology that nearly every repository has, such as shell scripts, belong in
+  repository conventions until the ecosystem model below has proven itself. Rules backed by local
+  scripts that may drift between repositories are decided individually.
+- Language ecosystems are standardized, because the repositories are personal projects: each
+  language has one stack (for example Gradle, not Maven, for Kotlin; `pyproject.toml` with uv
+  for Python). An ecosystem ruleset (`python`, then the others) ships the pinned tools in its
+  `mise.toml` and Rules that verify the stack, the single linter configuration per tool, the
+  linter and the type checker. Such a Rule does more than pass a command: it fails when the
+  language is absent, the stack deviates, or a tool or configuration is missing, and never skips
+  silently. Only repositories that use the language import its ruleset.
+- Linting has no exceptions in code. Inline suppressions (`noqa`, `type: ignore` and the like) fail
+  the check; the only way to deviate is an ignore entry in the repository's one configuration
+  file for the tool, with the reason as a comment. Do not check in repository conventions
+  that a repository imports a ruleset.
+- This is maintainer advice for this catalog, not a requirement of Please Behave, which
+  supports any setup.
 - Separate domains sparingly. Security is an intentional independent bundle for
   visibility; discuss other new boundaries before introducing them.
 - These are additive policy responsibilities. README distinguishes implemented

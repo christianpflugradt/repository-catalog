@@ -21,13 +21,13 @@ open-source bundle.
 
 ## Principles
 
-The catalog standardizes principles, not technologies. It prescribes no language,
-framework, build tool, test runner or linter, and it places no limit on the artifact
-a repository produces: a compiled binary, a JAR, several container images or a
-deployment all fit. Structure and policy are shared where there is no legitimate
-reason to deviate; where there is one, the choice stays local. The only technology
-the catalog sets is a small layer of governance tooling and the glue around a project,
-such as shell scripts, and it complements other tools instead of excluding them.
+The catalog standardizes principles and, per language ecosystem, one stack. It prescribes
+no language and places no limit on the artifact a repository produces: a compiled binary,
+a JAR, several container images or a deployment all fit. Structure and policy are shared
+where there is no legitimate reason to deviate; where there is one, the choice stays local.
+Besides a small layer of governance tooling and the glue around a project, such as shell
+scripts, the catalog sets the tools of an ecosystem (build tool, linter, type checker) in the
+ecosystem's own ruleset, which only repositories that use the language import.
 The platform it works on (Please Behave, GitHub, mise, Renovate) is its environment,
 not a constraint on what is built.
 
