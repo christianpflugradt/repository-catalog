@@ -125,6 +125,14 @@ The blueprint reduced those totals to 1,549 and 240. A separate fixture verified
 Promise and a Promise used as a condition, so Biome covers these cases
 without another linter.
 
+When an external API prescribes a field name, preserve it in the serialized
+object and its type, including synthetic fixtures that represent the same
+payload. Scope `useNamingConvention` to the files at that boundary, and allow
+only the required spelling or pattern on `objectLiteralProperty` and
+`typeProperty`. For example, an API that uses snake_case can match
+`[a-z][a-z0-9]*(?:_[a-z0-9]+)+|(.+)`. The capture forwards other names to
+Biome's default convention. Local variables keep the default convention.
+
 For every migration, compare its lint findings with this blueprint. Check
 whether any new exception applies beyond the current repository. If it does,
 update this blueprint with the reason and record the change in the migration.
