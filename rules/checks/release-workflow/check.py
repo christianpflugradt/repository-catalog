@@ -165,7 +165,7 @@ READINESS = ".github/workflows/release-readiness.yml"
 ACTIONS = "actions/release"
 REQUIRED_JOBS = {"plan", "release-readiness", "release-candidate", "publish"}
 CANDIDATE_JOB = re.compile(r"release-candidate(-[a-z0-9]+)*")
-KNOWN_ACTIONS = {"check-ci", "check-image", "evidence", "governance", "plan", "publish-image", "publish-release"}
+KNOWN_ACTIONS = {"check-ci", "check-image", "evidence", "governance", "plan", "publish", "publish-image", "publish-release"}
 FORBIDDEN_FILES = ("release.config.*", ".releaserc*")
 ARTIFACT_POLICY_SHAPE = '.github/release-artifacts.json must be an object with "root" and a non-empty "targets"'
 
@@ -177,6 +177,17 @@ def governed(step_or_job: Json, path: str) -> bool:
 
 def needs(job: Json) -> set[object]:
     return set(as_list(job.get("needs")))
+
+
+def publishes(step: Json) -> bool:
+    return any(uses_governance(step, f"{ACTIONS}/{name}") for name in ("publish", "publish-release", "publish-image"))
+
+
+def publishes_images(step: Json) -> bool:
+    """True for publish-image, and for publish with images: 'true'."""
+    return uses_governance(step, f"{ACTIONS}/publish-image") or (
+        uses_governance(step, f"{ACTIONS}/publish") and flag(with_value(step, "images")) == "true"
+    )
 
 
 def operation(step: Json, name: str) -> bool:
@@ -248,24 +259,18 @@ def publish_violations(job: Json, others: set[str]) -> list[str]:
         for name in sorted(others - {"plan"})
         if f"needs.{name}.result == 'success'" not in condition
     )
-    publishing = [
-        s for s in steps(job) if uses_governance(s, f"{ACTIONS}/publish-release") or uses_governance(s, f"{ACTIONS}/publish-image")
-    ]
-    if len(publishing) != 1:
-        found.append("job publish must publish exactly once, with publish-release (files) or publish-image (images)")
+    if len([s for s in steps(job) if publishes(s)]) != 1:
+        found.append("job publish must publish exactly once, with publish (files, images or both)")
     found += expect_steps(
         "publish",
         job,
         [
             ("the evidence action with operation verify", lambda s: operation(s, "verify")),
-            (
-                "publish-release or publish-image",
-                lambda s: uses_governance(s, f"{ACTIONS}/publish-release") or uses_governance(s, f"{ACTIONS}/publish-image"),
-            ),
+            ("the publish action", publishes),
         ],
     )
     writes = writes_of(job)
-    if any(uses_governance(s, f"{ACTIONS}/publish-image") for s in steps(job)):
+    if any(publishes_images(s) for s in steps(job)):
         if writes != {"contents", "packages", "id-token", "attestations"}:
             found.append("job publish must have exactly contents, packages, id-token and attestations: write when it publishes images")
     elif writes not in ({"contents"}, {"contents", "id-token"}):
@@ -311,9 +316,9 @@ def violations(document: Json) -> list[str]:
         )
         return found + common(document)
     found += plan_violations(listed["plan"]) + readiness_violations(listed["release-readiness"])
-    publishes_images = has_step(listed["publish"], lambda s: uses_governance(s, f"{ACTIONS}/publish-image"))
+    image_release = has_step(listed["publish"], publishes_images)
     for job_id in sorted(candidates):
-        found += candidate_violations(job_id, listed[job_id], publishes_images=publishes_images)
+        found += candidate_violations(job_id, listed[job_id], publishes_images=image_release)
     found += publish_violations(listed["publish"], set(listed) - {"publish"})
     for job_id, job in listed.items():
         for step in steps(job):

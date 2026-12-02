@@ -247,6 +247,15 @@ class CandidateTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "one archive per image and platform"):
                 _ = artifacts.verify(directory)
 
+    def test_the_assets_directory_of_the_release_files_is_not_an_extra_file(self) -> None:
+        with candidate() as directory:
+            (directory / "assets").mkdir()
+            _ = (directory / "assets" / "schemas.tar.gz").write_text("release file")
+            self.assertEqual(list(artifacts.verify(directory)), ["hiitbuddy"])
+            (directory / "other").mkdir()
+            with self.assertRaisesRegex(ValueError, "one archive per image and platform"):
+                _ = artifacts.verify(directory)
+
     def test_image_version_and_source_are_checked_independently(self) -> None:
         with candidate() as directory:
             write_platforms(directory, version="v9.9.9")

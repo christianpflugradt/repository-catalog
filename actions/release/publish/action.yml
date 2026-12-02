@@ -1,0 +1,114 @@
+name: Publish
+description: Publish the planned release with its files, its images or both, then record it; the image candidates are copied unchanged to the GitHub Container Registry and attested
+inputs:
+  version:
+    description: The version planned by the plan action
+    required: true
+  mode:
+    description: The mode that was planned; images are published with official releases only
+    default: release
+  tag-format:
+    description: Tag format of official releases
+    default: v${version}
+  assets:
+    description: Newline-separated globs of the files attached to the release
+    default: ''
+  images:
+    description: "'true' publishes the verified image candidates restored below dist; the names come from their archives"
+    default: 'false'
+  force:
+    description: Must equal the value given to the plan action
+    default: 'false'
+  major:
+    description: Must equal the value given to the plan action
+    default: 'false'
+  source-sha:
+    description: The commit planned by the plan action, recorded with the release
+    required: true
+  gateway-url:
+    description: Please Behave gateway origin, passed from a secret; without it the release is not recorded
+    default: ''
+runs:
+  using: composite
+  steps:
+    - name: Require files or images
+      if: inputs.images != 'true' && inputs.assets == ''
+      shell: bash
+      run: echo "::error::Publish needs assets, images or both" && exit 1
+    - name: Log in to the GitHub Container Registry
+      if: inputs.images == 'true'
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ github.token }}
+    - name: Verify the candidate and read its images
+      id: images
+      if: inputs.images == 'true'
+      shell: bash
+      run: python3 -B "$ACTION_ROOT/lib/release_image.py" outputs >> "$GITHUB_OUTPUT"
+      env:
+        ACTION_ROOT: ${{ github.action_path }}/..
+        EXPECTED_RELEASE_VERSION: ${{ inputs.version }}
+    - name: Install the release tooling
+      shell: bash
+      run: npm ci --ignore-scripts --omit=dev --no-audit --no-fund --prefix "$ACTION_ROOT"
+      env:
+        ACTION_ROOT: ${{ github.action_path }}/..
+    - name: Publish the release
+      shell: bash
+      run: node "$ACTION_ROOT/lib/publish.mjs"
+      env:
+        ACTION_ROOT: ${{ github.action_path }}/..
+        EXPECTED_RELEASE_VERSION: ${{ inputs.version }}
+        RELEASE_MODE: ${{ inputs.mode }}
+        RELEASE_TAG_FORMAT: ${{ inputs.tag-format }}
+        RELEASE_ASSETS: ${{ inputs.assets }}
+        RELEASE_FORCE: ${{ inputs.force }}
+        RELEASE_MAJOR: ${{ inputs.major }}
+        RELEASE_IMAGES: ${{ steps.images.outputs.names }}
+        GITHUB_ACTOR: ${{ github.actor }}
+        GITHUB_TOKEN: ${{ github.token }}
+        GH_TOKEN: ${{ github.token }}
+    - name: Attest the first published image
+      if: steps.images.outputs.subject_1 != ''
+      uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+      with:
+        subject-name: ${{ steps.images.outputs.subject_1 }}
+        subject-digest: ${{ steps.images.outputs.digest_1 }}
+        push-to-registry: true
+        create-storage-record: false
+    - name: Attest the second published image
+      if: steps.images.outputs.subject_2 != ''
+      uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+      with:
+        subject-name: ${{ steps.images.outputs.subject_2 }}
+        subject-digest: ${{ steps.images.outputs.digest_2 }}
+        push-to-registry: true
+        create-storage-record: false
+    - name: Attest the third published image
+      if: steps.images.outputs.subject_3 != ''
+      uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+      with:
+        subject-name: ${{ steps.images.outputs.subject_3 }}
+        subject-digest: ${{ steps.images.outputs.digest_3 }}
+        push-to-registry: true
+        create-storage-record: false
+    - name: Attest the fourth published image
+      if: steps.images.outputs.subject_4 != ''
+      uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+      with:
+        subject-name: ${{ steps.images.outputs.subject_4 }}
+        subject-digest: ${{ steps.images.outputs.digest_4 }}
+        push-to-registry: true
+        create-storage-record: false
+    - name: Record the release
+      if: inputs.gateway-url != '' && inputs.mode == 'release'
+      continue-on-error: true
+      uses: please-behave/action@0d9c81df1e374603a643223fb1c82c97c9688dc4 # v1.10.0
+      with:
+        version: v2.0.0
+        run: 'false'
+        gateway-url: ${{ inputs.gateway-url }}
+        release-version: ${{ inputs.version }}
+        release-commit: ${{ inputs.source-sha }}

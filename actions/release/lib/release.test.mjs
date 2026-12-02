@@ -157,3 +157,16 @@ test("images are published with hooks that call the image script, and only with 
   const cwd = workdir();
   await assert.rejects(publish({ ...publishEnv, RELEASE_IMAGES: "app", RELEASE_MODE: "prerelease" }, undefined, scriptedRun([]), cwd), /official releases only/);
 });
+
+test("files and images are published together with one release", async () => {
+  const cwd = workdir();
+  let config;
+  const release = async (given, context) => {
+    config = given;
+    given.plugins[3].verifyRelease({}, { nextRelease: { version: "1.2.4" }, env: context.env, cwd });
+    return { nextRelease: { version: "1.2.4" } };
+  };
+  await publish({ ...publishEnv, RELEASE_IMAGES: "app" }, release, scriptedRun([]), cwd);
+  assert.deepEqual(config.plugins[4][1].assets, ["dist/*.zip"]);
+  assert.equal(typeof config.plugins[3].publish, "function");
+});

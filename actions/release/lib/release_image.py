@@ -28,6 +28,7 @@ type Json = dict[str, object]
 type Entry = tuple[tarfile.TarFile, tarfile.TarInfo]
 
 DIST = Path("dist")
+ASSETS = "assets"
 REGISTRY = "https://ghcr.io"
 TARGETS = {"linux-amd64": "linux/amd64", "linux-arm64": "linux/arm64"}
 INDEX = "application/vnd.oci.image.index.v1+json"
@@ -281,9 +282,14 @@ class Assembled:
         check_index(self.layout, self.document, set(TARGETS.values()), expected)
 
 
+def candidate_files(directory: Path) -> list[str]:
+    """The entries of the candidate directory, without the directory `assets` that holds the files of the release."""
+    return sorted(path.name for path in directory.iterdir() if not (path.name == ASSETS and path.is_dir() and not path.is_symlink()))
+
+
 def candidate_names(directory: Path) -> list[str]:
     """The image names of the candidate: every platform archive pairs a name with each target."""
-    files = sorted(path.name for path in directory.iterdir())
+    files = candidate_files(directory)
     names = sorted({file.removesuffix(f"-{target}.tar") for file in files for target in TARGETS if file.endswith(f"-{target}.tar")})
     if not names or files != sorted(f"{name}-{target}.tar" for name in names for target in TARGETS):
         raise ValueError("The candidate must hold exactly one archive per image and platform")
@@ -298,7 +304,7 @@ def check(directory: Path = DIST) -> None:
     target = os.environ.get("RELEASE_TARGET", "")
     if target not in TARGETS:
         raise ValueError("RELEASE_TARGET must be one of " + ", ".join(TARGETS))
-    if {path.name for path in directory.iterdir()} != {f"{name}-{target}.tar" for name in components()}:
+    if set(candidate_files(directory)) != {f"{name}-{target}.tar" for name in components()}:
         raise ValueError("Candidate output must hold exactly the image archives of the target")
     for name in components():
         _ = archive_index(directory / f"{name}-{target}.tar", TARGETS[target], expected)

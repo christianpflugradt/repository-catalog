@@ -7,15 +7,16 @@ build and verification steps.
 | Action | Purpose |
 | --- | --- |
 | `actions/release/plan` | Calculates the next release without publishing; outputs `release`, `version`, `source-sha`, `mode` |
-| `actions/release/publish-release` | Publishes the planned version as a GitHub release with files, then records an official release; refuses if the version or `main` changed since planning |
+| `actions/release/publish` | Publishes the planned version as a GitHub release with files, images or both, then records an official release; refuses if the version or `main` changed since planning |
+| `actions/release/publish-release` | Deprecated: `publish` with `assets` only |
 | `actions/release/check-image` | Verifies the candidate container image archives of one platform in the candidate job |
-| `actions/release/publish-image` | Pushes the verified candidate images to `ghcr.io`, publishes the planned release without files and records it |
+| `actions/release/publish-image` | Deprecated: `publish` with `images: 'true'` and no files |
 | `actions/release/check-ci` | Proves that CI succeeded for the exact source commit within one trusted workflow run, including reruns |
 | `actions/release/evidence` | `record`s the hashes of a release candidate per target and uploads them as `release-evidence-<run>-<attempt>-<target>`, together with the candidate files as `release-candidate-<run>-<attempt>-<target>`; `verify` downloads both for every target, restores the candidate files below the policy `root` and verifies the complete set before publication |
 | `actions/release/governance` | verifies the repository at the `release` point of Please Behave and uploads the governance report; `target` is appended to the report name when a matrix of candidate jobs uploads several |
 | `actions/dependency-audit` | scans the dependencies of a repository, renders the findings as a step summary, fails from a severity and uploads the report; see its own README |
 
-`plan`, `publish-release` and `publish-image` need Node 24.10+ on `PATH` (for example `install_args: node` in `jdx/mise-action`) and install their
+`plan` and `publish` need Node 24.10+ on `PATH` (for example `install_args: node` in `jdx/mise-action`) and install their
 pinned dependencies from `package-lock.json` themselves. `check-ci` and `evidence` need only Python 3.
 Pin every action to the same full commit SHA. The repository must not keep its own
 `release.config.*`, `.releaserc*` or `release` key in `package.json`; the actions refuse to run with one.
@@ -51,7 +52,7 @@ on:
     force: ${{ inputs.force }}
     major: ${{ inputs.major }}
 # publish job, after the candidate was built and verified
-- uses: christianpflugradt/repository-catalog/actions/release/publish-release@<FULL_COMMIT_SHA>
+- uses: christianpflugradt/repository-catalog/actions/release/publish@<FULL_COMMIT_SHA>
   with:
     version: ${{ needs.plan.outputs.version }}
     mode: ${{ needs.plan.outputs.mode }}
@@ -68,7 +69,7 @@ on:
 
 ## Recording the release
 
-After a successful publication, `publish-release` and `publish-image` record the release with the Please Behave action
+After a successful publication, `publish` records the release with the Please Behave action
 (`release-version`, installed CLI version tracked by Renovate): the planned `version` and the planned `source-sha`. Pass `source-sha` from the `plan` output
 and the gateway origin as `gateway-url` from the secret `GATEWAY_URL`, which the other Please Behave steps use, too. The `publish`
 job needs `id-token: write` for the authentication. A development release (`mode: prerelease`) is not recorded. Without `gateway-url`
@@ -122,13 +123,17 @@ Semantic Release would start at `1.0.0` and offers no setting for that. Plan and
 commit locally with the seed `v0.0.0` (in the repository's tag format) before Semantic Release runs, and remove it before
 the release tag is created, so it never reaches the remote. The first release notes list the commits after the first commit.
 
-## Two ways to publish
+## What a release publishes
 
-A repository publishes either files or images, and each way has its own action instead of one action with switches.
+A release holds files, images or both, and one action, `publish`, publishes it. Its inputs are `version`, `source-sha`, `assets` (globs),
+`images` (`'true'` for the image candidates), `mode`, `tag-format`, `force`, `major` and `gateway-url`. It refuses a release that has
+neither `assets` nor `images`. `mode: prerelease` publishes a development release `<stable>-dev.<yyyymmdd>.<n>` of the latest stable release
+instead of an official one, with files only.
 
-- **GitHub release with files** (`publish-release`): inputs `version`, `assets` (globs), `mode`, `tag-format`, `force`, `major`. `mode: prerelease`
-  publishes a development release `<stable>-dev.<yyyymmdd>.<n>` of the latest stable release instead of an official one.
-- **Container images** (`check-image` in each candidate job, `publish-image` in the publish job): every platform builds its own
+- **Files** (`assets`): attached to the GitHub release. List the files per target in the policy. A file that does not depend on the
+  platform belongs to one target only, because every target restores its files below the policy `root`. Next to images, put the files below
+  `dist/assets/`, the one directory that the image checks ignore, and list them as `assets/<file>` in the policy.
+- **Container images** (`check-image` in each candidate job, `publish` with `images: 'true'` in the publish job): every platform builds its own
   candidate on a native runner, a matrix of candidate jobs with the targets `linux-amd64` and `linux-arm64`. Each job builds an OCI
   archive `dist/<name>-<target>.tar` for every image of the repository, one platform with the OCI labels
   `org.opencontainers.image.version=v<version>` and `org.opencontainers.image.revision=<sha>` and with BuildKit's provenance and SBOM
@@ -143,7 +148,7 @@ A repository publishes either files or images, and each way has its own action i
 
   `check-image` takes `version`, `target` and `images` (the names, one per line; each is a repository below `ghcr.io/<owner>`),
   and the job then records the archives with `evidence` as the files of its target. The publish job needs no image list:
-  `publish-image` takes the names from the archives that `evidence` restored. It verifies them again before the tag exists,
+  `publish` takes the names from the archives that `evidence` restored. It verifies them again before the tag exists,
   assembles the platform images of each name into one image index (deterministic, so the same archives always give the same
   digest) and, after the tag, copies the archived blobs and manifests unchanged to `:v<version>` and `:latest`, so the published
   digest is the verified one. It builds nothing and logs in to the registry with the job token, whose credentials the attestation
@@ -159,7 +164,7 @@ A repository publishes either files or images, and each way has its own action i
 
 ## Updates
 
-Pin both actions to the same full commit SHA. Like rulesets, adapter profiles and mise task groups, `actions/release`
+Pin all actions to the same full commit SHA. Like rulesets, adapter profiles and mise task groups, `actions/release`
 has a content-aware tracking branch `updates/actions/release`, published by the `Update import tracking`
 workflow only when a file below the directory changed. The `renovate-content-aware` preset tracks it for
 `uses:` lines in the workflows and opens one grouped PR; with only `renovate-governor`, every commit on `main`

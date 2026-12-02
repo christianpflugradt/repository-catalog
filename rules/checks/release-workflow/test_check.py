@@ -112,6 +112,21 @@ class ReleaseWorkflowTests(unittest.TestCase):
         self.assertTrue(changed(lambda d: (images(d), permissions(d, "publish").pop("attestations"))))
         self.assertTrue(changed(lambda d: permissions(d, "publish").update(packages="write")))
 
+    def test_publish_with_images_needs_the_image_permissions_and_checked_candidates(self) -> None:
+        def publish(d: Json, images: str) -> None:
+            steps(d, "publish")[1] = {"uses": f"{G}/actions/release/publish@{SHA}", "with": {"images": images, "assets": "dist/assets/*"}}
+
+        def images(d: Json) -> None:
+            publish(d, "true")
+            job(d, "publish")["permissions"] = {"contents": "write", "packages": "write", "id-token": "write", "attestations": "write"}
+            steps(d, "release-candidate").insert(1, {"uses": f"{G}/actions/release/check-image@{SHA}"})
+
+        self.assertEqual(changed(lambda d: publish(d, "false")), [])
+        self.assertEqual(changed(images), [])
+        self.assertTrue(changed(lambda d: publish(d, "true")))
+        self.assertTrue(changed(lambda d: (images(d), permissions(d, "publish").pop("attestations"))))
+        self.assertTrue(changed(lambda d: (publish(d, "false"), permissions(d, "publish").update(packages="write"))))
+
     def test_matrix_candidate_and_schedule_pass(self) -> None:
         def matrix(d: Json) -> None:
             cast("Json", d["on"])["schedule"] = [{"cron": "23 3 * * 1"}]
