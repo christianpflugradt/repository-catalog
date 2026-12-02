@@ -56,10 +56,9 @@ The trial used Ruff with `ALL` and a line length of 140 on the tracked Python
 files in the catalog at `e1ed22f` and in Please Behave CLI at `be193c2`. Both
 had missing type annotations, mandatory docstring and subprocess findings.
 `COM812` produced 52 findings in the catalog and two in the CLI. Keep
-annotation checks enabled and use the following baseline when migrating.
-The first three ignores are technical. The next four follow from what the
-scripts are: standalone programs that print their result and call trusted tools.
-The remaining entries are style decisions that avoid churn.
+annotation checks enabled and start every repository from the following
+baseline. Ruff never decides these matters per repository, and code is not
+bent to satisfy a rule that is ignored here.
 
 ```toml
 line-length = 140
@@ -67,12 +66,14 @@ line-length = 140
 [lint]
 select = ["ALL"]
 ignore = [
+  # Always: every repository carries these.
   "D",       # Require docstrings where they convey information the code cannot express.
   "COM812",  # Ruff's formatter owns trailing comma placement.
   "ISC001",  # Ruff's formatter can join string literals when it collapses lines.
-  "INP001",  # Rule, adapter and action directories are standalone scripts, not importable packages.
-  "CPY001",  # Personal projects carry their license in LICENSE, not in file headers.
-  "T201",    # Rules, adapters and actions report their result on stdout by design.
+  "CPY001",  # The license lives in LICENSE, not in file headers.
+  # Scripts: standalone programs that print their result and call trusted tools.
+  "INP001",  # Rule, workflow and check directories are standalone scripts, not importable packages.
+  "T201",    # Scripts report their result on stdout by design.
   "S603",    # Scripts invoke git and other tools with controlled arguments on purpose.
   "S607",    # Scripts resolve git and other trusted tools from PATH on purpose.
   "PT009",   # Tests use unittest assertions; converting them to bare asserts adds churn without value.
@@ -83,11 +84,11 @@ ignore = [
 ]
 ```
 
-Drop the `PT` and `TRY`/`EM` entries in a repository that uses pytest or wants
-dedicated exception classes. Keep threshold-based rules such as line length
-enabled and tune the threshold where justified. Move `T201`, `S603` and `S607`
-to per-file ignores in a repository where only a few scripts need them, with the
-reason beside the mapping.
+Keep the first four in every repository. Drop the script entries that do not
+apply, for example `PT009` and `PT027` in a repository that uses pytest, or
+`INP001` in a repository with real packages. Move an entry to a per-file
+ignore with its reason when only a few scripts need it. Keep threshold-based
+rules such as line length enabled and tune the threshold where justified.
 
 ## Types
 
