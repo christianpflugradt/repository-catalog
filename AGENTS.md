@@ -34,9 +34,9 @@
   language is absent, the stack deviates, or a tool or configuration is missing, and never skips
   silently. Only repositories that use the language import its ruleset.
 - Linting has no exceptions in code. Inline suppressions (`noqa`, `type: ignore` and the like) fail
-  the check; the only way to deviate is an ignore entry in the repository's one configuration
-  file for the tool, with the reason as a comment. Do not check in repository conventions
-  that a repository imports a ruleset.
+  a Rule of their own, `<language>-suppressions`, apart from the lint Rule; the only way to deviate
+  is an ignore entry in the repository's one configuration file for the tool, with the reason as a
+  comment. Do not check in repository conventions that a repository imports a ruleset.
 - This is maintainer advice for this catalog, not a requirement of Please Behave, which
   supports any setup.
 - Separate domains sparingly. Security is an intentional independent bundle for

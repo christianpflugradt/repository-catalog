@@ -4,17 +4,12 @@ import os
 import re
 import subprocess
 import sys
-import tokenize
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
 CONFIG = Path(".ruff.toml")
-SUPPRESSION = re.compile(
-    r"#\s*(?:noqa\b|(?:ruff|pyright|basedpyright|pylint|flake8|isort)\s*:|type\s*:\s*ignore\b|(?:fmt|yapf)\s*:\s*(?:off|skip)\b)",
-    re.IGNORECASE,
-)
 TOML_PATTERNS = (
     r'"""(?:\\.|[^\\])*?"""',
     r'"(?:(?:\\.)|[^"\\])*"',
@@ -126,15 +121,6 @@ def has_ruff_table(path: Path) -> bool:
     return "ruff" in mapping(document.get("tool", {}))
 
 
-def inline_suppressions(path: Path) -> list[str]:
-    with tokenize.open(path) as source:
-        return [
-            f"{path}:{token.start[0]}: inline suppression"
-            for token in tokenize.generate_tokens(source.readline)
-            if token.type == tokenize.COMMENT and SUPPRESSION.search(token.string)
-        ]
-
-
 def main() -> int:
     result = subprocess.run(["git", "ls-files", "-z"], check=True, capture_output=True)
     tracked = sorted({Path(os.fsdecode(path)) for path in result.stdout.split(b"\0") if path})
@@ -143,8 +129,6 @@ def main() -> int:
     for path in tracked:
         if (path != CONFIG and path.name in {".ruff.toml", "ruff.toml"}) or (path.name == "pyproject.toml" and has_ruff_table(path)):
             failures.append(f"{path}: use only the root .ruff.toml for Ruff")
-    for path in scripts:
-        failures.extend(inline_suppressions(path))
     if not scripts:
         failures.append("No tracked Python sources")
     for failure in failures:

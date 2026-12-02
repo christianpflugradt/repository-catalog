@@ -1,11 +1,9 @@
 purpose: Apply the full Ruff lint baseline to Python sources.
-problem: Implicit defaults and inline suppressions hide gaps in lint coverage.
+problem: Implicit defaults hide gaps in lint coverage.
 value: A single configuration makes every lint exception visible to reviewers.
 conditions:
   - statement: The root .ruff.toml selects ALL and each ignore has a reason.
     rationale: The full rule selection makes new diagnostics visible and exceptions reviewable.
-  - statement: Tracked Python contains no inline lint, type or formatting suppressions.
-    rationale: Source-level exceptions are difficult to audit across the repository.
 success_criteria:
   - Ruff findings and policy violations fail, while broken tooling returns ERROR.
 placement: The Rule belongs to the Python ecosystem and applies to repositories that track Python.

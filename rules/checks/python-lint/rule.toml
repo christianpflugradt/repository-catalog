@@ -1,5 +1,5 @@
 id = "python-lint"
-version = "1.0"
+version = "1.1"
 name = "Python lint"
 description = "Tracked Python passes Ruff with documented configuration exceptions"
 

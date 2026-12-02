@@ -1,0 +1,8 @@
+id = "python-suppressions"
+version = "1.0"
+name = "Python suppressions"
+description = "Tracked Python contains no inline lint, type or formatting suppressions"
+
+[check]
+command = "python3 @rule/check.py"
+timeout_seconds = 60

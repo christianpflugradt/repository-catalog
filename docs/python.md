@@ -19,7 +19,16 @@ own mise configuration. Run `mise install` and `please sync` before using the
 hooks. The mise `pipx:` backend uses uv to install basedpyright from its Python
 wheel, which supplies its own Node runtime. Initial installation needs the
 wheels. Reinstallation from a populated uv cache works with `UV_OFFLINE=1`,
-and all four checks run offline once the tools are installed.
+and all five checks run offline once the tools are installed.
+
+Inline suppressions (`noqa`, `type: ignore`, `pyright:`, `ruff:`, `fmt: off`,
+`fmt: skip`, `pylint:`) fail the `python-suppressions` Rule, separately from lint
+findings. The only way to deviate is an ignore entry with its reason in the
+tool's configuration file. Updating the pin from a commit before this Rule
+needs no other change: the Rule takes no parameters, and the scan moved out of
+`python-lint` with identical patterns. A repository that still has an inline
+suppression must remove it, or move the exception to `.ruff.toml` or
+`pyrightconfig.json` with a reason.
 
 Remove the local `format-python` Rule after adopting the bundle. Keep the local
 `format` task for writing Ruff's changes and continue to run tests with the

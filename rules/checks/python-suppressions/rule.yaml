@@ -1,0 +1,13 @@
+purpose: Keep every lint, type and formatting exception of Python sources in the tool configuration.
+problem: Inline suppressions switch checks off where reviewers rarely look and do not show up in the configuration.
+value: Exceptions stay visible in the one configuration file of each tool, with the reason beside them.
+conditions:
+  - statement: Tracked Python contains no inline lint, type or formatting suppression comment.
+    rationale: Source-level exceptions are difficult to audit across the repository.
+  - statement: The repository tracks at least one Python source.
+    rationale: The ruleset is only imported by repositories that use Python.
+success_criteria:
+  - A suppression comment fails. Text inside a string passes, and unreadable sources return ERROR.
+placement: The Rule belongs to the Python ecosystem and applies to repositories that track Python.
+references:
+  - docs/python.md

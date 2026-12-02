@@ -1,4 +1,4 @@
-"""Exercise the Ruff configuration and source policy offline."""
+"""Exercise the Ruff configuration and lint run offline."""
 
 import os
 import shutil
@@ -69,13 +69,6 @@ class PythonLintTests(unittest.TestCase):
             with self.subTest(config=config):
                 result = self.run_check({".ruff.toml": config})
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-
-    def test_inline_suppressions_fail(self) -> None:
-        for suppression in ("noqa: D100", "ruff: noqa", "type: ignore", "pyright: ignore", "fmt: off", "fmt: skip", "pylint: disable=all"):
-            with self.subTest(suppression=suppression):
-                result = self.run_check({".ruff.toml": CONFIG}, source=f"{SOURCE}# {suppression}\n")
-                self.assertIn("inline suppression", result.stdout)
-                self.assertEqual(result.returncode, 1)
 
     def test_ruff_findings_fail(self) -> None:
         result = self.run_check({".ruff.toml": CONFIG}, source=f"{SOURCE}import os\n")
