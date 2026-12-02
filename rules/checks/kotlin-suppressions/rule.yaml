@@ -1,0 +1,13 @@
+purpose: Keep every lint, compiler and formatting exception of Kotlin sources in the tool configuration.
+problem: Inline suppressions switch checks off where reviewers rarely look and do not show up in the configuration.
+value: Exceptions stay visible in detekt.yml and .editorconfig, with the reason beside them.
+conditions:
+  - statement: Tracked Kotlin contains no suppression annotation and no ktlint disable comment.
+    rationale: Source-level exceptions are difficult to audit across the repository.
+  - statement: The repository tracks at least one Kotlin source.
+    rationale: The ruleset is only imported by repositories that use Kotlin.
+success_criteria:
+  - A suppression annotation or comment fails. Text inside a string passes, and unreadable sources return ERROR.
+placement: The Rule belongs to the Kotlin ecosystem and applies to repositories that track Kotlin.
+references:
+  - docs/kotlin.md

@@ -1,0 +1,33 @@
+purpose: Apply the catalog's Kotlin stack and source quality standards.
+audience: Repositories with tracked Kotlin sources.
+commonality: >-
+  Gradle with Kotlin DSL, ktlint, detekt and the compiler's warnings as errors work for applications,
+  libraries and command line tools alike. The tools stay Gradle plugins in each repository, so the Rules
+  only call the Gradle tasks.
+rules:
+  - rule: kotlin-stack
+    role: Requires tracked Kotlin, Gradle with Kotlin DSL, a tracked wrapper, allWarningsAsErrors and the ktlint and detekt tasks.
+  - rule: kotlin-format
+    role: Runs ktlintCheck and keeps the ktlint configuration in .editorconfig with a reason for every disabled rule.
+  - rule: kotlin-lint
+    role: Runs detektMain and detektTest with allRules and one detekt.yml, and verifies that all tracked Kotlin files were analysed.
+  - rule: kotlin-suppressions
+    role: Fails on inline lint, compiler and formatting suppressions in tracked Kotlin sources.
+admission:
+  - A repository tracks at least one Kotlin source file.
+  - The build is Gradle with Kotlin DSL and has a working wrapper and JDK.
+excluded:
+  - description: Installing ktlint, detekt, Gradle or a JDK.
+    rationale: ktlint and detekt need the classpath of the Gradle build, which stays in each repository and is updated by Renovate; Rules never install anything.
+  - description: Compilation, test execution, coverage, mutation testing and architecture tests.
+    rationale: Each repository defines how to run its own tests.
+  - description: Dependency audit and license report.
+    rationale: They are separate workflows and not part of the build process.
+complements:
+  - ruleset: repository-conventions
+    rationale: Its general baseline applies independently of Kotlin.
+execution_points: >-
+  Formatting runs at pre-commit for early feedback. All four Rules run at pre-push before sharing
+  changes and at check for CI.
+references:
+  - docs/kotlin.md

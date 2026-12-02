@@ -15,6 +15,7 @@ that apply to a repository; each bundle adds to the others.
 | `rulesets/security` | Repositories adopting the security policy | `check`, `pre-push` | Sensitive filenames, secret scanning, pinned workflow actions and Dependency Audit workflow structure |
 | `rulesets/why` | Repositories that document with Why | `pre-commit`, `pre-push`, `check` | Why artifacts, the repository file, documentation links, test citations, component ownership and requirement areas |
 | `rulesets/python` | Repositories with tracked Python sources | `pre-push`, `check`; also `pre-commit` for formatting | Python dependency conventions, Ruff lint and format, basedpyright type checking |
+| `rulesets/kotlin` | Repositories with tracked Kotlin sources | `pre-push`, `check`; also `pre-commit` for formatting | Gradle Kotlin DSL stack, ktlint format, detekt lint with all rules, no inline suppressions |
 
 Repository conventions stay lightweight and work through Git hooks alone; `check` adds the same checks to CI.
 Security is a deliberate domain separation. License checking belongs to the
@@ -94,6 +95,7 @@ the Gemini operations themselves still require network access.
 | Security | `dependency-audit-workflow.dependencies`, `audited` or `none` | Python 3.9+, Git, `yq`, Gitleaks v8 with `gitleaks dir` |
 | Why | none | Git, Python 3.11+, `yq` v4, Pandoc |
 | Python | `.ruff.toml` and `pyrightconfig.json` | Git, Python 3.11+, uv for setup, Ruff, basedpyright |
+| Kotlin | `.editorconfig` and `detekt.yml` | Git, Python 3.11+, JDK and `./gradlew` of the repository with the ktlint and detekt Gradle plugins; no tools from the ruleset |
 
 The Gemini adapters accept adapter protocol version `1` and return it in the
 response; no additional adapter call is made for version negotiation.
@@ -112,6 +114,7 @@ See complete import examples, parameters, evidence boundaries and limitations:
 - [Security and scanner configuration](docs/security.md)
 - [Why artifact and link validation](docs/why.md)
 - [Python stack, lint, formatting and types](docs/python.md)
+- [Kotlin stack, format and lint with Gradle](docs/kotlin.md)
 - [Compatibility and path migration](docs/migration.md)
 - [Rule versioning and registration](docs/rule-versioning.md)
 - [Shared Renovate governor preset](docs/governor-updates.md)

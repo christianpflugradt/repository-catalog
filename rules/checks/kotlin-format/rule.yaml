@@ -1,0 +1,15 @@
+purpose: Verify Kotlin formatting with ktlint and keep its configuration in one place.
+problem: Formatter settings split over the build and .editorconfig hide which rules are off and why.
+value: Every disabled ktlint rule is visible in .editorconfig with its reason, and the check runs the build's own ktlint.
+conditions:
+  - statement: The code style is set explicitly in .editorconfig, and every disabled ktlint rule has a reason comment above it.
+    rationale: Exceptions stay reviewable and the style does not depend on a plugin default.
+  - statement: The build configures no ktlint settings through additionalEditorconfig.
+    rationale: Settings in the build and in .editorconfig would split the configuration over two files.
+  - statement: ktlint analyses the Kotlin sources of every Gradle root.
+    rationale: A task without sources succeeds in Gradle and would pass silently.
+success_criteria:
+  - A ktlint finding, a configuration violation or a task that analysed no sources fails. A missing JDK, wrapper or dependency cache returns ERROR.
+placement: The Rule belongs to the Kotlin ecosystem and applies to repositories that track Kotlin.
+references:
+  - docs/kotlin.md

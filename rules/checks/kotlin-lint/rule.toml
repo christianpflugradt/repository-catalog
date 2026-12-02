@@ -1,0 +1,9 @@
+id = "kotlin-lint"
+version = "1.0"
+name = "Kotlin lint"
+description = "Tracked Kotlin passes detekt with types resolved, one configuration and documented exceptions"
+
+[check]
+command = "python3 @rule/check.py"
+resource = "gradle"
+timeout_seconds = 600

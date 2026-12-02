@@ -1,0 +1,11 @@
+id = "kotlin"
+version = "1.0"
+name = "Kotlin"
+description = "Verify the Kotlin Gradle stack, ktlint formatting, detekt linting and inline suppressions"
+run_at = ["pre-push", "check"]
+rules = [
+  "rules/checks/kotlin-stack",
+  "rules/checks/kotlin-lint",
+  "rules/checks/kotlin-suppressions",
+  { id = "rules/checks/kotlin-format", run_at = ["pre-commit", "pre-push", "check"] },
+]

@@ -1,0 +1,9 @@
+id = "kotlin-format"
+version = "1.0"
+name = "Kotlin formatting"
+description = "Tracked Kotlin passes ktlint with the only configuration in .editorconfig"
+
+[check]
+command = "python3 @rule/check.py"
+resource = "gradle"
+timeout_seconds = 600

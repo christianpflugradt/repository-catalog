@@ -1,0 +1,17 @@
+purpose: Keep every Kotlin build on the same stack so that the format and lint Rules can rely on it.
+problem: Build tool, compiler strictness and linter tasks vary between Kotlin repositories, and a build without the lint tasks silently opts out.
+value: Maintainers meet the same build in every Kotlin repository and cannot switch a check off by leaving its task out.
+conditions:
+  - statement: Gradle with Kotlin DSL is the only build, and its wrapper files are tracked.
+    rationale: A tracked wrapper makes the build reproducible without a local Gradle installation.
+  - statement: The build applies kotlin("jvm") and sets allWarningsAsErrors.
+    rationale: Compiler warnings are findings and fail the build like any other.
+  - statement: Every Gradle root provides the tasks ktlintCheck, detektMain and detektTest.
+    rationale: The tools stay in the build of each repository, so the Rules verify that they are wired in.
+  - statement: The repository tracks at least one Kotlin source.
+    rationale: The ruleset is only imported by repositories that use Kotlin.
+success_criteria:
+  - A deviation from the stack or a missing task fails. A missing JDK, wrapper or dependency cache returns ERROR.
+placement: The Rule belongs to the Kotlin ecosystem and applies to repositories that track Kotlin.
+references:
+  - docs/kotlin.md

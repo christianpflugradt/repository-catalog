@@ -14,6 +14,7 @@ tool or version can never reach a repository without it.
 | `releasable-open-source-software` | `yq` |
 | `why` | `yq`, `pandoc` |
 | `python` | `ruff`, `pipx:basedpyright` |
+| `kotlin` | none: ktlint and detekt are Gradle plugins of each repository, see [Kotlin](kotlin.md) |
 
 Languages, runtimes, formatters outside the imported rulesets and the pinned
 `github:please-behave/cli` stay in the repository's `mise.toml`. Python and uv

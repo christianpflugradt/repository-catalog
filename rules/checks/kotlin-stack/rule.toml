@@ -1,0 +1,9 @@
+id = "kotlin-stack"
+version = "1.0"
+name = "Kotlin stack"
+description = "Tracked Kotlin is built with Gradle Kotlin DSL, a tracked wrapper, warnings as errors and the lint tasks"
+
+[check]
+command = "python3 @rule/check.py"
+resource = "gradle"
+timeout_seconds = 300
