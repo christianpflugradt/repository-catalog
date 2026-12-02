@@ -1,0 +1,8 @@
+id = "typescript-format"
+version = "1.0"
+name = "TypeScript formatting"
+description = "Tracked JavaScript and TypeScript follow the shared Biome format"
+
+[check]
+command = "python3 @rule/check.py"
+timeout_seconds = 120

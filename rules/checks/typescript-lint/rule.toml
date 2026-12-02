@@ -1,0 +1,8 @@
+id = "typescript-lint"
+version = "1.0"
+name = "TypeScript lint"
+description = "Tracked JavaScript and TypeScript pass Biome with documented exceptions"
+
+[check]
+command = "python3 @rule/check.py"
+timeout_seconds = 120

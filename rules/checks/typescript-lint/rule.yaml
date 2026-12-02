@@ -1,0 +1,11 @@
+purpose: Apply the Biome lint baseline to JavaScript and TypeScript sources.
+problem: Skipped files and undocumented exemptions create gaps in lint coverage.
+value: A root configuration exposes each lint exception to reviewers.
+conditions:
+  - statement: The root biome.jsonc enables all stable rules and both Promise rules, and documents disabled rules.
+    rationale: A root configuration exposes each lint exception to reviewers.
+success_criteria:
+  - Biome lints every tracked source and reports any findings.
+placement: The Rule belongs to repositories that track TypeScript.
+references:
+  - docs/typescript.md

@@ -1,0 +1,11 @@
+purpose: Keep the TypeScript dependency and tooling stack consistent.
+problem: Alternative lockfiles and formatter configurations make setup and checks ambiguous.
+value: Repositories have one reproducible npm installation per package.
+conditions:
+  - statement: Each tracked package.json has a tracked package-lock.json and no competing tooling.
+    rationale: Repositories have one reproducible npm installation per package.
+success_criteria:
+  - The repository tracks TypeScript and uses npm and Biome.
+placement: The Rule belongs to repositories that track TypeScript.
+references:
+  - docs/typescript.md

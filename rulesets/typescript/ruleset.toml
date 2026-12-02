@@ -1,0 +1,12 @@
+id = "typescript"
+version = "1.0"
+name = "TypeScript"
+description = "Verify the npm stack, linting, formatting and types for TypeScript repositories"
+run_at = ["pre-push", "check"]
+rules = [
+  "rules/checks/typescript-stack",
+  "rules/checks/typescript-lint",
+  "rules/checks/typescript-suppressions",
+  { id = "rules/checks/typescript-format", run_at = ["pre-commit", "pre-push", "check"] },
+  "rules/checks/typescript-types",
+]

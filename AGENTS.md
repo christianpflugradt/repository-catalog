@@ -27,7 +27,8 @@
   repository conventions until the ecosystem model below has proven itself. Rules backed by local
   scripts that may drift between repositories are decided individually.
 - Language ecosystems are standardized, because the repositories are personal projects: each
-  language has one stack (Gradle Kotlin DSL for [Kotlin](docs/kotlin.md), [`pyproject.toml` with uv for Python](docs/python.md)).
+  language has one stack (Gradle Kotlin DSL for [Kotlin](docs/kotlin.md), [`pyproject.toml` with uv for Python](docs/python.md),
+  npm with [Biome for TypeScript](docs/typescript.md)).
   An ecosystem ruleset ships pinned tools in its `mise.toml` (Kotlin is the exception: ktlint and
   detekt are Gradle plugins and stay in each repository's build, see `docs/kotlin.md`) and Rules that verify
   the stack, the single linter configuration per tool, the

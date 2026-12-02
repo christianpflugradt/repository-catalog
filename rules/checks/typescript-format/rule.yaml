@@ -1,0 +1,11 @@
+purpose: Keep formatting consistent across TypeScript repositories.
+problem: Unformatted files increase review noise.
+value: A read-only formatting check runs before commits.
+conditions:
+  - statement: The root Biome configuration applies the shared style.
+    rationale: A read-only formatting check runs before commits.
+success_criteria:
+  - Biome checks the format of every tracked source.
+placement: The Rule belongs to repositories that track TypeScript.
+references:
+  - docs/typescript.md

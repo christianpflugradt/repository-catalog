@@ -1,0 +1,8 @@
+id = "typescript-suppressions"
+version = "1.0"
+name = "TypeScript suppressions"
+description = "Tracked JavaScript and TypeScript contain no inline suppressions"
+
+[check]
+command = "python3 @rule/check.py"
+timeout_seconds = 120

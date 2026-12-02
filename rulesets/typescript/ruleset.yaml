@@ -1,0 +1,34 @@
+purpose: Apply the catalog's npm and source quality standards to TypeScript repositories.
+audience: Repositories with tracked TypeScript, including those with several package roots.
+commonality: >-
+  npm lockfiles, Biome configuration and strict TypeScript compiler options apply
+  to applications, libraries and repository scripts.
+rules:
+  - rule: typescript-stack
+    role: Requires tracked TypeScript, npm lockfiles and a single tooling stack.
+  - rule: typescript-lint
+    role: Enforces the Biome lint baseline and checks every tracked JavaScript and TypeScript source.
+  - rule: typescript-suppressions
+    role: Detects inline lint and type suppressions in source comments.
+  - rule: typescript-format
+    role: Checks every tracked JavaScript and TypeScript source with the shared Biome style.
+  - rule: typescript-types
+    role: Checks resolved compiler options and tracked TypeScript coverage across all project roots.
+admission:
+  - A repository tracks at least one .ts or .tsx source.
+  - Every tracked package uses npm and tracks a package-lock.json alongside package.json.
+excluded:
+  - description: Dependency auditing.
+    rationale: The Security ruleset checks the audit workflow separately.
+  - description: JavaScript-only repositories and JavaScript type checking.
+    rationale: The bundle governs TypeScript and the JavaScript shipped alongside it.
+  - description: Tests, coverage and repository-specific checks.
+    rationale: Repositories define their own test and architecture requirements.
+complements:
+  - ruleset: repository-conventions
+    rationale: Its general baseline applies independently of the language.
+execution_points: >-
+  Formatting runs at pre-commit for early feedback. All five Rules run at pre-push
+  before sharing changes and at check for CI.
+references:
+  - docs/typescript.md

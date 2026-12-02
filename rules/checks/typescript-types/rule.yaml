@@ -1,0 +1,11 @@
+purpose: Verify strict type checking in every tracked TypeScript project.
+problem: Inherited configuration and incomplete source discovery can conceal unchecked code.
+value: Resolved settings and compiler coverage show that tracked TypeScript is checked.
+conditions:
+  - statement: Each project uses the required compiler options and the repository-local TypeScript installation.
+    rationale: Resolved settings and compiler coverage show that tracked TypeScript is checked.
+success_criteria:
+  - Every tracked TypeScript file is included in a successful tsc check.
+placement: The Rule belongs to repositories that track TypeScript.
+references:
+  - docs/typescript.md

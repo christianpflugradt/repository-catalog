@@ -1,0 +1,8 @@
+id = "typescript-stack"
+version = "1.0"
+name = "TypeScript stack"
+description = "Tracked TypeScript uses npm lockfiles and the Biome toolchain"
+
+[check]
+command = "python3 @rule/check.py"
+timeout_seconds = 120

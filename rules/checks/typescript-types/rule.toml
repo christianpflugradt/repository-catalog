@@ -1,0 +1,8 @@
+id = "typescript-types"
+version = "1.0"
+name = "TypeScript types"
+description = "Tracked TypeScript passes tsc with strict resolved project settings"
+
+[check]
+command = "python3 @rule/check.py"
+timeout_seconds = 120
