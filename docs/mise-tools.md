@@ -13,9 +13,11 @@ tool or version can never reach a repository without it.
 | `private-repositories` | `yq` |
 | `releasable-open-source-software` | `yq` |
 | `why` | `yq`, `pandoc` |
+| `python` | `ruff`, `pipx:basedpyright` |
 
-Languages, runtimes, formatters of the repository's own sources and the pinned
-`github:please-behave/cli` stay in the repository's `mise.toml`.
+Languages, runtimes, formatters outside the imported rulesets and the pinned
+`github:please-behave/cli` stay in the repository's `mise.toml`. Python and uv
+are local tools in repositories that import the Python ruleset.
 
 ## Import
 

@@ -1,0 +1,13 @@
+purpose: Keep Python formatting consistent across repositories.
+problem: Manually formatted sources introduce unrelated diff noise.
+value: The same formatter gives maintainers consistent results locally and in CI.
+conditions:
+  - statement: Ruff reports no formatting differences for tracked Python sources.
+    rationale: The formatter determines layout consistently across repositories.
+  - statement: The check leaves sources untouched.
+    rationale: Maintainers control when the format task rewrites a file.
+success_criteria:
+  - A format difference fails and a tool failure returns ERROR.
+placement: The Rule belongs to the Python ecosystem and applies to repositories that track Python.
+references:
+  - docs/python.md

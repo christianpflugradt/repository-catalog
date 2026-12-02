@@ -1,0 +1,80 @@
+"""Exercise basedpyright invocation and diagnostic handling offline."""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).with_name("check.py").resolve()
+CONFIG = '{"typeCheckingMode": "all"}\n'
+
+
+class PythonTypesTests(unittest.TestCase):
+    def run_check(
+        self,
+        config: str | None = CONFIG,
+        *,
+        tool_exit: int | None = 0,
+        extra_files: dict[str, str] | None = None,
+    ) -> subprocess.CompletedProcess[str]:
+        with tempfile.TemporaryDirectory() as temporary:
+            repo = Path(temporary).resolve()
+            subprocess.run(["git", "init", "-q", str(repo)], check=True)
+            script = repo / "with spaces.py"
+            script.write_text("answer: int = 'wrong'\n", encoding="utf-8")
+            if config is not None:
+                (repo / "pyrightconfig.json").write_text(config, encoding="utf-8")
+            for name, contents in (extra_files or {}).items():
+                path = repo / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(contents, encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=repo, check=True)
+            tools = repo / "bin"
+            tools.mkdir()
+            (tools / "git").symlink_to(shutil.which("git"))
+            if tool_exit is not None:
+                diagnostics = []
+                if tool_exit == 1:
+                    diagnostics.append(
+                        {"file": str(script), "range": {"start": {"line": 0}}, "message": "Type str is not assignable to int"}
+                    )
+                executable = tools / "basedpyright"
+                executable.write_text(
+                    f"#!{sys.executable}\n"
+                    "import sys\n"
+                    "assert sys.argv[1:3] == ['--project', 'pyrightconfig.json']\n"
+                    "assert '--warnings' in sys.argv and '--outputjson' in sys.argv\n"
+                    "assert sys.argv[-1] == './with spaces.py'\n"
+                    f"print({json.dumps({'generalDiagnostics': diagnostics})!r})\n"
+                    f"sys.exit({tool_exit})\n",
+                    encoding="utf-8",
+                )
+                executable.chmod(0o755)
+            return subprocess.run(
+                [sys.executable, str(SCRIPT)], cwd=repo, env=dict(os.environ, PATH=str(tools)), capture_output=True, text=True, check=False
+            )
+
+    def test_type_findings_and_pass(self) -> None:
+        self.assertEqual(self.run_check().returncode, 0)
+        result = self.run_check(tool_exit=1)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("with spaces.py:1: Type str is not assignable to int", result.stdout)
+
+    def test_requires_one_all_mode_configuration(self) -> None:
+        self.assertEqual(self.run_check(None).returncode, 1)
+        self.assertEqual(self.run_check('{"typeCheckingMode": "strict"}').returncode, 1)
+        self.assertEqual(self.run_check(extra_files={"pyproject.toml": "[tool.basedpyright]\n"}).returncode, 1)
+        self.assertEqual(self.run_check(extra_files={"src/pyrightconfig.json": CONFIG}).returncode, 1)
+
+    def test_configuration_or_tool_failure_returns_error(self) -> None:
+        self.assertEqual(self.run_check("{broken").returncode, 2)
+        self.assertEqual(self.run_check(tool_exit=3).returncode, 2)
+        self.assertEqual(self.run_check(tool_exit=None).returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

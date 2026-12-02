@@ -1,0 +1,8 @@
+id = "python-types"
+version = "1.0"
+name = "Python types"
+description = "Tracked Python passes basedpyright in all mode"
+
+[check]
+command = "python3 @rule/check.py"
+timeout_seconds = 60

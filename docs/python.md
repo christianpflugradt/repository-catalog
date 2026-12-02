@@ -1,0 +1,93 @@
+# Python
+
+Import `rulesets/python` in repositories with tracked `*.py` files, including
+repositories that use Python for CI or Git hooks. Formatting runs at
+`pre-commit`, `pre-push` and `check`. The stack, lint and type checks run at
+`pre-push` and `check`. Each check reads tracked paths from Git and their
+contents from the working tree.
+
+```toml
+[[imports]]
+git = "https://github.com/christianpflugradt/repository-catalog.git"
+path = "rulesets/python"
+ref = "<FULL_REVIEWED_COMMIT_SHA>"
+```
+
+Include the [bundle's mise tools](mise-tools.md) at the same commit, remove
+local Ruff and basedpyright pins, and keep Python 3.11 or newer and uv in your
+own mise configuration. Run `mise install` and `please sync` before using the
+hooks. The mise `pipx:` backend uses uv to install basedpyright from its Python
+wheel, which supplies its own Node runtime. Initial installation needs the
+wheels. Reinstallation from a populated uv cache works with `UV_OFFLINE=1`,
+and all four checks run offline once the tools are installed.
+
+Remove the local `format-python` Rule after adopting the bundle. Keep the local
+`format` task for writing Ruff's changes and continue to run tests with the
+repository's own test Rule.
+
+## Dependencies
+
+Standalone scripts using the standard library can omit `pyproject.toml`.
+Declare project dependencies, extras and dependency groups in
+`[project]`, `[project.optional-dependencies]` and `[dependency-groups]`
+respectively. Track a `uv.lock` beside each project that declares them.
+
+The stack check rejects tracked pip and pip-tools requirements and constraints
+files, Pipenv files, legacy setuptools and Flit configuration files, Poetry
+and PDM lockfiles, PEP 751 lockfiles, Pixi files and Conda environment files.
+It also rejects alternative declarations in `pyproject.toml` such as
+Poetry, PDM, Pipenv, Pixi and legacy Flit tables, uv's legacy
+`tool.uv.dev-dependencies`, dynamic project dependencies and inline script
+metadata containing dependencies. The check recognizes conventional filenames.
+See the packaging specifications for
+[project metadata](https://packaging.python.org/en/latest/specifications/pyproject-toml/),
+[dependency groups](https://packaging.python.org/en/latest/specifications/dependency-groups/),
+[inline script metadata](https://packaging.python.org/en/latest/specifications/inline-script-metadata/)
+and [pylock files](https://packaging.python.org/en/latest/specifications/pylock-toml/).
+
+## Ruff
+
+Use one root `.ruff.toml`. Select `ALL` and put a reason beside or immediately
+above every global ignore and every per-file mapping. Keep path exclusions and
+inline lint, type and formatter suppressions out of source. Use a documented
+per-file ignore when the exception applies only to a particular script or group.
+
+The trial used Ruff with `ALL` and a line length of 140 on the tracked Python
+files in the catalog at `e1ed22f` and in Please Behave CLI at `be193c2`. Both
+had missing type annotations, mandatory docstring and subprocess findings.
+`COM812` produced 52 findings in the catalog and two in the CLI. Keep
+annotation checks enabled and use the following baseline when migrating.
+
+```toml
+line-length = 140
+
+[lint]
+select = ["ALL"]
+ignore = [
+  "D",      # Require docstrings where they convey information the code cannot express.
+  "COM812", # Ruff's formatter owns trailing comma placement.
+  "ISC001", # Ruff's formatter can join string literals when it collapses lines.
+]
+```
+
+`T201` can be a per-file exception for CLI entry points where `print` is part
+of the interface. Limit `S603` and `S607` exceptions to scripts that deliberately
+invoke trusted executables from `PATH` with controlled arguments. Record the
+reason in the repository's configuration. Keep line-length and other
+threshold-based rules enabled and tune the threshold where justified.
+
+## Types
+
+Use one root `pyrightconfig.json` in JSON format.
+
+```json
+{
+  "typeCheckingMode": "all"
+}
+```
+
+The check passes tracked sources to basedpyright and reports diagnostics as
+failures. With a uv project, prepare its environment with `uv sync` during
+setup so basedpyright can resolve project imports from `.venv`. Ruff's
+annotation rules check that annotations are present. Basedpyright checks that
+they agree with the code. See the [basedpyright configuration reference](https://docs.basedpyright.com/latest/configuration/config-files/).

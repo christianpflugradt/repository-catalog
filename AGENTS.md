@@ -27,9 +27,9 @@
   repository conventions until the ecosystem model below has proven itself. Rules backed by local
   scripts that may drift between repositories are decided individually.
 - Language ecosystems are standardized, because the repositories are personal projects: each
-  language has one stack (for example Gradle, not Maven, for Kotlin; `pyproject.toml` with uv
-  for Python). An ecosystem ruleset (`python`, then the others) ships the pinned tools in its
-  `mise.toml` and Rules that verify the stack, the single linter configuration per tool, the
+  language has one stack (Gradle for Kotlin, [`pyproject.toml` with uv for Python](docs/python.md)).
+  An ecosystem ruleset ships pinned tools in its `mise.toml` and Rules that verify
+  the stack, the single linter configuration per tool, the
   linter and the type checker. Such a Rule does more than pass a command: it fails when the
   language is absent, the stack deviates, or a tool or configuration is missing, and never skips
   silently. Only repositories that use the language import its ruleset.

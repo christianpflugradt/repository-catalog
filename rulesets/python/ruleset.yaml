@@ -1,0 +1,28 @@
+purpose: Apply the catalog's Python stack and source quality standards.
+audience: Repositories with tracked Python sources, including repositories that only use Python for tooling.
+commonality: >-
+  The dependency declarations, lockfile, Ruff configuration and basedpyright configuration
+  work for applications, libraries and standalone scripts.
+rules:
+  - rule: python-stack
+    role: Requires tracked Python and verifies pyproject.toml and uv dependency conventions.
+  - rule: python-lint
+    role: Enforces the Ruff configuration and checks sources for lint findings and inline suppressions.
+  - rule: python-format
+    role: Verifies Ruff formatting of tracked Python sources.
+  - rule: python-types
+    role: Checks tracked Python sources with basedpyright in its all mode.
+admission:
+  - A repository tracks at least one Python source file.
+  - The tools and configuration are shared even when Python is only used for repository scripts.
+excluded:
+  - description: Test execution.
+    rationale: Each repository defines how to run its own tests.
+complements:
+  - ruleset: repository-conventions
+    rationale: Its general baseline, including shell script checks, applies independently of Python.
+execution_points: >-
+  Formatting runs at pre-commit for early feedback. All four Rules run at pre-push
+  before sharing changes and at check for CI.
+references:
+  - docs/python.md

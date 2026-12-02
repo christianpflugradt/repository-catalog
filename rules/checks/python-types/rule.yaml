@@ -1,0 +1,13 @@
+purpose: Verify that Python annotations and inferred types agree with the code.
+problem: Lint rules can require annotations without checking their consistency.
+value: Type diagnostics expose mismatches before changes are shared.
+conditions:
+  - statement: The root pyrightconfig.json selects all mode and basedpyright checks all tracked Python sources.
+    rationale: One diagnostic baseline applies to every source regardless of its location.
+  - statement: The check uses the repository's Python interpreter for imports.
+    rationale: Imports should resolve against the environment where the code runs.
+success_criteria:
+  - A type diagnostic fails and a configuration or tool failure returns ERROR.
+placement: The Rule belongs to the Python ecosystem and applies to repositories that track Python.
+references:
+  - docs/python.md

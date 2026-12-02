@@ -1,0 +1,13 @@
+purpose: Keep Python dependencies discoverable and reproducible across repositories.
+problem: Dependency declarations and lockfiles vary between packaging tools and scripts.
+value: Maintainers can find declarations and reproduce environments in the same way across projects.
+conditions:
+  - statement: Python is tracked and dependencies use pyproject.toml and a tracked uv.lock.
+    rationale: One declaration format and a committed lock make project dependencies reproducible.
+  - statement: A standard-library-only repository can omit pyproject.toml.
+    rationale: Standalone scripts can run with only the Python interpreter.
+success_criteria:
+  - A missing dependency lock or an alternative declaration fails.
+placement: The Rule belongs to the Python ecosystem and applies to repositories that track Python.
+references:
+  - docs/python.md

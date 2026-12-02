@@ -1,0 +1,8 @@
+id = "python-format"
+version = "1.0"
+name = "Python formatting"
+description = "Tracked Python sources are formatted with Ruff"
+
+[check]
+command = "python3 @rule/check.py"
+timeout_seconds = 60
