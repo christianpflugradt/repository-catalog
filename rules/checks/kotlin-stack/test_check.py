@@ -18,7 +18,6 @@ def project(prefix: str = "", build: str = BUILD, wrapper: str = STUB) -> dict[s
         f"{prefix}Main.kt": "fun main() = Unit\n",
         f"{prefix}build.gradle.kts": build,
         f"{prefix}gradlew": wrapper,
-        f"{prefix}gradlew.bat": "",
         f"{prefix}gradle/wrapper/gradle-wrapper.properties": "",
     }
 
@@ -63,7 +62,7 @@ class KotlinStackTests(unittest.TestCase):
                 self.assert_fails({**project(), name: ""}, f"{name}: use Gradle with Kotlin DSL")
 
     def test_missing_wrapper_files_fail(self) -> None:
-        for name in ("gradlew", "gradlew.bat", "gradle/wrapper/gradle-wrapper.properties"):
+        for name in ("gradlew", "gradle/wrapper/gradle-wrapper.properties"):
             with self.subTest(name=name):
                 files = project()
                 del files[name]

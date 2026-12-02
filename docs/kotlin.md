@@ -31,7 +31,7 @@ Rules. Local Rules that call Gradle should declare it too.
 ## Rules
 
 - `kotlin-stack`: tracked Kotlin; no `pom.xml`, Groovy `build.gradle` or `settings.gradle`;
-  `gradlew`, `gradlew.bat` and `gradle/wrapper/gradle-wrapper.properties` tracked;
+  `gradlew` and `gradle/wrapper/gradle-wrapper.properties` tracked (no Windows script);
   `kotlin("jvm")` applied and `allWarningsAsErrors` set to true; the tasks `ktlintCheck`,
   `detektMain` and `detektTest` exist in every root (`./gradlew help --task <name>`).
 - `kotlin-format`: runs `./gradlew ktlintCheck`. The only ktlint configuration is
@@ -133,8 +133,7 @@ and 41 in ktlint; `Passbird` 1617 (main) and 597 (test) in detekt and only the f
 of the [Python ruleset](python.md).
 
 `max_line_length = 140` keeps ktlint from joining lines that detekt's `MaxLineLength` then
-rejects. Track `gradlew.bat` as well: the Rule `kotlin-stack` requires the three wrapper files,
-and a `.gitignore` entry for it has to go.
+rejects.
 
 ### Not part of the baseline
 

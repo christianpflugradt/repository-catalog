@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 ALTERNATIVES = {"pom.xml", "build.gradle", "settings.gradle"}
-WRAPPER = ("gradlew", "gradlew.bat", "gradle/wrapper/gradle-wrapper.properties")
+WRAPPER = ("gradlew", "gradle/wrapper/gradle-wrapper.properties")
 TASKS = ("ktlintCheck", "detektMain", "detektTest")
 KOTLIN_PLUGIN = re.compile(r'kotlin\(\s*"jvm"\s*\)|org\.jetbrains\.kotlin\.jvm')
 WARNINGS_AS_ERRORS = re.compile(r"allWarningsAsErrors\s*(?:\.set\(\s*true\s*\)|=\s*true)")
