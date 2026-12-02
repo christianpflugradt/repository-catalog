@@ -15,6 +15,7 @@ tool or version can never reach a repository without it.
 | `why` | `yq`, `pandoc` |
 | `python` | `ruff`, `pipx:basedpyright` |
 | `typescript` | `aqua:biomejs/biome` |
+| `rust` | `github:bnjbvr/cargo-machete` |
 | `kotlin` | none: ktlint and detekt are Gradle plugins of each repository, see [Kotlin](kotlin.md) |
 
 Languages, runtimes, formatters outside the imported rulesets and the pinned

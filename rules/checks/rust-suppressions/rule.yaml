@@ -1,0 +1,11 @@
+purpose: Keep exceptions visible in the lint configuration.
+problem: Inline attributes suppress findings independently of the shared configuration.
+value: A separate verdict identifies suppressed checks even when lint passes.
+conditions:
+  - statement: Code outside comments and literals contains no allow or expect attribute, including inside cfg_attr.
+    rationale: Exceptions belong to the configuration with a reason.
+success_criteria:
+  - Tracked Rust sources pass an independent scan, and a repository without Rust sources fails.
+placement: The Rule belongs to the Rust ecosystem and applies to repositories that track Rust.
+references:
+  - docs/rust.md

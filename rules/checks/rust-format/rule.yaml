@@ -1,0 +1,13 @@
+purpose: Keep Rust formatting consistent across repositories.
+problem: Configured or manual formatting introduces diff noise.
+value: The same formatter with its defaults gives consistent results locally and in CI.
+conditions:
+  - statement: cargo fmt reports no differences for any crate root.
+    rationale: The formatter determines layout.
+  - statement: No rustfmt.toml or .rustfmt.toml is tracked.
+    rationale: All repositories use the defaults.
+success_criteria:
+  - A format difference or rustfmt configuration fails and a tool failure returns ERROR.
+placement: The Rule belongs to the Rust ecosystem and applies to repositories that track Rust.
+references:
+  - docs/rust.md

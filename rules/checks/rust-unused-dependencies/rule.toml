@@ -1,0 +1,8 @@
+id = "rust-unused-dependencies"
+version = "1.0"
+name = "Rust unused dependencies"
+description = "Declared Cargo dependencies are used by code"
+
+[check]
+command = "python3 @rule/check.py"
+timeout_seconds = 120

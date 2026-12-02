@@ -1,0 +1,8 @@
+id = "rust-format"
+version = "1.0"
+name = "Rust format"
+description = "Tracked Rust sources match rustfmt defaults"
+
+[check]
+command = "python3 @rule/check.py"
+timeout_seconds = 120

@@ -1,0 +1,8 @@
+id = "rust-lint"
+version = "1.0"
+name = "Rust lint"
+description = "Cargo declares the lint baseline and Clippy reports no findings"
+
+[check]
+command = "python3 @rule/check.py"
+timeout_seconds = 600

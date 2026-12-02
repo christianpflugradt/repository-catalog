@@ -1,0 +1,13 @@
+purpose: Keep the Rust toolchain and build configuration consistent.
+problem: Toolchain files, floating lockfiles and flags that weaken lints make builds and checks differ between repositories.
+value: Every repository builds with the same reproducible Cargo setup and one toolchain source.
+conditions:
+  - statement: Every discovered crate root tracks a Cargo.lock and uses edition 2024.
+    rationale: Locked dependencies and one edition make builds reproducible.
+  - statement: No rust-toolchain file and no lint-weakening flag in Cargo or mise configuration exists.
+    rationale: mise.toml is the only toolchain source and the lint baseline cannot be weakened through flags.
+success_criteria:
+  - The repository tracks Rust, every Rust source belongs to a crate root and the stack conditions hold.
+placement: The Rule belongs to the Rust ecosystem and applies to repositories that track Rust.
+references:
+  - docs/rust.md

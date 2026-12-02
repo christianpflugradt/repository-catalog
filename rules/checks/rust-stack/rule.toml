@@ -1,0 +1,8 @@
+id = "rust-stack"
+version = "1.0"
+name = "Rust stack"
+description = "Rust crates track Cargo.lock, use edition 2024 and take their toolchain from mise.toml"
+
+[check]
+command = "python3 @rule/check.py"
+timeout_seconds = 120

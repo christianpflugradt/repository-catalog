@@ -17,6 +17,7 @@ that apply to a repository; each bundle adds to the others.
 | `rulesets/python` | Repositories with tracked Python sources | `pre-push`, `check`; also `pre-commit` for formatting | Python dependency conventions, Ruff lint and format, basedpyright type checking |
 | `rulesets/kotlin` | Repositories with tracked Kotlin sources | `pre-push`, `check`; also `pre-commit` for formatting | Gradle Kotlin DSL stack, ktlint format, detekt lint with all rules, no inline suppressions |
 | `rulesets/typescript` | Repositories with tracked TypeScript sources | `pre-push`, `check`; also `pre-commit` for formatting | npm lockfiles, Biome lint and format, no inline suppressions, strict TypeScript checking |
+| `rulesets/rust` | Repositories with tracked Rust sources | `pre-push`, `check`; also `pre-commit` for formatting | Cargo stack, Clippy baseline, rustfmt defaults, no inline suppressions, unused dependencies |
 
 Repository conventions stay lightweight and work through Git hooks alone; `check` adds the same checks to CI.
 Security is a deliberate domain separation. License checking belongs to the

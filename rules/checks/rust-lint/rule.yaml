@@ -1,0 +1,15 @@
+purpose: Apply one strict Clippy baseline to every Rust repository.
+problem: Per-repository lint settings drift and silently weaken checks.
+value: Findings and a weakened baseline both fail, so every crate meets the same standard.
+conditions:
+  - statement: Every package declares the baseline lints in Cargo.toml, and every allowed lint has a reason.
+    rationale: The configuration, not the source, is where exceptions are visible.
+  - statement: A clippy.toml holds only thresholds and test allowances.
+    rationale: Severities stay in Cargo.toml.
+  - statement: Clippy reports no finding for any crate root.
+    rationale: The baseline is enforced, not just declared.
+success_criteria:
+  - Configuration violations and Clippy findings fail; a missing tool or a Rust source outside every crate root returns ERROR.
+placement: The Rule belongs to the Rust ecosystem and applies to repositories that track Rust.
+references:
+  - docs/rust.md

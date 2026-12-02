@@ -1,0 +1,8 @@
+id = "rust-suppressions"
+version = "1.0"
+name = "Rust suppressions"
+description = "Tracked Rust sources contain no inline allow or expect attributes"
+
+[check]
+command = "python3 @rule/check.py"
+timeout_seconds = 120

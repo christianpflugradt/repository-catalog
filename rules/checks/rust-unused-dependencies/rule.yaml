@@ -1,0 +1,11 @@
+purpose: Keep dependency lists limited to what code uses.
+problem: Unused dependencies slow builds and widen the supply chain.
+value: Removing unused dependencies is a visible verdict instead of an occasional cleanup.
+conditions:
+  - statement: cargo-machete reports no unused dependency for any crate root.
+    rationale: An exception needs a reason in package.metadata.cargo-machete.
+success_criteria:
+  - An unused dependency fails and a missing tool returns ERROR.
+placement: The Rule belongs to the Rust ecosystem and applies to repositories that track Rust.
+references:
+  - docs/rust.md

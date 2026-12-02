@@ -1,0 +1,32 @@
+purpose: Apply the catalog's Rust stack and source quality standards.
+audience: Repositories with tracked Rust sources, including crates that sit in a subdirectory.
+commonality: >-
+  Cargo manifests, lockfiles, the Clippy baseline and rustfmt defaults work for applications,
+  libraries and workspaces alike. The Rules discover every crate root instead of taking a directory.
+rules:
+  - rule: rust-stack
+    role: Requires tracked Rust and verifies lockfile, edition, toolchain source and unweakened flags.
+  - rule: rust-lint
+    role: Enforces the lint baseline in Cargo.toml and runs Clippy for every crate root.
+  - rule: rust-suppressions
+    role: Fails on inline allow and expect attributes in tracked Rust sources.
+  - rule: rust-format
+    role: Verifies rustfmt defaults for every crate root.
+  - rule: rust-unused-dependencies
+    role: Fails on declared dependencies that no code uses.
+admission:
+  - A repository tracks at least one Rust source file.
+  - The toolchain stays local, while the shared configuration and the tools beyond it are common.
+excluded:
+  - description: Dependency audit.
+    rationale: It is a separate workflow, not part of the build process.
+  - description: Test execution and coverage.
+    rationale: Each repository defines how to run its own tests.
+complements:
+  - ruleset: repository-conventions
+    rationale: Its general baseline applies independently of Rust.
+execution_points: >-
+  Formatting runs at pre-commit for early feedback. All five Rules run at pre-push
+  before sharing changes and at check for CI.
+references:
+  - docs/rust.md
