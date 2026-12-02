@@ -66,7 +66,7 @@ updates. Put each `"off"` setting on its own line with a reason beside or
 immediately above it. A repository-specific exception can use a documented individual
 rule setting under a path-scoped `overrides` entry. Keep every tracked source
 in scope. Biome's strictest stable preset is `all`. The two Promise checks
-are nursery rules and need explicit opt-in.
+and the check for meaningless void operators are nursery rules and need explicit opt-in.
 
 ```jsonc
 {
@@ -83,6 +83,15 @@ are nursery rules and need explicit opt-in.
   "linter": {
     "rules": {
       "preset": "all",
+      "complexity": {
+        // Count code without blank lines while still flagging long handlers and views.
+        "noExcessiveLinesPerFunction": {
+          "level": "on",
+          "options": { "maxLines": 75, "skipBlankLines": true }
+        },
+        // Explicit void can mark a Promise whose result the caller deliberately discards.
+        "noVoid": "off"
+      },
       "correctness": {
         // Node.js modules are valid in build tooling and server entry points.
         "noNodejsModules": "off",
@@ -93,7 +102,13 @@ are nursery rules and need explicit opt-in.
         // Enable this framework-specific check in repositories that use Qwik.
         "useQwikValidLexicalScope": "off"
       },
+      "performance": {
+        // Hoist regexes on hot paths. One-off patterns can stay next to their use.
+        "useTopLevelRegex": "off"
+      },
       "style": {
+        // A named declaration can show its public status with export at its definition.
+        "useExportsLast": "off",
         // Domain constants deserve names where the name adds meaning to the number.
         "noMagicNumbers": "off",
         // Node.js entry points read configuration through process.env.
@@ -105,6 +120,7 @@ are nursery rules and need explicit opt-in.
       },
       "nursery": {
         "noFloatingPromises": "error",
+        "noMeaninglessVoidOperator": "error",
         "noMisusedPromises": "error"
       }
     }
@@ -121,7 +137,7 @@ The initial Biome 2.6.9 trial with `all` and both Promise rules checked 369
 tracked sources in homepage (`7525e80`) and 25 in HIITBuddy (`cff6a72`). It
 reported 4,420 and 582 diagnostics respectively. For example, `noMagicNumbers` reported 1,248 and
 112 findings, `noTernary` 598 and 39, and `useImportExtensions` 646 and 29.
-The blueprint reduced those totals to 1,549 and 240. A separate fixture verified that the two nursery rules detect a discarded
+The initial blueprint reduced those totals to 1,549 and 240. A separate fixture verified that the two nursery rules detect a discarded
 Promise and a Promise used as a condition, so Biome covers these cases
 without another linter.
 
@@ -136,6 +152,10 @@ Biome's default convention. Local variables keep the default convention.
 For every migration, compare its lint findings with this blueprint. Check
 whether any new exception applies beyond the current repository. If it does,
 update this blueprint with the reason and record the change in the migration.
-Keep findings such as regex placement, regex Unicode mode and complexity
-thresholds under review in migrations, where the code can show whether a
-shared exception or a local change is warranted.
+The homepage migration compared this baseline with HIITBuddy, PumpBuddy and
+Please Behave Cockpit. It found repeated diagnostics for one-off regular
+expressions and inline named export declarations. The shared configuration
+keeps those conventions available and checks functions against 75 lines,
+excluding blank lines. It reports meaningless void expressions and leaves
+explicit Promise discards available. Use a rejection handler whenever the
+async operation can reject and the caller does not await it.
