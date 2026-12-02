@@ -86,8 +86,13 @@ Use one root `pyrightconfig.json` in JSON format.
 }
 ```
 
-The check passes tracked sources to basedpyright and reports diagnostics as
-failures. With a uv project, prepare its environment with `uv sync` during
+The check passes all tracked sources to basedpyright, including files under
+hidden directories, and reports diagnostics as failures. If basedpyright
+reports a different file count, the check returns ERROR. When sources have a
+hidden path, the check uses a temporary project outside the checkout to avoid
+the tool's project-relative hidden-path exclusion. That project inherits the
+repository configuration and checks the original files. With a uv project,
+prepare its environment with `uv sync` during
 setup so basedpyright can resolve project imports from `.venv`. Ruff's
 annotation rules check that annotations are present. Basedpyright checks that
 they agree with the code. See the [basedpyright configuration reference](https://docs.basedpyright.com/latest/configuration/config-files/).

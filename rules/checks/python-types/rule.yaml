@@ -7,7 +7,7 @@ conditions:
   - statement: The check uses the repository's Python interpreter for imports.
     rationale: Imports should resolve against the environment where the code runs.
 success_criteria:
-  - A type diagnostic fails and a configuration or tool failure returns ERROR.
+  - A type diagnostic fails. Configuration errors, tool failures and incomplete file coverage return ERROR.
 placement: The Rule belongs to the Python ecosystem and applies to repositories that track Python.
 references:
   - docs/python.md

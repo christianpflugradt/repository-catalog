@@ -20,6 +20,7 @@ class PythonTypesTests(unittest.TestCase):
         *,
         tool_exit: int | None = 0,
         extra_files: dict[str, str] | None = None,
+        files_analyzed: int | None = None,
     ) -> subprocess.CompletedProcess[str]:
         with tempfile.TemporaryDirectory() as temporary:
             repo = Path(temporary).resolve()
@@ -37,19 +38,35 @@ class PythonTypesTests(unittest.TestCase):
             tools.mkdir()
             (tools / "git").symlink_to(shutil.which("git"))
             if tool_exit is not None:
+                scripts = sorted(["with spaces.py", *(name for name in extra_files or {} if name.endswith(".py"))])
+                hidden = any(name.startswith(".") for name in scripts)
                 diagnostics = []
                 if tool_exit == 1:
                     diagnostics.append(
-                        {"file": str(script), "range": {"start": {"line": 0}}, "message": "Type str is not assignable to int"}
+                        {"file": str(repo / scripts[0]), "range": {"start": {"line": 0}}, "message": "Type str is not assignable to int"}
                     )
                 executable = tools / "basedpyright"
+                report = {
+                    "generalDiagnostics": diagnostics,
+                    "summary": {"filesAnalyzed": len(scripts) if files_analyzed is None else files_analyzed},
+                }
                 executable.write_text(
                     f"#!{sys.executable}\n"
+                    "import json\n"
                     "import sys\n"
-                    "assert sys.argv[1:3] == ['--project', 'pyrightconfig.json']\n"
+                    "from pathlib import Path\n"
+                    "assert sys.argv[1] == '--project'\n"
+                    "project = Path(sys.argv[2])\n"
+                    f"if {hidden!r}:\n"
+                    "    assert not project.is_relative_to(Path.cwd())\n"
+                    "    overlay = json.loads(project.read_text())\n"
+                    "    assert overlay['extends'] == str(Path.cwd() / 'pyrightconfig.json')\n"
+                    "    assert overlay['executionEnvironments'][-1] == {'root': str(Path.cwd())}\n"
+                    "else:\n"
+                    "    assert project == Path('pyrightconfig.json')\n"
                     "assert '--warnings' in sys.argv and '--outputjson' in sys.argv\n"
-                    "assert sys.argv[-1] == './with spaces.py'\n"
-                    f"print({json.dumps({'generalDiagnostics': diagnostics})!r})\n"
+                    f"assert sys.argv[sys.argv.index('--outputjson') + 1:] == {['./' + name for name in scripts]!r}\n"
+                    f"print({json.dumps(report)!r})\n"
                     f"sys.exit({tool_exit})\n",
                     encoding="utf-8",
                 )
@@ -74,6 +91,16 @@ class PythonTypesTests(unittest.TestCase):
         self.assertEqual(self.run_check("{broken").returncode, 2)
         self.assertEqual(self.run_check(tool_exit=3).returncode, 2)
         self.assertEqual(self.run_check(tool_exit=None).returncode, 2)
+
+    def test_hidden_sources_use_an_external_project(self) -> None:
+        result = self.run_check(extra_files={".github/scripts/check.py": "answer: int = 'wrong'\n"}, tool_exit=1)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn(".github/scripts/check.py:1: Type str is not assignable to int", result.stdout)
+
+    def test_incomplete_analysis_returns_error(self) -> None:
+        result = self.run_check(extra_files={".please/checks/check.py": "answer: int = 1\n"}, files_analyzed=1)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("did not analyze every tracked Python file", result.stderr)
 
 
 if __name__ == "__main__":
