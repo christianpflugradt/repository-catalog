@@ -111,6 +111,7 @@ style:
 # .editorconfig
 [*.{kt,kts}]
 ktlint_code_style = intellij_idea
+max_line_length = 140
 # The rule wraps class signatures that the intellij_idea style leaves to the author.
 ktlint_standard_class-signature = disabled
 ```
@@ -130,6 +131,10 @@ Findings of the baseline in the trial: `Passbird-Updater` 51 (main) and 18 (test
 and 41 in ktlint; `Passbird` 1617 (main) and 597 (test) in detekt and only the five
 `curly-spacing` findings in ktlint, see below. Max line length 140 matches the Ruff baseline
 of the [Python ruleset](python.md).
+
+`max_line_length = 140` keeps ktlint from joining lines that detekt's `MaxLineLength` then
+rejects. Track `gradlew.bat` as well: the Rule `kotlin-stack` requires the three wrapper files,
+and a `.gitignore` entry for it has to go.
 
 ### Not part of the baseline
 
@@ -151,6 +156,11 @@ of the [Python ruleset](python.md).
   `Passbird` (589 of 699 findings), `PropertyUsedBeforeDeclaration`, `NamedArguments`,
   `MissingUseCall` and `ForbiddenMethodCall` (`BigDecimal(String)`). Fix the code, or add a
   commented exception to the repository's own `detekt.yml` when it holds for the repository.
+- Exceptions of a command line tool, found in `Passbird-Updater` and probably valid for any
+  repository that is one: `ForbiddenMethodCall` without `print` and `println` (keep the other
+  default entries), because the tool's output is its function, and `TooGenericExceptionCaught`
+  without `Exception` in `exceptionNames`, because `main` reports every failure of a run. Add them,
+  with the reason, to the `detekt.yml` of such a repository; they are not baseline.
 - Compiler warnings that were suppressed inline, such as `UNUSED_PARAMETER` and
   `UNCHECKED_CAST`: change the code. The Rule `kotlin-suppressions` offers no other way.
 
