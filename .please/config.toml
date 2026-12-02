@@ -6,7 +6,7 @@ auth = "github-oidc"
 [[imports]]
 git = "https://github.com/christianpflugradt/repository-catalog.git"
 path = "rulesets/repository-conventions"
-ref = "29f7071f4b285c228ea4206693a5c397f693a966"
+ref = "17ac1df5666acca60b8d66f5e73e35f5d73cb6e8"
 
 [imports.rule_parameters.agents-size]
 max_tokens = "1500"
@@ -17,7 +17,7 @@ scopes_file = ".please/commit-scopes.txt"
 [[imports]]
 git = "https://github.com/christianpflugradt/repository-catalog.git"
 path = "rulesets/security"
-ref = "356256b67beed2419a0691611bb71aa3736c326e"
+ref = "17ac1df5666acca60b8d66f5e73e35f5d73cb6e8"
 
 [imports.rule_parameters.dependency-audit-workflow]
 dependencies = "audited"
@@ -25,7 +25,7 @@ dependencies = "audited"
 [[imports]]
 git = "https://github.com/christianpflugradt/repository-catalog.git"
 path = "rulesets/open-source-software"
-ref = "356256b67beed2419a0691611bb71aa3736c326e"
+ref = "17ac1df5666acca60b8d66f5e73e35f5d73cb6e8"
 
 [imports.rule_parameters.license]
 target = "LICENSE"
@@ -33,16 +33,16 @@ target = "LICENSE"
 [[imports]]
 git = "https://github.com/christianpflugradt/repository-catalog.git"
 path = "rulesets/python"
-ref = "8dc23000cba1d6c4c12ad0d8d5d3de2f40ddb32d"
+ref = "17ac1df5666acca60b8d66f5e73e35f5d73cb6e8"
 
 [[adapter_imports]]
 id = "gemini-flash-lite"
 git = "https://github.com/christianpflugradt/repository-catalog.git"
 path = "adapters/gemini-flash-lite"
-ref = "c0cbfed8dad6f6b611506786ed7d0b887faa7bbb"
+ref = "17ac1df5666acca60b8d66f5e73e35f5d73cb6e8"
 
 [[adapter_imports]]
 id = "gemini-flash"
 git = "https://github.com/christianpflugradt/repository-catalog.git"
 path = "adapters/gemini-flash"
-ref = "c0cbfed8dad6f6b611506786ed7d0b887faa7bbb"
+ref = "17ac1df5666acca60b8d66f5e73e35f5d73cb6e8"
