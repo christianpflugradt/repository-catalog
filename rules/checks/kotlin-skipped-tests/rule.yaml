@@ -1,0 +1,12 @@
+purpose: Keep every test that exists a test that runs.
+problem: A skipped test still counts as present while it checks nothing.
+value: Every disabled test has a visible reason in the exceptions file.
+conditions:
+  - statement: Tracked Kotlin has no JUnit or kotlin.test function or class marked disabled or ignored unless .please/exceptions/kotlin-skipped-tests.txt lists it as path::name with a reason.
+    rationale: The skipped tests intent is documented in docs/ast-grep.md.
+success_criteria:
+  - An unlisted skipped test or an invalid or stale exception fails. An unavailable scanner, invalid pattern, parser error or missing file match returns ERROR.
+placement: The Rule belongs to the Kotlin ecosystem and applies to repositories that track Kotlin.
+references:
+  - docs/ast-grep.md#skipped-tests
+  - docs/kotlin.md

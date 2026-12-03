@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).with_name("check.py").resolve()
-SOURCE = 'val text = "@Suppress ktlint-disable // @SuppressWarnings"\n// A comment may mention @Suppress.\n'
+SOURCE = 'val text = "@Suppress ktlint-disable ast-grep-ignore // @SuppressWarnings"\n// A comment may mention @Suppress.\n'
 
 
 class KotlinSuppressionsTests(unittest.TestCase):
@@ -35,6 +35,8 @@ class KotlinSuppressionsTests(unittest.TestCase):
             '@kotlin.Suppress("x") val a = 1',
             "val a = 1 // ktlint-disable no-wildcard-imports",
             "val a = 1 /* ktlint:disable */",
+            "// ast-grep-ignore: kotlin-skipped-tests",
+            "/* ast-grep-ignore */ val a = 1",
         ):
             with self.subTest(suppression=suppression):
                 result = self.run_check({"Main.kt": f"{SOURCE}{suppression}\n"})

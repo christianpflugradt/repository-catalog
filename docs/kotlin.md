@@ -1,8 +1,8 @@
 # Kotlin
 
 Import `rulesets/kotlin` in repositories with tracked `*.kt` files. Formatting runs
-at `pre-commit`, `pre-push` and `check`. The stack, lint and suppression checks run
-at `pre-push` and `check`.
+at `pre-commit`, `pre-push` and `check`. The stack, lint, suppression and skipped-test
+checks run at `pre-push` and `check`.
 
 ```toml
 [[imports]]
@@ -11,13 +11,11 @@ path = "rulesets/kotlin"
 ref = "<FULL_REVIEWED_COMMIT_SHA>"
 ```
 
-The ruleset ships no tools and has no `mise.toml`. This is a deliberate exception to
-"the ruleset installs its tools": ktlint and detekt are Gradle plugins, and detekt needs
-the classpath that only the Gradle build knows. Both stay in the build of each
-repository, pinned there and updated by Renovate. The Rules expect a working `./gradlew`
-and a JDK and only call Gradle tasks. A missing JDK, wrapper or dependency cache is an
-ERROR, never a PASS. The `setup` task of the repository should warm the Gradle
-dependencies and plugins so that the hooks run offline.
+Include the [ruleset's mise file](mise-tools.md#import) at the same commit pin to install
+ast-grep. ktlint and detekt stay pinned Gradle plugins in each repository, where detekt
+can use the build's classpath. The Gradle Rules require a working `./gradlew` and a JDK.
+A missing JDK, wrapper or dependency cache returns ERROR. The repository's `setup` task
+should warm the Gradle dependencies and plugins so the hooks run offline.
 
 ## Gradle calls
 
@@ -50,10 +48,17 @@ Rules. Local Rules that call Gradle should declare it too.
   files of the root: a different count, including a missing report, is an ERROR. Keep the
   default report location and the Markdown report enabled. Tracked Kotlin outside
   `src/main` and `src/test` therefore needs to move there.
-- `kotlin-suppressions`: fails on `@Suppress`, `@file:Suppress`, `@SuppressWarnings`,
-  `ktlint-disable` and `ktlint:disable` in tracked `*.kt` and `*.kts` files. Comments and
-  strings are recognised, so a string that contains such a text passes. The only way to
-  deviate is a commented entry in `detekt.yml` or `.editorconfig`.
+- `kotlin-suppressions` fails on `@Suppress`, `@file:Suppress`, `@SuppressWarnings`,
+  `ktlint-disable`, `ktlint:disable` and `ast-grep-ignore` in tracked `*.kt` and `*.kts`
+  files. Text inside strings passes. Record exceptions in the relevant configuration
+  or Rule exceptions file, with a reason.
+- `kotlin-skipped-tests` scans tracked `*.kt` and `*.kts` files with ast-grep. It flags
+  classes and test functions annotated with JUnit's `@Disabled` or `@Ignore` or
+  `@kotlin.test.Ignore`. Use a fully qualified annotation or a standard import for its
+  short name. The scan does not resolve annotation aliases. If a skip must stay, list
+  `path::name  # reason` in `.please/exceptions/kotlin-skipped-tests.txt`, keeping the
+  backticks around a backtick-quoted Kotlin name. An invalid or stale exception fails.
+  An unavailable scanner, invalid pattern, parser error or missing file match returns ERROR.
 
 ktlint reports no analysed files, so for ktlint only a task without sources is detected.
 

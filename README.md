@@ -15,7 +15,7 @@ that apply to a repository; each bundle adds to the others.
 | `rulesets/security` | Repositories adopting the security policy | `check`, `pre-push` | Sensitive filenames, secret scanning, pinned workflow actions and Dependency Audit workflow structure |
 | `rulesets/why` | Repositories that document with Why | `pre-commit`, `pre-push`, `check` | Why artifacts, the repository file, documentation links, test citations, component ownership and requirement areas |
 | `rulesets/python` | Repositories with tracked Python sources | `pre-push`, `check`; also `pre-commit` for formatting | Python dependency conventions, Ruff lint and format, basedpyright type checking, and ast-grep checks for unconditional skips and placeholder tests |
-| `rulesets/kotlin` | Repositories with tracked Kotlin sources | `pre-push`, `check`; also `pre-commit` for formatting | Gradle Kotlin DSL stack, ktlint format, detekt lint with all rules, no inline suppressions |
+| `rulesets/kotlin` | Repositories with tracked Kotlin sources | `pre-push`, `check`; also `pre-commit` for formatting | Gradle Kotlin DSL stack, ktlint format, detekt lint with all rules, no inline suppressions or unlisted skipped tests |
 | `rulesets/typescript` | Repositories with tracked TypeScript sources | `pre-push`, `check`; also `pre-commit` for formatting | npm lockfiles, Biome lint and format, no inline suppressions, strict TypeScript checking, Knip unused-code and dependency analysis |
 | `rulesets/shell` | Repositories with tracked shell scripts | `pre-push`, `check`; also `pre-commit` for formatting | Scripts found by content, POSIX `sh` shebang, ShellCheck with all checks, no inline directives, shfmt as POSIX `sh` |
 | `rulesets/rust` | Repositories with tracked Rust sources | `pre-push`, `check`; also `pre-commit` for formatting | Cargo stack, Clippy baseline, rustfmt defaults, no inline suppressions, unused dependencies, no skipped tests, no tests without assertions |
@@ -98,7 +98,7 @@ the Gemini operations themselves still require network access.
 | Why | none | Git, Python 3.11+, `yq` v4, Pandoc |
 | Python | `.ruff.toml` and `pyrightconfig.json` | Git, Python 3.11+, uv for setup, Ruff, basedpyright, ast-grep |
 | Shell | `.shellcheckrc` and the `[*]` section of `.editorconfig` | Git, Python 3.11+, ShellCheck, shfmt |
-| Kotlin | `.editorconfig` and `detekt.yml` | Git, Python 3.11+, JDK and `./gradlew` of the repository with the ktlint and detekt Gradle plugins; no tools from the ruleset |
+| Kotlin | `.editorconfig` and `detekt.yml` | Git, Python 3.11+, JDK and `./gradlew` of the repository with the ktlint and detekt Gradle plugins, plus ast-grep from the ruleset |
 
 The Gemini adapters accept adapter protocol version `1` and return it in the
 response; no additional adapter call is made for version negotiation.

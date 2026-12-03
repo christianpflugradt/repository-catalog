@@ -39,10 +39,10 @@ does not apply.
 
 | Intent | Python | Rust | TypeScript | Kotlin | Shell |
 | --- | --- | --- | --- | --- | --- |
-| [Skipped tests](#skipped-tests) | Rule: `python-skipped-tests` | Rule: `rust-skipped-tests` | linter: Biome `noSkippedTests` | open | – |
-| [Tests without assertions](#tests-without-assertions) | Rule: `python-tests-without-assertions` | Rule: `rust-tests-without-assertions` | open | open | – |
-| [Commented-out code](#commented-out-code) | linter: Ruff `ERA001` | rejected | open | open | open |
-| [Silent fallbacks](#silent-fallbacks) | rejected | rejected | open | open | – |
+| [Skipped tests](#skipped-tests) | Rule: `python-skipped-tests` | Rule: `rust-skipped-tests` | linter: Biome `noSkippedTests` | Rule: `kotlin-skipped-tests` | – |
+| [Tests without assertions](#tests-without-assertions) | Rule: `python-tests-without-assertions` | Rule: `rust-tests-without-assertions` | open | rejected | – |
+| [Commented-out code](#commented-out-code) | linter: Ruff `ERA001` | rejected | open | rejected | open |
+| [Silent fallbacks](#silent-fallbacks) | rejected | rejected | open | rejected | – |
 | [Type assertion chains](#type-assertion-chains) | – | – | open | – | – |
 
 The linter cells come from the ecosystem baselines. Confirm a cell against the baseline
@@ -65,14 +65,18 @@ nothing: Rust `#[ignore]`, Kotlin `@Disabled` and `@Ignore`, Python `pytest.mark
 gets a reasoned entry in the exceptions file. Rust: `rust-skipped-tests`; Clippy's `ignore_without_reason`
 already reports the bare `#[ignore]`.
 
+Kotlin: `kotlin-skipped-tests` reports JUnit and `kotlin.test` skip annotations on test
+functions and classes. The trial found no skips in 410 tracked files in two repositories.
+
 Python: `python-skipped-tests` reports unconditional decorators and literal disabling
 conditions. The initial scan found five conditional skips for legitimate platform or tool
 prerequisites. All five pass the narrower pattern.
 
 ### Tests without assertions
 
-A test that runs code and asserts nothing passes whatever the code does. No linter of the
-baselines detects it. A pattern finds a test function without an assertion, `verify`,
+A test that runs code and asserts nothing passes whatever the code does. Baseline linters
+cover some placeholders, such as empty Kotlin function bodies. A pattern finds a test
+function without an assertion, `verify`,
 `expect` or `check` call, and so reports tests that assert through helpers under other
 names. The trial decides how many of those it produces.
 
@@ -87,6 +91,9 @@ or an always-true assertion. The broader pattern reported 64 cases, including 59
 from helper assertions and definitions outside test discovery. The narrower pattern found
 no violations in the trial and caught every placeholder in the offline fixtures.
 
+Kotlin: rejected. The name heuristic reported three valid tests whose assertion was
+that a boundary input raises no exception. The trial found no tautological assertions.
+
 ### Commented-out code
 
 Code that was commented out instead of deleted stays in the history anyway. Ruff covers
@@ -95,6 +102,9 @@ it the least precise intent.
 
 Rust: rejected. The seven repositories hold no commented-out code; every hit of the keyword
 and terminator heuristic was prose.
+
+Kotlin: rejected. The keyword and terminator heuristic found no examples in either
+repository to establish its accuracy on real code.
 
 ### Silent fallbacks
 
@@ -108,6 +118,9 @@ syntax pattern cannot tell an `Option` default from a swallowed `Result`.
 
 Python: rejected. All 17 returns were intentional, and the pattern could not determine
 whether returning a default violated the caller's contract.
+
+Kotlin: rejected. All 16 findings were deliberate fallbacks or defaults for absent values.
+Detekt already reports swallowed exceptions in qualifying `catch` blocks.
 
 ### Type assertion chains
 
@@ -128,6 +141,10 @@ Verified with ast-grep 0.51.3 on the Rust pilot (seven repositories, 224 files, 
 - `ast-grep scan --inline-rules` takes several rules separated by `---` and `--json=stream`
   prints one match per line with `ruleId`, `file`, `range` and captured `metaVariables`.
 - `ast-grep test` runs offline.
+
+The Kotlin trial used ast-grep 0.51.3 on 410 tracked `*.kt` and `*.kts` files. It
+returned one `source_file` match per file. Explicit hidden paths and the effect of
+`ast-grep-ignore` on diagnostics and parser errors were verified on synthetic files.
 
 The Python trial used the same ast-grep release on 290 tracked paths in 18 repositories.
 It returned one `module` match per nonempty file and skipped ten zero-byte files. The

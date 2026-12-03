@@ -1,7 +1,7 @@
 id = "kotlin-suppressions"
-version = "1.0"
+version = "1.1"
 name = "Kotlin suppressions"
-description = "Tracked Kotlin contains no inline lint, compiler or formatting suppressions"
+description = "Tracked Kotlin contains no inline lint, compiler, formatting or ast-grep suppressions"
 
 [check]
 command = "python3 @rule/check.py"

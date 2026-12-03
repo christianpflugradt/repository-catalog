@@ -1,0 +1,54 @@
+id: kotlin-skipped-tests
+language: Kotlin
+rule:
+  all:
+    - any:
+        - kind: class_declaration
+        - kind: function_declaration
+          has:
+            kind: modifiers
+            has:
+              kind: annotation
+              regex: '^@(?:(?:org\.junit(?:\.jupiter\.api|\.jupiter\.params)?|kotlin\.test)\.)?(?:Test|ParameterizedTest|RepeatedTest|TestFactory|TestTemplate)(?:\s*\(|$)'
+    - has:
+        kind: modifiers
+        has:
+          kind: annotation
+          any:
+            - regex: '^@(?:org\.junit\.jupiter\.api\.Disabled|(?:org\.junit|kotlin\.test)\.Ignore)(?:\s*\(|$)'
+            - regex: '^@Disabled(?:\s*\(|$)'
+              inside:
+                matches: imports-disabled
+                stopBy: end
+            - regex: '^@Ignore(?:\s*\(|$)'
+              inside:
+                matches: imports-ignore
+                stopBy: end
+    - has:
+        any:
+          - kind: simple_identifier
+          - kind: type_identifier
+        pattern: $NAME
+utils:
+  imports-disabled:
+    kind: source_file
+    has:
+      kind: import_list
+      has:
+        kind: import_header
+        regex: '^import\s+org\.junit\.jupiter\.api\.(?:Disabled|\*)\s*$'
+  imports-ignore:
+    kind: source_file
+    has:
+      kind: import_list
+      has:
+        kind: import_header
+        regex: '^import\s+(?:org\.junit|kotlin\.test)\.(?:Ignore|\*)\s*$'
+---
+id: root
+language: Kotlin
+rule: {kind: source_file}
+---
+id: parse-error
+language: Kotlin
+rule: {kind: ERROR}

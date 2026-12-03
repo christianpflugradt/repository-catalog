@@ -1,0 +1,8 @@
+id = "kotlin-skipped-tests"
+version = "1.0"
+name = "Kotlin skipped tests"
+description = "Tracked Kotlin sources contain no disabled test function or class without a reasoned exception"
+
+[check]
+command = "python3 @rule/check.py"
+timeout_seconds = 120

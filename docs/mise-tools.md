@@ -17,13 +17,14 @@ tool or version can never reach a repository without it.
 | `typescript` | `aqua:biomejs/biome` |
 | `rust` | `github:bnjbvr/cargo-machete`, `aqua:ast-grep/ast-grep` |
 | `shell` | `shellcheck`, `shfmt` |
-| `kotlin` | none: ktlint and detekt are Gradle plugins of each repository, see [Kotlin](kotlin.md) |
+| `kotlin` | `aqua:ast-grep/ast-grep` |
 
 `shellcheck` is listed in both `repository-conventions` and `shell`, at the same version.
 `jactionlint` runs ShellCheck on the `run:` blocks of workflows when `shellcheck` is on the
 `PATH`, so the baseline must keep providing it for repositories without shell scripts. mise
 merges equal entries of several included files. Renovate's mise manager updates the dependency by
-name, so one change should move both files. Keep the versions equal.
+name, so one change should move both files. Keep the versions equal. The same applies to ast-grep
+in the Python, Rust and Kotlin rulesets.
 
 Languages, runtimes, formatters outside the imported rulesets and the pinned
 `github:please-behave/cli` stay in the repository's `mise.toml`. Python and uv

@@ -2,8 +2,8 @@ purpose: Apply the catalog's Kotlin stack and source quality standards.
 audience: Repositories with tracked Kotlin sources.
 commonality: >-
   Gradle with Kotlin DSL, ktlint, detekt and the compiler's warnings as errors work for applications,
-  libraries and command line tools alike. The tools stay Gradle plugins in each repository, so the Rules
-  only call the Gradle tasks.
+  libraries and command line tools alike. ktlint and detekt stay Gradle plugins in each repository.
+  The ruleset supplies ast-grep to detect skipped tests.
 rules:
   - rule: kotlin-stack
     role: Requires tracked Kotlin, Gradle with Kotlin DSL, a tracked wrapper, allWarningsAsErrors and the ktlint and detekt tasks.
@@ -12,7 +12,9 @@ rules:
   - rule: kotlin-lint
     role: Runs detektMain and detektTest with allRules and one detekt.yml, and verifies that all tracked Kotlin files were analysed.
   - rule: kotlin-suppressions
-    role: Fails on inline lint, compiler and formatting suppressions in tracked Kotlin sources.
+    role: Fails on inline lint, compiler, formatting and ast-grep suppressions in tracked Kotlin sources.
+  - rule: kotlin-skipped-tests
+    role: Requires reasoned exceptions for test functions and classes disabled through JUnit or kotlin.test annotations.
 admission:
   - A repository tracks at least one Kotlin source file.
   - The build is Gradle with Kotlin DSL and has a working wrapper and JDK.
@@ -27,7 +29,7 @@ complements:
   - ruleset: repository-conventions
     rationale: Its general baseline applies independently of Kotlin.
 execution_points: >-
-  Formatting runs at pre-commit for early feedback. All four Rules run at pre-push before sharing
+  Formatting runs at pre-commit for early feedback. All five Rules run at pre-push before sharing
   changes and at check for CI.
 references:
   - docs/kotlin.md

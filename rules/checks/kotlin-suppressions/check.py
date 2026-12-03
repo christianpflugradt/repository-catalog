@@ -1,4 +1,4 @@
-"""Fail on inline lint, compiler and formatting suppressions in tracked Kotlin sources."""
+"""Fail on inline lint, compiler, formatting and ast-grep suppressions in tracked Kotlin sources."""
 
 import os
 import re
@@ -8,7 +8,7 @@ from pathlib import Path
 
 TOKEN = re.compile(r'//[^\n]*|/\*.*?\*/|""".*?"""|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])+\'|[^/"\']+|.', re.DOTALL)
 ANNOTATION = re.compile(r"@(?:\w+\s*:\s*)?(?:\w+\.)*Suppress(?:Warnings)?\b")
-DIRECTIVE = re.compile(r"ktlint[-:]disable")
+DIRECTIVE = re.compile(r"ktlint[-:]disable|\bast-grep-ignore\b")
 
 
 def pattern_for(token: str) -> re.Pattern[str] | None:
