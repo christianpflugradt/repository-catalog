@@ -107,7 +107,7 @@ runs:
       continue-on-error: true
       uses: please-behave/action@a8a9c01663d5ab66d02eba1cad5b7ec62750ac6a # v1.10.1
       with:
-        version: v2.0.0
+        version: v2.0.1
         run: 'false'
         gateway-url: ${{ inputs.gateway-url }}
         release-version: ${{ inputs.version }}
