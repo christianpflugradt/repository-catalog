@@ -33,17 +33,17 @@ Each ast-grep Rule follows the rest of the catalog:
 ## Matrix
 
 `open` is a known gap without a Rule yet. `Rule` names the ast-grep Rule that closes it.
-`linter` names the lint that closes the gap, so no ast-grep Rule is needed. `rejected` means
-a trial showed that no pattern separates findings from legitimate code. `–` means the intent
+`linter` names the lint that covers the intent. The cell notes any known gap in that
+coverage. `rejected` means the trial did not justify adding a Rule. `–` means the intent
 does not apply.
 
 | Intent | Python | Rust | TypeScript | Kotlin | Shell |
 | --- | --- | --- | --- | --- | --- |
-| [Skipped tests](#skipped-tests) | Rule: `python-skipped-tests` | Rule: `rust-skipped-tests` | linter: Biome `noSkippedTests` | Rule: `kotlin-skipped-tests` | – |
-| [Tests without assertions](#tests-without-assertions) | Rule: `python-tests-without-assertions` | Rule: `rust-tests-without-assertions` | open | rejected | – |
-| [Commented-out code](#commented-out-code) | linter: Ruff `ERA001` | rejected | open | rejected | open |
-| [Silent fallbacks](#silent-fallbacks) | rejected | rejected | open | rejected | – |
-| [Type assertion chains](#type-assertion-chains) | – | – | open | – | – |
+| [Skipped tests](#skipped-tests) | Rule: `python-skipped-tests` | Rule: `rust-skipped-tests` | linter: Biome `noSkippedTests` (`.todo` open) | Rule: `kotlin-skipped-tests` | – |
+| [Tests without assertions](#tests-without-assertions) | Rule: `python-tests-without-assertions` | Rule: `rust-tests-without-assertions` | linter: Biome `useExpect` (tautology pattern rejected) | rejected | – |
+| [Commented-out code](#commented-out-code) | linter: Ruff `ERA001` | rejected | rejected | rejected | open |
+| [Silent fallbacks](#silent-fallbacks) | rejected | rejected | rejected | rejected | – |
+| [Type assertion chains](#type-assertion-chains) | – | – | rejected | – | – |
 
 The linter cells come from the ecosystem baselines. Confirm a cell against the baseline
 before relying on it, and update the row when a Rule or a baseline changes.
@@ -72,6 +72,10 @@ Python: `python-skipped-tests` reports unconditional decorators and literal disa
 conditions. The initial scan found five conditional skips for legitimate platform or tool
 prerequisites. All five pass the narrower pattern.
 
+TypeScript: Biome 2.6.9 `noSkippedTests` reports `.skip` and `.fixme`. Calls to
+`test.todo` and `it.todo` remain an open gap. The baseline also reports focused
+tests through `noFocusedTests`.
+
 ### Tests without assertions
 
 A test that runs code and asserts nothing passes whatever the code does. Baseline linters
@@ -94,6 +98,10 @@ no violations in the trial and caught every placeholder in the offline fixtures.
 Kotlin: rejected. The name heuristic reported three valid tests whose assertion was
 that a boundary input raises no exception. The trial found no tautological assertions.
 
+TypeScript: Biome `useExpect` covers missing assertions. The trial's name heuristic
+flagged three valid tests that assert through helpers beginning with `check`. The two
+literal tautologies were confined to one repository and did not justify a separate Rule.
+
 ### Commented-out code
 
 Code that was commented out instead of deleted stays in the history anyway. Ruff covers
@@ -105,6 +113,9 @@ and terminator heuristic was prose.
 
 Kotlin: rejected. The keyword and terminator heuristic found no examples in either
 repository to establish its accuracy on real code.
+
+TypeScript: rejected. The heuristic found no examples in the five repositories and
+matched prose in a test fixture.
 
 ### Silent fallbacks
 
@@ -122,10 +133,18 @@ whether returning a default violated the caller's contract.
 Kotlin: rejected. All 16 findings were deliberate fallbacks or defaults for absent values.
 Detekt already reports swallowed exceptions in qualifying `catch` blocks.
 
+TypeScript: rejected. The sample of 24 out of 96 findings contained only deliberate
+fallbacks and defaults for missing values. Biome `noEmptyBlockStatements` reports
+empty `catch` blocks without comments. Local overrides disable it and
+`noNestedTernary` for selected paths in two repositories and `useAwait` for selected
+tests in one repository.
+
 ### Type assertion chains
 
-`as unknown as T` in TypeScript discards the type checker. Biome covers `any`, but not
-this chain.
+TypeScript: rejected. The trial found 39 `as unknown as T` chains and none with a
+different intermediate type. One cast was redundant. The other 38 supported DOM or API
+compatibility and test fixtures. Biome can report the chains through the opt-in nursery
+lint `noUnsafeTypeAssertion`, which also reports single assertions other than `as const`.
 
 ## Mechanism
 
@@ -151,6 +170,12 @@ It returned one `module` match per nonempty file and skipped ten zero-byte files
 Python Rules verify that count per batch and parse nonempty files with the local Python
 interpreter as well, because ast-grep's `ERROR` node can miss syntax errors such as a
 missing closing delimiter.
+
+The TypeScript trial used ast-grep 0.51.3 on 654 tracked `*.ts`, `*.tsx`, `*.js` and
+`*.mjs` paths across five repositories. Each path produced one `program` match, including
+six paths in hidden directories. A synthetic TSX file confirmed the same root kind and
+that `ast-grep-ignore` suppresses findings. A zero-byte fixture produced no root match.
+The scanner reported two parser errors in one file at valid TypeScript `import()` types.
 
 ## Not covered here
 
