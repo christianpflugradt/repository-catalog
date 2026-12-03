@@ -14,6 +14,8 @@ conditions:
     rationale: The preset keeps the governor and the ruleset pins current. It applies updates to Please Behave's own tooling without a waiting period, because that tooling is first-party rather than third-party and new capabilities should be usable at once.
   - statement: Lock file maintenance is enabled, daily, weekly or monthly as the repository chooses.
     rationale: Otherwise transitive dependencies age. Without lock files the condition is met without effect.
+  - statement: lockFileMaintenance.automerge is true in the root renovate.json.
+    rationale: Routine lock file refreshes can merge after successful checks.
   - statement: platformAutomerge is false.
     rationale: Renovate merges by itself, so no repository setting is needed.
   - statement: The default waiting period for new versions is at least 7 days, and at least 14 days for major updates and GitHub Actions.

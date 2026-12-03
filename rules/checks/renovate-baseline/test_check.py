@@ -75,10 +75,20 @@ class BaselineTests(unittest.TestCase):
         for preset in (":maintainLockFilesDaily", ":maintainLockFilesWeekly"):
             replaced = changed(lambda c, p=preset: strings(c, "extends").__setitem__(strings(c, "extends").index(MONTHLY), p))
             self.assertEqual(mod.violations(replaced), [])
-        enabled = changed(lambda c: (strings(c, "extends").remove(MONTHLY), c.update(lockFileMaintenance={"enabled": True})))
+        enabled = changed(
+            lambda c: (strings(c, "extends").remove(MONTHLY), c.update(lockFileMaintenance={"enabled": True, "automerge": True}))
+        )
         self.assertEqual(mod.violations(enabled), [])
-        disabled = changed(lambda c: (strings(c, "extends").remove(MONTHLY), c.update(lockFileMaintenance={"enabled": False})))
+        disabled = changed(
+            lambda c: (strings(c, "extends").remove(MONTHLY), c.update(lockFileMaintenance={"enabled": False, "automerge": True}))
+        )
         self.assertTrue(mod.violations(disabled))
+
+    def test_lock_file_maintenance_requires_explicit_automerge(self) -> None:
+        for settings in ({}, {"automerge": False}, {"automerge": "true"}, True):
+            with self.subTest(settings=settings):
+                config = changed(lambda c, value=settings: c.update(lockFileMaintenance=value))
+                self.assertEqual(mod.violations(config), ["requires lockFileMaintenance.automerge = true"])
 
     def test_equivalent_forms_pass(self) -> None:
         def mutate(config: Json) -> None:
@@ -96,7 +106,7 @@ class BaselineTests(unittest.TestCase):
             return lambda c: cast("list[Json]", c["packageRules"]).remove(rule(c, key, value))
 
         cases: dict[str, tuple[object, int]] = {
-            "empty": ({}, 7),
+            "empty": ({}, 8),
             "no governor": (changed(lambda c: c.update(extends=["config:best-practices", MONTHLY])), 1),
             "platform automerge": (changed(lambda c: c.update(platformAutomerge=True)), 1),
             "short default age": (changed(lambda c: c.update(minimumReleaseAge="6 days")), 1),
@@ -121,7 +131,7 @@ class BaselineTests(unittest.TestCase):
             "major automerge": (changed(lambda c: strings(rule(c, "matchUpdateTypes", "minor"), "matchUpdateTypes").append(MAJOR)), 1),
             "patch missing": (changed(lambda c: strings(rule(c, "matchUpdateTypes", "minor"), "matchUpdateTypes").remove("patch")), 1),
             "not an object": ([], 1),
-            "malformed values": ({"extends": "x", "packageRules": ["x", {"matchUpdateTypes": "major"}]}, 7),
+            "malformed values": ({"extends": "x", "packageRules": ["x", {"matchUpdateTypes": "major"}]}, 8),
         }
         for name, (config, count) in cases.items():
             with self.subTest(name=name):

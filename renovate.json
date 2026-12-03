@@ -9,6 +9,9 @@
     "github>christianpflugradt/repository-catalog:renovate-governor",
     "github>christianpflugradt/repository-catalog:renovate-content-aware"
   ],
+  "lockFileMaintenance": {
+    "automerge": true
+  },
   "platformAutomerge": false,
   "minimumReleaseAge": "7 days",
   "minimumReleaseAgeBehaviour": "timestamp-optional",

@@ -123,6 +123,9 @@ ERROR (2).
     ":maintainLockFilesMonthly",
     "github>christianpflugradt/repository-catalog:renovate-governor"
   ],
+  "lockFileMaintenance": {
+    "automerge": true
+  },
   "platformAutomerge": false,
   "minimumReleaseAge": "7 days",
   "packageRules": [
@@ -150,6 +153,10 @@ ERROR (2).
   dependencies to age: `extends` contains `:maintainLockFilesDaily`, `:maintainLockFilesWeekly` or
   `:maintainLockFilesMonthly`, or `lockFileMaintenance.enabled` is `true`. The interval is the repository's own;
   repositories without lock files meet the requirement without effect.
+- `lockFileMaintenance.automerge` is explicitly set to `true` in the root `renovate.json`, including
+  when a preset supplies the maintenance schedule. Renovate can then merge lock file maintenance PRs
+  after successful checks. Any minimum release age for packages resolved during maintenance must be
+  enforced by the package manager.
 - `platformAutomerge` is `false`, so Renovate merges itself and no repository setting is needed.
 - The default `minimumReleaseAge` is at least 7 days. Major updates and GitHub Actions need an
   entry with at least 14 days; an entry matches Actions through `matchManagers` with

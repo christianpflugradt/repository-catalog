@@ -95,12 +95,18 @@ def exclusions(*names: str) -> str:
 
 
 def lock_maintenance_violations(config: Json) -> list[str]:
-    lock_maintenance = config.get("lockFileMaintenance")
-    if any(preset in items(config.get("extends")) for preset in LOCK_MAINTENANCE_PRESETS):
-        return []
-    if isinstance(lock_maintenance, dict) and cast("Json", lock_maintenance).get("enabled") is True:
-        return []
-    return [f"requires lock file maintenance: extend {', '.join(LOCK_MAINTENANCE_PRESETS)} or set lockFileMaintenance.enabled to true"]
+    value = config.get("lockFileMaintenance")
+    lock_maintenance = cast("Json", value) if isinstance(value, dict) else {}
+    found: list[str] = []
+    if lock_maintenance.get("enabled") is not True and not any(
+        preset in items(config.get("extends")) for preset in LOCK_MAINTENANCE_PRESETS
+    ):
+        found.append(
+            f"requires lock file maintenance: extend {', '.join(LOCK_MAINTENANCE_PRESETS)} or set lockFileMaintenance.enabled to true"
+        )
+    if lock_maintenance.get("automerge") is not True:
+        found.append("requires lockFileMaintenance.automerge = true")
+    return found
 
 
 def slow_rule_message(subject: str, *immediate: str) -> str:
