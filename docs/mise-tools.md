@@ -7,7 +7,7 @@ tool or version can never reach a repository without it.
 
 | Ruleset | Tools |
 | --- | --- |
-| `repository-conventions` | `jactionlint`, `shellcheck`, `yq` |
+| `repository-conventions` | `jactionlint`, `shellcheck`, `yq`, `github:pmd/pmd`, `java` |
 | `security` | `gitleaks`, `yq` |
 | `open-source-software` | `yq` |
 | `private-repositories` | `yq` |
@@ -28,7 +28,8 @@ in the Python, Rust and Kotlin rulesets.
 
 Languages, runtimes, formatters outside the imported rulesets and the pinned
 `github:please-behave/cli` stay in the repository's `mise.toml`. Python and uv
-are local tools in repositories that import the Python ruleset.
+are local tools in repositories that import the Python ruleset. The baseline ships Java
+for PMD CPD. A repository with a Java pin keeps its own version.
 
 ## Import
 

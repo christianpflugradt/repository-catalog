@@ -13,8 +13,8 @@
 - Repository conventions apply to every repo: public/private, software,
   documentation or personal coaching. Conventional Commits and the `AGENTS.md`
   size limit belong here. Keep this baseline lightweight: it runs at `pre-commit`
-  and `check`, with commit rules overridden to `commit-msg`, and works through Git
-  hooks without requiring CI.
+  and `check`, with commit rules at `commit-msg` and duplicate code at `pre-push` and
+  `check`. It works through Git hooks without requiring CI.
 - Open-source software adds approved licenses and the shared CI and Statistics workflow
   checks. A license check alone does not justify a separate ruleset.
 - Dependency-vulnerability evaluation is not a Please Behave concern. The Security bundle only

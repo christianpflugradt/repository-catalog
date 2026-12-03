@@ -17,3 +17,6 @@ ignore = [
   "EM101",   # Same as TRY003: inline literal messages keep the failure and its reason together.
   "EM102",   # Same as TRY003: inline f-string messages keep the failure and its reason together.
 ]
+
+[lint.per-file-ignores]
+"rules/checks/duplicate-code/check.py" = ["S314"]  # PMD generates the report locally and the rule rejects document types.

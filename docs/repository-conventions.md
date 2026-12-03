@@ -1,9 +1,69 @@
 # Repository conventions
 
 The `rulesets/repository-conventions` set runs at `pre-commit` and `check`
-and keeps its two commit rules at `commit-msg` through per-reference overrides. It requires
+with per-reference overrides for the two `commit-msg` rules and the `duplicate-code`
+Check at `pre-push` and `check`. It requires
 Please Behave 0.8.0 or later. It contains the `agents-size`, `editorconfig`, `mise-baseline`, `mise-setup`, `renovate-baseline` and `workflow-syntax` Checks, a deterministic
 commit syntax Check, an advisory wording Review and an advisory `AGENTS.md` quality Review.
+
+## Duplicate code
+
+The blocking `duplicate-code` Check runs [PMD CPD](https://docs.pmd-code.org/pmd-doc-7.30.0/pmd_userdocs_cpd.html)
+at `pre-push` and `check`. It reports copies of at least 75 tokens and five lines, within a
+file or across files of the same language. The check uses Git's tracked paths and
+includes tests and hidden directories. It scans `.js`, `.mjs`, `.kt`, `.kts`, `.py`,
+`.rs`, `.swift`, `.ts` and `.tsx`. PMD CPD has no shell lexer. It leaves out prose,
+configuration and lockfiles. The check uses each PMD lexer's default token
+comparison. It cannot determine whether independently written logic is equivalent.
+
+No consumer configuration is needed. A project may add `.please/duplication-exceptions.txt`
+for intentional repetition after reviewing the clone. Examples include checked-in generated
+source and independent fixtures. Give each entry an immediately preceding `#` reason.
+Use a literal repository-relative source path or a directory with a trailing slash.
+
+```text
+# Generated snapshots mirror the wire format of the supported releases.
+tests/generated/
+# This standalone example also appears in the tutorial package.
+examples/standalone.py
+```
+
+A stale entry or a clone returns FAIL (1). Wildcards, a directory missing its
+trailing slash, an invalid exceptions file, unavailable tools and incomplete PMD
+reports return ERROR (2). The rule verifies the reported paths against its input,
+including empty and short sources. A repository without any eligible sources passes.
+
+### Trial results
+
+These are local wall times of the complete rule on macOS arm64 with PMD 7.30.0
+and Temurin 25. Clone totals count report groups, which can include more than
+two locations. The trial included tests, used default token comparison and
+applied no exceptions. A synthetic repository with one short Python file
+passed in 1.54 s, including JVM startup.
+
+| Checkout | Sources | Clone groups | Rule time |
+| --- | ---: | ---: | ---: |
+| `homepage` | 377 | 648 | 10.37 s |
+| `please-behave/cli` | 84 | 48 | 12.82 s |
+| `repository-catalog` | 134 | 108 | 4.19 s |
+| `marathon` | 31 | 1 | 3.39 s |
+| `linus` | 5 | 11 | 1.77 s |
+| `pflugradts` | 3 | 0 | 1.97 s |
+| `hier-gibt-es-nix-zu-sehen` | 2 | 0 | 1.10 s |
+| `GroceRYnoceroS-Reinvented` | 37 | 3 | 1.19 s |
+| `badges-and-stuff` | 4 | 0 | 0.99 s |
+
+In `homepage`, common highscore markup and styles, clipboard handling and
+test fixtures are candidates for shared code. PMD also reports repeated class and
+attribute structure in the translated privacy-policy templates. Independent
+translation is a reason to consider an exception if the shared structure cannot
+be factored out. In the CLI, the native and release smoke checks duplicate setup,
+and several scheduling tests repeat channel setup. In the catalog, the workflow
+checks and the pairs of skipped-test and assertion checks repeat substantial
+logic. Any extraction must preserve independently distributable Rules. In
+`marathon`, FIT and CSV ingestion share the import directory setup. The trial
+left clone fixes and exceptions to each consuming repository's catalog update.
+End-to-end pre-push and hosted CI timing with the Rule remains a follow-up.
 
 ## EditorConfig baseline
 
@@ -381,7 +441,7 @@ Please Behave sends the whole commit message with line numbers and, because the 
 judgment to the header. The CLI validates cited lines and message stability. No comparison with
 the actual change occurs.
 These rules do not inspect commit ranges or PR titles. The Review runs only at
-`commit-msg`, not in CI `check`, pre-push or release readiness. Only the deterministic `agents-size`, `editorconfig`, `mise-baseline`, `mise-setup`, `renovate-baseline`, `workflow-syntax` Checks run at `pre-commit` and `check`.
+`commit-msg`, not in CI `check`, pre-push or release readiness. The deterministic `agents-size`, `editorconfig`, `mise-baseline`, `mise-setup`, `renovate-baseline`, `workflow-syntax` Checks run at `pre-commit` and `check`.
 
 A direct `please run --at commit-msg` or offline preview has no Git message
 argument and cannot run this set. Use a real Git commit/amend after setup, then

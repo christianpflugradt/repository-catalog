@@ -95,3 +95,20 @@ Scripts without extension are now examined, and `.please/shell-exceptions.txt` k
 Repositories without shell scripts import nothing. Their `format` tasks may drop lines such as
 `xargs -0 -r shfmt`, which never started shfmt without input. `repository-conventions` still ships
 `shellcheck`, because `jactionlint` uses it for workflow `run:` blocks.
+
+## Duplicate source code
+
+Repository conventions 2.2 adds PMD CPD at `pre-push` and `check`. Move the rule
+import and the corresponding mise include together when Renovate updates the
+catalog commit, then run `mise install` and `please sync --yes`. The update
+adds PMD and a Java runtime. Repositories with their own Java pin retain it and
+need a version supported by PMD 7. For example, Passbird and Passbird-Updater
+retain their own Java pins. The trial repositories with no Java pin in their
+root `mise.toml`, including `homepage`, `marathon`, `linus`, `pflugradts`,
+`GroceRYnoceroS-Reinvented` and `hier-gibt-es-nix-zu-sehen`, receive the included
+Temurin version.
+
+Review the first findings and share duplicated logic where the copies should
+evolve together. Use a documented [path exception](repository-conventions.md#duplicate-code)
+for intentional copies. A documentation-only repo with no supported tracked sources
+passes without an exceptions file.

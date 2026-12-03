@@ -1,5 +1,7 @@
 # Tools the Rules of this ruleset run. Include this file in the root mise.toml, pinned like the ruleset import.
 [tools]
+"github:pmd/pmd" = { version = "7.30.0", version_prefix = "pmd_releases/", asset_pattern = "pmd-dist-{{ version }}-bin.zip", bin_path = "pmd-bin-{{ version }}/bin" }
+java = "temurin-25.0.4+7.0.LTS"
 "github:jdx/jactionlint" = "2.6.0"
 # jactionlint runs ShellCheck on workflow run blocks when it is on the PATH. Keep the version of rulesets/shell/mise.toml.
 shellcheck = "0.11.0"
