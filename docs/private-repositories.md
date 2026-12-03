@@ -42,6 +42,11 @@ The set cannot see billing. Keep the account's Actions spending limit at $0 (or 
 method) so exhausting the free minutes stops runs instead of charging; stopped runs leave
 Renovate PRs without a check until the month resets.
 
+For a project with `uv` installed by mise and a root `uv.lock`, set `with.cache-uv: true` on
+the calling `check` job. The shared workflow caches the directory reported by `uv cache dir`
+using the runner image, architecture and lockfile hash. It still runs `mise run setup` on
+every job so uv installs the locked dependencies from the cache or downloads them as needed.
+
 ```toml
 [[imports]]
 git = "https://github.com/christianpflugradt/repository-catalog.git"
