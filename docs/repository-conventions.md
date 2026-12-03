@@ -88,8 +88,8 @@ without dependencies may print a not-implemented message instead of leaving the 
 ## CI dependency caches
 
 The shared `ci-check.yml` and `ci-check-private.yml` workflows have optional package caches.
-Enable each applicable cache in the calling `check` job's `with` block. Each option defaults
-to `false`.
+Each option defaults to `false` because restoring and saving a cache takes time, and the
+benefit depends on the repository's setup.
 
 | Input | Prerequisite | Cached data |
 | --- | --- | --- |
@@ -101,6 +101,12 @@ to `false`.
 Keys include the runner image, architecture and the relevant dependency files. The cache steps
 run before `mise run setup`, which still runs every time. Cargo's `target/` and Gradle build
 outputs are project-specific and can be evaluated separately.
+
+Set the applicable input to `true` in the calling `check` job's `with` block to try a
+cache. Compare a first run and a run with a confirmed cache hit on the same commit,
+including the cache step and `Fetch locked dependencies`. Leave unused inputs unset.
+Put a short comment above each enabled input or an explicit `false` after a trial,
+with the timing or other reason for the decision.
 
 ## Renovate baseline
 
