@@ -38,6 +38,9 @@
   a Rule of their own, `<language>-suppressions`, apart from the lint Rule; the only way to deviate
   is an ignore entry in the repository's one configuration file for the tool, with the reason as a
   comment. Do not check in repository conventions that a repository imports a ruleset.
+- ast-grep complements a linter only where the linter leaves a gap. Record the gap in the matrix of
+  [docs/ast-grep.md](docs/ast-grep.md) and admit a Rule after a trial run on all repositories of the
+  ecosystem with few false alarms; never repeat what a linter covers.
 - This is maintainer advice for this catalog, not a requirement of Please Behave, which
   supports any setup.
 - Separate domains sparingly. Security is an intentional independent bundle for

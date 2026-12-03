@@ -117,6 +117,7 @@ See complete import examples, parameters, evidence boundaries and limitations:
 - [Security and scanner configuration](docs/security.md)
 - [Why artifact and link validation](docs/why.md)
 - [Python stack, lint, formatting and types](docs/python.md)
+- [ast-grep rules for linter gaps](docs/ast-grep.md)
 - [Kotlin stack, format and lint with Gradle](docs/kotlin.md)
 - [Compatibility and path migration](docs/migration.md)
 - [Rule versioning and registration](docs/rule-versioning.md)
