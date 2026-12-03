@@ -1,0 +1,8 @@
+id = "typescript-unused"
+version = "1.0"
+name = "TypeScript unused code"
+description = "Knip checks package import graphs for unused code and dependency declarations"
+
+[check]
+command = "python3 @rule/check.py"
+timeout_seconds = 120

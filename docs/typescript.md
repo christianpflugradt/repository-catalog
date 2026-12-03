@@ -2,7 +2,7 @@
 
 Import `rulesets/typescript` in repositories with tracked `*.ts` or `*.tsx` files.
 Formatting runs at `pre-commit`, `pre-push` and `check`. The stack, lint,
-suppression and type Rules run at `pre-push` and `check`.
+suppression, type and unused-code Rules run at `pre-push` and `check`.
 
 ```toml
 [[imports]]
@@ -12,7 +12,8 @@ ref = "<FULL_REVIEWED_COMMIT_SHA>"
 ```
 
 Include the [bundle's mise tools](mise-tools.md) at the same commit and remove any
-local Biome pin or `@biomejs/biome` devDependency. Keep Node and npm in the local
+local Biome pin or `@biomejs/biome` devDependency. The bundle also pins Knip via
+mise's npm backend. Keep Node and npm in the local
 toolchain and TypeScript in the package dependencies. Run `mise install`,
 `mise run setup` and `please sync --yes`. The repository's setup task runs
 `npm ci` for its packages. A missing tool or dependency installation is an ERROR.
@@ -30,14 +31,20 @@ The Rules never install dependencies.
   lint Rule. Formatting runs in check mode.
 - `typescript-suppressions` examines actual comments for `@ts-ignore`,
   `@ts-expect-error`, `@ts-nocheck`, `biome-ignore` and `eslint-disable`, including
-  Biome and ESLint range and line variants. Move a justified exception to
-  the configuration or fix the code.
+  Biome and ESLint range and line variants. Knip tags `@public`, `@internal`,
+  `@alias`, `@beta` and `@lintignore` also fail. Move a justified exception to the
+  corresponding configuration or fix the code.
 - `typescript-types` finds every tracked `tsconfig.json` and runs the local
   `tsc --showConfig` and `tsc --noEmit --listFiles` from its directory. It compares
   the union of compiler file lists with tracked TypeScript. Add uncovered sources
   to a project's `include` or `files`, including tests and hidden paths if they
   contain tracked TypeScript. JavaScript is linted and formatted. The Rule
   switches off JavaScript type checking.
+- `typescript-unused` runs Knip in each npm package with tracked TypeScript at
+  `pre-push` and `check`. It finds unused files, exports, types, enum members and
+  dependencies, plus imports of unlisted dependencies. The last check overlaps
+  with Biome. Both modes must analyze an entry point and tracked source from the
+  package.
 
 Use these resolved compiler options. Set them in each project or a base
 configuration it extends. `skipLibCheck` is allowed for third-party declarations.
@@ -57,6 +64,59 @@ configuration it extends. `skipLibCheck` is allowed for third-party declarations
   }
 }
 ```
+
+## Migrate to TypeScript 1.1
+
+Update the catalog and mise includes to the new commit together. Run
+`mise install` and the repository's setup task. Add a tracked `knip.jsonc`
+beside each `package.json` that owns tracked TypeScript. Source beneath a nested
+package belongs to that package. Scope the parent package's `entry` and
+`project` patterns accordingly.
+
+Run `knip` and `knip --production` from each package directory. The default
+run includes tests, development scripts and devDependencies. The production run
+found additional exports on homepage and HIITBuddy that survived through tests.
+Keep both modes to check development dependencies and detect code reachable only
+from tests. Mark custom production entry and project patterns with Knip's `!`
+suffix. Keep tests and development-only tooling in the default analysis.
+
+Start with the enabled plugins and add entry points for runtime loading the
+plugins cannot infer. Keep `project` broad enough to find orphaned source files.
+Knip normally treats entry exports as externally reachable. For application
+entry files whose exports have no external callers, consider `includeEntryExports`.
+Remove stale exports, files and dependencies first. Use `ignore*` for a verified
+false positive, with an individual reason above or beside each entry in JSONC.
+
+```jsonc
+{
+  "entry": ["src/main.ts!", "test/**/*.test.ts", "scripts/*.mjs"],
+  "project": ["src/**/*.ts!", "test/**/*.ts", "scripts/*.mjs"],
+  "ignoreIssues": {
+    // The deployment loader imports this module by name from an external manifest.
+    "src/deployment-hook.ts": ["exports"]
+  }
+}
+```
+
+### Knip trial
+
+The mise-installed Knip 6.50.0 resolved Vite, Vitest and the dependencies in the
+packages' own `node_modules`. This version does not require the project's
+TypeScript package as a peer dependency.
+
+| Package | Entry points and plugin configuration |
+| --- | --- |
+| homepage (`a2efdbb`) | Vite discovers the HTML routes and Vitest reads `vitest.config.ts`. Mark the route HTML as production and exclude `src/**/*.test.ts` from production project patterns. Include `scripts/check-pwa-build.mjs` and `scripts/check-maintainability.mjs` in the default analysis. Keep `api/` outside the root project. |
+| homepage `api/` (`a2efdbb`) | Use `src/server.ts` and the separately invoked `src/create-user.ts` as production entries. The tsx plugin follows the test command. Include `scripts/copy-build-assets.mjs` in the default analysis. |
+| HIITBuddy (`a90b2bb`) | Use `src/main.ts` and `scripts/serve.mjs` as production entries. Include `test/*.test.mjs` and the other `scripts/*.mjs` in the default analysis. Map `../dist/*` to `./src/*` in Knip's `paths` so tests that import build output count as usage of the source. |
+
+No ignore entry was shared across the trial packages. Explicit entry points and
+HIITBuddy's source mapping resolved coverage gaps without ignoring their files
+or dependencies.
+
+On the local trial machine, all four homepage analyses (root and API, both
+modes) took 3.7–4.5 seconds per Rule invocation across three runs with
+dependencies installed.
 
 ## Biome blueprint
 

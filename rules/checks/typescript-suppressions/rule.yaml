@@ -1,11 +1,11 @@
-purpose: Keep exceptions visible in the root lint configuration.
+purpose: Keep exceptions visible in the tool's configuration.
 problem: Inline directives suppress findings independently of the shared configuration.
 value: A separate verdict identifies suppressed checks even when lint passes.
 conditions:
   - statement: Source comments contain no inline suppressions.
     rationale: A separate verdict identifies suppressed checks even when lint passes.
 success_criteria:
-  - Tracked JavaScript and TypeScript comments pass an independent scan.
+  - Tracked JavaScript and TypeScript comments contain no inline TypeScript, Biome, ESLint or Knip suppressions.
 placement: The Rule belongs to repositories that track TypeScript.
 references:
   - docs/typescript.md

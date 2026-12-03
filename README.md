@@ -16,7 +16,7 @@ that apply to a repository; each bundle adds to the others.
 | `rulesets/why` | Repositories that document with Why | `pre-commit`, `pre-push`, `check` | Why artifacts, the repository file, documentation links, test citations, component ownership and requirement areas |
 | `rulesets/python` | Repositories with tracked Python sources | `pre-push`, `check`; also `pre-commit` for formatting | Python dependency conventions, Ruff lint and format, basedpyright type checking |
 | `rulesets/kotlin` | Repositories with tracked Kotlin sources | `pre-push`, `check`; also `pre-commit` for formatting | Gradle Kotlin DSL stack, ktlint format, detekt lint with all rules, no inline suppressions |
-| `rulesets/typescript` | Repositories with tracked TypeScript sources | `pre-push`, `check`; also `pre-commit` for formatting | npm lockfiles, Biome lint and format, no inline suppressions, strict TypeScript checking |
+| `rulesets/typescript` | Repositories with tracked TypeScript sources | `pre-push`, `check`; also `pre-commit` for formatting | npm lockfiles, Biome lint and format, no inline suppressions, strict TypeScript checking, Knip unused-code and dependency analysis |
 | `rulesets/shell` | Repositories with tracked shell scripts | `pre-push`, `check`; also `pre-commit` for formatting | Scripts found by content, POSIX `sh` shebang, ShellCheck with all checks, no inline directives, shfmt as POSIX `sh` |
 | `rulesets/rust` | Repositories with tracked Rust sources | `pre-push`, `check`; also `pre-commit` for formatting | Cargo stack, Clippy baseline, rustfmt defaults, no inline suppressions, unused dependencies |
 

@@ -10,7 +10,7 @@ from typing import cast
 
 SOURCES = {".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"}
 SUPPRESSION = re.compile(
-    rb"(?<![\w-])(?:@ts-(?:ignore|expect-error|nocheck)|biome-ignore(?:-all|-start|-end)?|eslint-disable(?:-line|-next-line)?)(?![\w-])"
+    rb"(?<![\w-])(?:@(?:ts-(?:ignore|expect-error|nocheck)|public|internal|alias|beta|lintignore)|biome-ignore(?:-all|-start|-end)?|eslint-disable(?:-line|-next-line)?)(?![\w-])"
 )
 QUOTED = r'"(?:\\.|[^"\\])*"'
 TRIVIA = rf"\w+\({QUOTED}\)"

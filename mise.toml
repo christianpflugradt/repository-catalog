@@ -4,6 +4,7 @@ include = [
   "rulesets/open-source-software/mise.toml",
   "rulesets/why/mise.toml",
   "rulesets/python/mise.toml",
+  "rulesets/typescript/mise.toml",
   "rulesets/rust/mise.toml",
   "rulesets/shell/mise.toml",
 ]

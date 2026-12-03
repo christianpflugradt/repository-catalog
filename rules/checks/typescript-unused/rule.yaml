@@ -1,0 +1,21 @@
+purpose: Find dead code and incorrect dependency declarations across files.
+problem: File-level analysis treats exports as externally usable even after their last consumer disappears.
+value: >-
+  Knip finds unused files, exports, types, enum members, and declared dependencies,
+  plus imported dependencies missing from the manifest. Production analysis also
+  finds code only reached from tests.
+conditions:
+  - statement: Each tracked npm package with tracked TypeScript has a tracked knip.jsonc.
+    rationale: Package roots have independent entry points and dependency declarations.
+  - statement: Every configured ignore entry has a reason in an adjacent comment.
+    rationale: Reviewers can verify why a specific finding should be suppressed.
+success_criteria:
+  - Both Knip modes analyze an entry point and tracked package source.
+  - Both analyses report no findings after documented exceptions.
+limitations:
+  - Knip sees usage exposed by its plugins and configuration. Configure dynamic loading and entry points explicitly.
+  - TypeScript and Biome cover unused imports, locals, parameters and private members.
+  - Unlisted dependencies overlap with Biome's undeclared-dependency check.
+placement: Run before sharing changes and in CI after the consumer installs its dependencies.
+references:
+  - docs/typescript.md

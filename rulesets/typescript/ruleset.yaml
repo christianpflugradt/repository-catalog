@@ -1,7 +1,7 @@
 purpose: Apply the catalog's npm and source quality standards to TypeScript repositories.
 audience: Repositories with tracked TypeScript, including those with several package roots.
 commonality: >-
-  npm lockfiles, Biome configuration and strict TypeScript compiler options apply
+  npm lockfiles, Biome configuration, strict TypeScript compiler options and Knip analysis apply
   to applications, libraries and repository scripts.
 rules:
   - rule: typescript-stack
@@ -14,6 +14,8 @@ rules:
     role: Checks every tracked JavaScript and TypeScript source with the shared Biome style.
   - rule: typescript-types
     role: Checks resolved compiler options and tracked TypeScript coverage across all project roots.
+  - rule: typescript-unused
+    role: Checks each TypeScript package for unused files, exports and dependencies.
 admission:
   - A repository tracks at least one .ts or .tsx source.
   - Every tracked package uses npm and tracks a package-lock.json alongside package.json.
@@ -28,7 +30,7 @@ complements:
   - ruleset: repository-conventions
     rationale: Its general baseline applies independently of the language.
 execution_points: >-
-  Formatting runs at pre-commit for early feedback. All five Rules run at pre-push
+  Formatting runs at pre-commit for early feedback. All six Rules run at pre-push
   before sharing changes and at check for CI.
 references:
   - docs/typescript.md

@@ -21,6 +21,11 @@ class SuppressionTests(unittest.TestCase):
             "biome-ignore-start",
             "eslint-disable",
             "eslint-disable-next-line",
+            "@public",
+            "@internal",
+            "@alias",
+            "@beta",
+            "@lintignore",
         ):
             with self.subTest(directive=directive):
                 source = f"/* a long comment whose preview is abbreviated\n * {directive} */\n".encode()
@@ -28,7 +33,7 @@ class SuppressionTests(unittest.TestCase):
                 self.assertEqual(check.suppressions(source, tree), [2])
 
     def test_string_template_regex_and_jsx_text_are_not_comments(self) -> None:
-        for token in ('"@ts-ignore"', "`/* biome-ignore */`", r"/eslint-disable\//", "// @ts-nocheck"):
+        for token in ('"@ts-ignore"', '"@public"', "`/* biome-ignore */`", r"/eslint-disable\//", "// @ts-nocheck"):
             with self.subTest(token=token):
                 value = json.dumps(token)
                 length = len(token)
