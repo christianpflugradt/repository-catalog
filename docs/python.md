@@ -2,7 +2,7 @@
 
 Import `rulesets/python` in repositories with tracked `*.py` files, including
 repositories that use Python for CI or Git hooks. Formatting runs at
-`pre-commit`, `pre-push` and `check`. The stack, lint and type checks run at
+`pre-commit`, `pre-push` and `check`. The stack, lint, type and test source checks run at
 `pre-push` and `check`. Each check reads tracked paths from Git and their
 contents from the working tree.
 
@@ -14,25 +14,41 @@ ref = "<FULL_REVIEWED_COMMIT_SHA>"
 ```
 
 Include the [bundle's mise tools](mise-tools.md) at the same commit, remove
-local Ruff and basedpyright pins, and keep Python 3.11 or newer and uv in your
+local Ruff, basedpyright and ast-grep pins, and keep Python 3.11 or newer and uv in your
 own mise configuration. Run `mise install` and `please sync` before using the
 hooks. The mise `pipx:` backend uses uv to install basedpyright from its Python
 wheel, which supplies its own Node runtime. Initial installation needs the
 wheels. Reinstallation from a populated uv cache works with `UV_OFFLINE=1`,
-and all five checks run offline once the tools are installed.
+and all checks run offline once the tools are installed.
 
-Inline suppressions (`noqa`, `type: ignore`, `pyright:`, `ruff:`, `fmt: off`,
-`fmt: skip`, `pylint:`) fail the `python-suppressions` Rule, separately from lint
-findings. The only way to deviate is an ignore entry with its reason in the
-tool's configuration file. Updating the pin from a commit before this Rule
-needs no other change: the Rule takes no parameters, and the scan moved out of
-`python-lint` with identical patterns. A repository that still has an inline
-suppression must remove it, or move the exception to `.ruff.toml` or
-`pyrightconfig.json` with a reason.
+Inline suppressions such as `noqa`, `type: ignore`, `fmt: off` and
+`ast-grep-ignore` fail the `python-suppressions` Rule. Record any Ruff or
+basedpyright exception with its reason in the corresponding tool configuration.
+The test source checks use their own exceptions files.
 
 Remove the local `format-python` Rule after adopting the bundle. Keep the local
 `format` task for writing Ruff's changes and continue to run tests with the
 repository's own test Rule.
+
+## Test source
+
+The ast-grep checks report findings in tracked `test_*.py` and `*_test.py` files.
+The Python interpreter on the check's PATH must support the repository's syntax.
+
+- `python-skipped-tests` checks conventional `test_` functions and methods and
+  their test classes, named `Test*` or directly derived from `unittest.TestCase`.
+  It reports `pytest.mark.skip`, `unittest.skip` and literal disabling conditions
+  in `pytest.mark.skipif(True, ...)`, `unittest.skipIf(True, ...)` and
+  `unittest.skipUnless(False, ...)`. Platform and tool predicates, expected failures
+  and runtime skip calls are allowed.
+- `python-tests-without-assertions` checks top-level `test_` functions and methods
+  of classes directly derived from `unittest.TestCase`. It reports a body that
+  consists solely of `pass`, `...`, `assert True` or `self.assertTrue(True)`.
+  Smoke tests and tests that check behavior through helpers are allowed.
+
+The patterns match qualified decorator and base class names as written.
+For a required exception, add a reasoned `path::name` entry using the function,
+method or class name. See the [exceptions format](ast-grep.md#exceptions-file).
 
 ## Dependencies
 

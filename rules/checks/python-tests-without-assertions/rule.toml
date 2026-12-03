@@ -1,0 +1,8 @@
+id = "python-tests-without-assertions"
+version = "1.0"
+name = "Python tests without assertions"
+description = "Python test files contain no tests that consist of a placeholder"
+
+[check]
+command = "python3 @rule/check.py"
+timeout_seconds = 120

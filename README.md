@@ -14,7 +14,7 @@ that apply to a repository; each bundle adds to the others.
 | `rulesets/releasable-open-source-software` | Releasable open-source software | `check`, `pre-push` | `release` task, release workflow structure |
 | `rulesets/security` | Repositories adopting the security policy | `check`, `pre-push` | Sensitive filenames, secret scanning, pinned workflow actions and Dependency Audit workflow structure |
 | `rulesets/why` | Repositories that document with Why | `pre-commit`, `pre-push`, `check` | Why artifacts, the repository file, documentation links, test citations, component ownership and requirement areas |
-| `rulesets/python` | Repositories with tracked Python sources | `pre-push`, `check`; also `pre-commit` for formatting | Python dependency conventions, Ruff lint and format, basedpyright type checking |
+| `rulesets/python` | Repositories with tracked Python sources | `pre-push`, `check`; also `pre-commit` for formatting | Python dependency conventions, Ruff lint and format, basedpyright type checking, and ast-grep checks for unconditional skips and placeholder tests |
 | `rulesets/kotlin` | Repositories with tracked Kotlin sources | `pre-push`, `check`; also `pre-commit` for formatting | Gradle Kotlin DSL stack, ktlint format, detekt lint with all rules, no inline suppressions |
 | `rulesets/typescript` | Repositories with tracked TypeScript sources | `pre-push`, `check`; also `pre-commit` for formatting | npm lockfiles, Biome lint and format, no inline suppressions, strict TypeScript checking, Knip unused-code and dependency analysis |
 | `rulesets/shell` | Repositories with tracked shell scripts | `pre-push`, `check`; also `pre-commit` for formatting | Scripts found by content, POSIX `sh` shebang, ShellCheck with all checks, no inline directives, shfmt as POSIX `sh` |
@@ -96,7 +96,7 @@ the Gemini operations themselves still require network access.
 | Releasable open-source software | none | Python 3.11+, Git |
 | Security | `dependency-audit-workflow.dependencies`, `audited` or `none` | Python 3.9+, Git, `yq`, Gitleaks v8 with `gitleaks dir` |
 | Why | none | Git, Python 3.11+, `yq` v4, Pandoc |
-| Python | `.ruff.toml` and `pyrightconfig.json` | Git, Python 3.11+, uv for setup, Ruff, basedpyright |
+| Python | `.ruff.toml` and `pyrightconfig.json` | Git, Python 3.11+, uv for setup, Ruff, basedpyright, ast-grep |
 | Shell | `.shellcheckrc` and the `[*]` section of `.editorconfig` | Git, Python 3.11+, ShellCheck, shfmt |
 | Kotlin | `.editorconfig` and `detekt.yml` | Git, Python 3.11+, JDK and `./gradlew` of the repository with the ktlint and detekt Gradle plugins; no tools from the ruleset |
 
@@ -116,7 +116,7 @@ See complete import examples, parameters, evidence boundaries and limitations:
 - [Release task and policy](docs/releases.md)
 - [Security and scanner configuration](docs/security.md)
 - [Why artifact and link validation](docs/why.md)
-- [Python stack, lint, formatting and types](docs/python.md)
+- [Python stack, lint, formatting, types and test source](docs/python.md)
 - [ast-grep rules for linter gaps](docs/ast-grep.md)
 - [Kotlin stack, format and lint with Gradle](docs/kotlin.md)
 - [Compatibility and path migration](docs/migration.md)

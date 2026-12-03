@@ -1,0 +1,44 @@
+id: python-tests-without-assertions
+language: python
+rule:
+  kind: function_definition
+  has:
+    field: name
+    all: [{pattern: $NAME}, {regex: '^test_'}]
+  any:
+    - inside:
+        any:
+          - kind: module
+          - kind: decorated_definition
+            inside: {kind: module}
+    - inside:
+        kind: class_definition
+        has:
+          field: superclasses
+          has: {regex: '^unittest\.TestCase$'}
+        stopBy:
+          any: [{kind: class_definition}, {kind: function_definition}]
+  all:
+    - has:
+        field: body
+        has:
+          any:
+            - kind: pass_statement
+            - kind: expression_statement
+              has: {kind: ellipsis}
+            - kind: assert_statement
+              regex: '^assert\s+\(*\s*True\s*\)*\s*(,|$)'
+            - kind: expression_statement
+              has: {kind: call, regex: '^self\s*\.\s*assertTrue\s*\(\s*True\s*[,)]'}
+          not:
+            any:
+              - follows: {stopBy: end, not: {kind: comment}}
+              - precedes: {stopBy: end, not: {kind: comment}}
+---
+id: root
+language: python
+rule: {kind: module}
+---
+id: parse-error
+language: python
+rule: {kind: ERROR}

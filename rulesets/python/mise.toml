@@ -2,3 +2,4 @@
 [tools]
 ruff = "0.17.6"
 "pipx:basedpyright" = "1.40.2"
+"aqua:ast-grep/ast-grep" = "0.51.3"

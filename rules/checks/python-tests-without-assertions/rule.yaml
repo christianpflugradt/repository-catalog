@@ -1,0 +1,17 @@
+purpose: Keep placeholder test bodies from passing as complete tests.
+problem: A test that consists only of a placeholder or an always-true assertion can pass in every run.
+value: Test helpers and smoke tests can express a real check by executing the code they exercise.
+conditions:
+  - statement: >-
+      In tracked test files named test_*.py or *_test.py, top-level test functions and methods of
+      unittest.TestCase cannot consist only of pass, an ellipsis, assert True or self.assertTrue(True)
+      unless .please/exceptions/python-tests-without-assertions.txt lists them with a reason.
+    rationale: A body with only one of these statements has no test logic.
+success_criteria:
+  - An unlisted placeholder test or invalid or stale exception fails.
+  - Tests that call helpers or exercise code for its own effects pass.
+  - Missing tooling, invalid configuration, unparsable sources or incomplete analysis return ERROR.
+placement: The Rule belongs to the Python ecosystem and applies to repositories that track Python.
+references:
+  - docs/ast-grep.md#tests-without-assertions
+  - docs/python.md

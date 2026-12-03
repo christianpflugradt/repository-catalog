@@ -1,0 +1,41 @@
+id: python-skipped-tests
+language: python
+utils:
+  test-class:
+    kind: class_definition
+    any:
+      - has: {field: name, regex: '^Test'}
+      - has: {field: superclasses, has: {regex: '^unittest\.TestCase$'}}
+rule:
+  kind: decorated_definition
+  has:
+    kind: decorator
+    has:
+      any:
+        - regex: '^pytest\.mark\.skip$'
+        - kind: call
+          any:
+            - has: {field: function, regex: '^(pytest\.mark\.skip|unittest\.skip)$'}
+            - pattern: pytest.mark.skipif(True, $$$ARGS)
+            - pattern: unittest.skipIf(True, $$$ARGS)
+            - pattern: unittest.skipUnless(False, $$$ARGS)
+  any:
+    - has: {kind: function_definition, has: {field: name, all: [{pattern: $NAME}, {regex: '^test_'}]}}
+      inside:
+        any:
+          - kind: module
+          - kind: block
+            inside:
+              matches: test-class
+    - has:
+        matches: test-class
+        has: {field: name, pattern: $NAME}
+      inside: {kind: module}
+---
+id: root
+language: python
+rule: {kind: module}
+---
+id: parse-error
+language: python
+rule: {kind: ERROR}

@@ -1,7 +1,7 @@
 id = "python-suppressions"
-version = "1.0"
+version = "1.1"
 name = "Python suppressions"
-description = "Tracked Python contains no inline lint, type or formatting suppressions"
+description = "Tracked Python contains no inline lint, type, formatting or ast-grep suppressions"
 
 [check]
 command = "python3 @rule/check.py"

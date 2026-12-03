@@ -1,0 +1,17 @@
+purpose: Keep tests available to run in environments that meet their prerequisites.
+problem: An unconditional skip disables a test or class for every run while the source still contains it.
+value: Unconditional skips become explicit decisions. Conditional skips can express platform and tool requirements.
+conditions:
+  - statement: >-
+      In tracked test files named test_*.py or *_test.py, an unconditional pytest or unittest skip
+      decorator on a conventional test function, method or class needs a reasoned entry in
+      .please/exceptions/python-skipped-tests.txt.
+    rationale: A skip decorator or literal disabling condition makes the test unavailable in every environment.
+success_criteria:
+  - A listed skip passes. An unlisted skip or an invalid or stale exception fails.
+  - Conditional skips and expected-failure marks pass.
+  - Missing tooling, invalid configuration, unparsable sources or incomplete analysis return ERROR.
+placement: The Rule belongs to the Python ecosystem and applies to repositories that track Python.
+references:
+  - docs/ast-grep.md#skipped-tests
+  - docs/python.md

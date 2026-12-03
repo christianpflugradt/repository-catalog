@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).with_name("check.py").resolve()
-SOURCE = '"""The text noqa belongs to a string."""\n'
+SOURCE = '"""The text noqa and # ast-grep-ignore belong to a string."""\n'
 
 
 class PythonSuppressionsTests(unittest.TestCase):
@@ -27,7 +27,17 @@ class PythonSuppressionsTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_inline_suppressions_fail(self) -> None:
-        for suppression in ("noqa: D100", "ruff: noqa", "type: ignore", "pyright: ignore", "fmt: off", "fmt: skip", "pylint: disable=all"):
+        for suppression in (
+            "noqa: D100",
+            "ruff: noqa",
+            "type: ignore",
+            "pyright: ignore",
+            "fmt: off",
+            "fmt: skip",
+            "pylint: disable=all",
+            "ast-grep-ignore",
+            "ast-grep-ignore: python-skipped-tests",
+        ):
             with self.subTest(suppression=suppression):
                 result = self.run_check({"script.py": f"{SOURCE}# {suppression}\n"})
                 self.assertIn("script.py:2: inline suppression", result.stdout)

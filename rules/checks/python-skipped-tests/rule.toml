@@ -1,0 +1,8 @@
+id = "python-skipped-tests"
+version = "1.0"
+name = "Python skipped tests"
+description = "Python test files contain no unconditionally skipped tests"
+
+[check]
+command = "python3 @rule/check.py"
+timeout_seconds = 120

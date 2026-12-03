@@ -1,4 +1,4 @@
-"""Fail on inline lint, type and formatting suppressions in tracked Python sources."""
+"""Fail on inline tool suppressions in tracked Python sources."""
 
 import os
 import re
@@ -8,8 +8,14 @@ import tokenize
 from pathlib import Path
 
 SUPPRESSION = re.compile(
-    r"#\s*(?:noqa\b|(?:ruff|pyright|basedpyright|pylint|flake8|isort)\s*:|type\s*:\s*ignore\b|(?:fmt|yapf)\s*:\s*(?:off|skip)\b)",
-    re.IGNORECASE,
+    r"""\#\s*(?:
+        noqa\b
+      | (?:ruff|pyright|basedpyright|pylint|flake8|isort)\s*:
+      | type\s*:\s*ignore\b
+      | (?:fmt|yapf)\s*:\s*(?:off|skip)\b
+      | ast-grep-ignore\b
+    )""",
+    re.IGNORECASE | re.VERBOSE,
 )
 
 
