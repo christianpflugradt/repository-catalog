@@ -2,8 +2,8 @@
 
 [ast-grep](https://ast-grep.github.io) closes the gaps that the linters of the ecosystem
 rulesets leave. It matches syntax patterns, so every pattern is bound to one language and
-its Rules live in the ecosystem ruleset, next to the linter they complement. No Rule
-exists yet; the matrix records which gaps are known.
+its Rules live in the ecosystem ruleset, next to the linter they complement. The matrix
+records which gaps are known and which have a Rule.
 
 ## Scope
 
@@ -32,19 +32,28 @@ Each ast-grep Rule follows the rest of the catalog:
 
 ## Matrix
 
-`open` is a known gap without a Rule yet. `linter` names the rule that closes the gap, so
-no ast-grep Rule is needed. `–` means the intent does not apply.
+`open` is a known gap without a Rule yet. `Rule` names the ast-grep Rule that closes it.
+`linter` names the lint that closes the gap, so no ast-grep Rule is needed. `rejected` means
+a trial showed that no pattern separates findings from legitimate code. `–` means the intent
+does not apply.
 
 | Intent | Python | Rust | TypeScript | Kotlin | Shell |
 | --- | --- | --- | --- | --- | --- |
-| [Skipped tests](#skipped-tests) | open | open | linter: Biome `noSkippedTests` | open | – |
-| [Tests without assertions](#tests-without-assertions) | open | open | open | open | – |
-| [Commented-out code](#commented-out-code) | linter: Ruff `ERA001` | open | open | open | open |
-| [Silent fallbacks](#silent-fallbacks) | open | open | open | open | – |
+| [Skipped tests](#skipped-tests) | open | Rule: `rust-skipped-tests` | linter: Biome `noSkippedTests` | open | – |
+| [Tests without assertions](#tests-without-assertions) | open | Rule: `rust-tests-without-assertions` | open | open | – |
+| [Commented-out code](#commented-out-code) | linter: Ruff `ERA001` | rejected | open | open | open |
+| [Silent fallbacks](#silent-fallbacks) | open | rejected | open | open | – |
 | [Type assertion chains](#type-assertion-chains) | – | – | open | – | – |
 
 The linter cells come from the ecosystem baselines. Confirm a cell against the baseline
 before relying on it, and update the row when a Rule or a baseline changes.
+
+## Exceptions file
+
+A Rule that reports tests reads `.please/exceptions/<rule>.txt`. Each line is
+`path::name  # reason` for a tracked file and a function in it; blank lines and lines that
+only hold a comment are ignored. A line without a reason, with a wildcard, with a path that
+is not tracked or that no longer matches a finding fails the Rule.
 
 ## Intents
 
@@ -53,7 +62,8 @@ before relying on it, and update the row when a Rule or a baseline changes.
 A test that is marked ignored, disabled or skipped still counts as present while it checks
 nothing: Rust `#[ignore]`, Kotlin `@Disabled` and `@Ignore`, Python `pytest.mark.skip`,
 `skipif`, `xfail` and `unittest.skip`. A test that must stay skipped becomes an entry in
-the exceptions file with its reason.
+the exceptions file with its reason. Rust: `rust-skipped-tests`; Clippy's `ignore_without_reason`
+already reports the bare `#[ignore]`.
 
 ### Tests without assertions
 
@@ -62,11 +72,20 @@ baselines detects it. A pattern finds a test function without an assertion, `ver
 `expect` or `check` call, and so reports tests that assert through helpers under other
 names. The trial decides how many of those it produces.
 
+Rust: `rust-tests-without-assertions` accepts an `assert*!`, `panic!` or `unreachable!`, a call
+whose name contains `assert`, `expect`, `verify`, `check` or `ensure` or starts with `unwrap`,
+`#[should_panic]` and a `Result` return. Counting `unwrap` and `expect` matters: without them
+nine of fourteen findings were false alarms. `assert!(true)` is reported by Clippy's
+`assertions_on_constants` and needs no pattern.
+
 ### Commented-out code
 
 Code that was commented out instead of deleted stays in the history anyway. Ruff covers
 Python. For the other languages a pattern can only recognise it by its shape, which makes
 it the least precise intent.
+
+Rust: rejected. The seven repositories hold no commented-out code; every hit of the keyword
+and terminator heuristic was prose.
 
 ### Silent fallbacks
 
@@ -75,10 +94,28 @@ a `catch` that returns `null` or an empty collection, a Python `except` that ret
 `None`. Many such uses are deliberate, so this intent needs a trial before it can become
 a Rule.
 
+Rust: rejected. 148 findings held no certain defect and about 140 legitimate uses, because a
+syntax pattern cannot tell an `Option` default from a swallowed `Result`.
+
 ### Type assertion chains
 
 `as unknown as T` in TypeScript discards the type checker. Biome covers `any`, but not
 this chain.
+
+## Mechanism
+
+Verified with ast-grep 0.51.3 on the Rust pilot (seven repositories, 224 files, 924 tests):
+
+- A rule on `kind: source_file` matches once per parsed file, even a file with syntax errors, so
+  the matches must equal the file list. A rule on `kind: ERROR` reports unparsable code.
+- Files in hidden directories are analysed when passed explicitly; walking a directory skips them.
+- `ast-grep-ignore` comments suppress rules, also `ERROR`, and cannot be switched off. The
+  ecosystem's `<language>-suppressions` Rule has to forbid them.
+- Findings of default severity exit 0. A missing file prints an error and exits 0, as does a
+  file that does not parse. A Rule therefore checks existence, the root count and `ERROR` itself.
+- `ast-grep scan --inline-rules` takes several rules separated by `---` and `--json=stream`
+  prints one match per line with `ruleId`, `file`, `range` and captured `metaVariables`.
+- `ast-grep test` runs offline.
 
 ## Not covered here
 

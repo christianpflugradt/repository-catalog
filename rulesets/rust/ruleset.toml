@@ -1,12 +1,14 @@
 id = "rust"
-version = "1.0"
+version = "1.1"
 name = "Rust"
-description = "Verify the Cargo stack, linting, formatting and unused dependencies for Rust repositories"
+description = "Verify the Cargo stack, linting, formatting, unused dependencies and test hygiene for Rust repositories"
 run_at = ["pre-push", "check"]
 rules = [
   "rules/checks/rust-stack",
   "rules/checks/rust-lint",
   "rules/checks/rust-suppressions",
+  "rules/checks/rust-skipped-tests",
+  "rules/checks/rust-tests-without-assertions",
   { id = "rules/checks/rust-format", run_at = ["pre-commit", "pre-push", "check"] },
   "rules/checks/rust-unused-dependencies",
 ]

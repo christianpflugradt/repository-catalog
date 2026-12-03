@@ -4,6 +4,8 @@ value: A separate verdict identifies suppressed checks even when lint passes.
 conditions:
   - statement: Code outside comments and literals contains no allow or expect attribute, including inside cfg_attr.
     rationale: Exceptions belong to the configuration with a reason.
+  - statement: No comment contains an ast-grep-ignore directive.
+    rationale: The directive silences ast-grep Rules and cannot be switched off, so the exceptions file is the only way to deviate.
 success_criteria:
   - Tracked Rust sources pass an independent scan, and a repository without Rust sources fails.
 placement: The Rule belongs to the Rust ecosystem and applies to repositories that track Rust.

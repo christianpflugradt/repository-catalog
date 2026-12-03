@@ -1,0 +1,17 @@
+id: rust-skipped-tests
+language: rust
+rule:
+  kind: function_item
+  has: {field: name, pattern: $NAME}
+  follows:
+    kind: attribute_item
+    regex: '^#\[ignore\b'
+    stopBy: {not: {any: [{kind: attribute_item}, {kind: line_comment}]}}
+---
+id: root
+language: rust
+rule: {kind: source_file}
+---
+id: parse-error
+language: rust
+rule: {kind: ERROR}

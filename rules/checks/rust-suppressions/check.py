@@ -9,6 +9,7 @@ from pathlib import Path
 LITERAL = re.compile(r"""//[^\n]*|/\*|(?<!\w)b?r(?P<hashes>#*)"|b?"(?:\\.|[^"\\])*"|b?'(?:\\.[^']*|[^'\\])'""", re.DOTALL)
 BLOCK_COMMENT_EDGE = re.compile(r"/\*|\*/")
 NOT_NEWLINE = re.compile(r"[^\n]")
+DIRECTIVE = re.compile(r"(?://|/\*)\s*ast-grep-ignore\b")
 SUPPRESSION = re.compile(r"#\s*!?\s*\[\s*(?:allow|expect)\b|\bcfg_attr\s*\([^\]]*?\b(?:allow|expect)\s*\(")
 
 
@@ -39,8 +40,11 @@ def code_only(source: str) -> str:
 
 
 def inline_suppressions(path: Path) -> list[str]:
-    code = code_only(path.read_text(encoding="utf-8"))
-    return [f"{path}:{code.count(chr(10), 0, match.start()) + 1}: inline suppression" for match in SUPPRESSION.finditer(code)]
+    source = path.read_text(encoding="utf-8")
+    code = code_only(source)
+    found = [f"{path}:{code.count(chr(10), 0, match.start()) + 1}: inline suppression" for match in SUPPRESSION.finditer(code)]
+    found += [f"{path}:{source.count(chr(10), 0, match.start()) + 1}: ast-grep-ignore directive" for match in DIRECTIVE.finditer(source)]
+    return found
 
 
 def main() -> int:

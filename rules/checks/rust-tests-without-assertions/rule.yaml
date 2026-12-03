@@ -1,0 +1,12 @@
+purpose: Keep every test able to fail.
+problem: A test that asserts nothing passes whatever the code does, and no Clippy lint of the baseline reports it.
+value: A test without an assertion is a visible verdict instead of false confidence.
+conditions:
+  - statement: Every `#[test]`, `#[tokio::test]` and `#[rstest]` function contains an `assert*!`, `panic!` or `unreachable!`, a call whose name contains `assert`, `expect`, `verify`, `check` or `ensure` or starts with `unwrap`, a `#[should_panic]` or a `Result` return, unless `.please/exceptions/rust-tests-without-assertions.txt` lists it as `path::name` with a reason.
+    rationale: The intent is documented in docs/ast-grep.md; the only way to deviate is a reasoned entry in the exceptions file.
+success_criteria:
+  - Tracked Rust sources pass, an unlisted test without assertion fails, a stale or invalid entry fails, and a missing tool, an unparsable file or an unanalysed file returns ERROR.
+placement: The Rule belongs to the Rust ecosystem and applies to repositories that track Rust.
+references:
+  - docs/ast-grep.md#tests-without-assertions
+  - docs/rust.md

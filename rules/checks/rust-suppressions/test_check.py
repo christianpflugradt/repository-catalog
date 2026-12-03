@@ -69,6 +69,13 @@ class RustSuppressionsTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 1, result.stdout)
                 self.assertIn("src/lib.rs:", result.stdout)
 
+    def test_ast_grep_ignore_directives_fail(self) -> None:
+        for source in ("// ast-grep-ignore\nfn a() {}\n", "fn a() {} // ast-grep-ignore: rust-skipped-tests\n", "/* ast-grep-ignore */\n"):
+            with self.subTest(source=source):
+                result = run_check({"src/lib.rs": source})
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn("ast-grep-ignore directive", result.stdout)
+
     def test_comments_strings_and_other_attributes_pass(self) -> None:
         source = (
             "// #[allow(dead_code)]\n/* outer /* #[expect(x)] */ still a comment #[allow(y)] */\n"

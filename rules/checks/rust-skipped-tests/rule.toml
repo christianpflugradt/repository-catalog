@@ -1,0 +1,8 @@
+id = "rust-skipped-tests"
+version = "1.0"
+name = "Rust skipped tests"
+description = "Tracked Rust sources contain no ignored test without an entry in the exceptions file"
+
+[check]
+command = "python3 @rule/check.py"
+timeout_seconds = 120

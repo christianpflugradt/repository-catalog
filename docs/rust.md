@@ -1,7 +1,7 @@
 # Rust
 
 Import `rulesets/rust` in repositories with tracked `*.rs` files. Formatting
-runs at `pre-commit`, `pre-push` and `check`. The stack, lint, suppression and
+runs at `pre-commit`, `pre-push` and `check`. The stack, lint, suppression, test and
 unused-dependency Rules run at `pre-push` and `check`.
 
 ```toml
@@ -14,7 +14,7 @@ ref = "<FULL_REVIEWED_COMMIT_SHA>"
 Include the [bundle's mise tools](mise-tools.md) at the same commit and remove
 any local `cargo-machete` pin. Keep the Rust toolchain with the components
 `clippy` and `rustfmt` in your own mise configuration; a missing `cargo`,
-`clippy`, `rustfmt` or `cargo-machete` is an ERROR. The Rules never install
+`clippy`, `rustfmt`, `cargo-machete` or `ast-grep` is an ERROR. The Rules never install
 anything. Remove local `format-rust` Rules after adopting the bundle.
 
 ## Crate discovery
@@ -102,8 +102,19 @@ of a large repository extends it.
 
 `#[allow]`, `#![allow]`, `#[expect]`, `#![expect]` and `cfg_attr` with either fail
 the `rust-suppressions` Rule, separately from lint findings. Occurrences inside
-strings and comments pass. The only way to deviate is a lint level in `Cargo.toml`
-with a reason.
+strings and comments pass. A comment with `ast-grep-ignore` fails too, because ast-grep
+honours it and cannot switch it off. The only way to deviate is a lint level in `Cargo.toml`
+with a reason, or an entry in the exceptions file of an ast-grep Rule.
+
+## Tests
+
+`rust-skipped-tests` fails on a function marked `#[ignore]`. `rust-tests-without-assertions` fails
+on a `#[test]`, `#[tokio::test]` or `#[rstest]` function that holds no assertion; see
+[ast-grep](ast-grep.md#tests-without-assertions) for what counts. Both pass the tracked
+`*.rs` files to `ast-grep` explicitly, so files in hidden directories are covered, and return
+ERROR for a missing tool, a file that does not parse or fewer analysed files than tracked.
+List a justified exception as `path::name  # reason` in
+`.please/exceptions/<rule>.txt`; see [the exceptions file](ast-grep.md#exceptions-file).
 
 ## Format and dependencies
 

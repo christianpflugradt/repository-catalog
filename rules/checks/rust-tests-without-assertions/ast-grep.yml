@@ -1,0 +1,39 @@
+id: rust-tests-without-assertions
+language: rust
+rule:
+  kind: function_item
+  has: {field: name, pattern: $NAME}
+  follows:
+    kind: attribute_item
+    regex: '^#\[(test|[a-z_]+::test|rstest|test_case)\b'
+    stopBy: &attributes {not: {any: [{kind: attribute_item}, {kind: line_comment}]}}
+  not:
+    any:
+      - follows:
+          kind: attribute_item
+          regex: should_panic
+          stopBy: *attributes
+      - has: {field: return_type, regex: Result}
+      - has:
+          stopBy: end
+          kind: macro_invocation
+          has: {field: macro, regex: '^(assert\w*|debug_assert\w*|panic|unreachable)$'}
+      - has:
+          stopBy: end
+          kind: call_expression
+          has:
+            field: function
+            any:
+              - {kind: identifier, regex: &names '(?i)(assert|expect|verify|check|ensure)|^unwrap'}
+              - kind: field_expression
+                has: {field: field, regex: *names}
+              - kind: scoped_identifier
+                has: {field: name, regex: *names}
+---
+id: root
+language: rust
+rule: {kind: source_file}
+---
+id: parse-error
+language: rust
+rule: {kind: ERROR}

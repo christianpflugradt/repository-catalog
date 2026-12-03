@@ -10,6 +10,10 @@ rules:
     role: Enforces the lint baseline in Cargo.toml and runs Clippy for every crate root.
   - rule: rust-suppressions
     role: Fails on inline allow and expect attributes in tracked Rust sources.
+  - rule: rust-skipped-tests
+    role: Fails on ignored tests that the exceptions file does not list.
+  - rule: rust-tests-without-assertions
+    role: Fails on tests that contain no assertion and that the exceptions file does not list.
   - rule: rust-format
     role: Verifies rustfmt defaults for every crate root.
   - rule: rust-unused-dependencies
@@ -26,7 +30,7 @@ complements:
   - ruleset: repository-conventions
     rationale: Its general baseline applies independently of Rust.
 execution_points: >-
-  Formatting runs at pre-commit for early feedback. All five Rules run at pre-push
+  Formatting runs at pre-commit for early feedback. All seven Rules run at pre-push
   before sharing changes and at check for CI.
 references:
   - docs/rust.md

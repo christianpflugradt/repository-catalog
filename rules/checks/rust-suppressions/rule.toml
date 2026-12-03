@@ -1,7 +1,7 @@
 id = "rust-suppressions"
-version = "1.0"
+version = "1.1"
 name = "Rust suppressions"
-description = "Tracked Rust sources contain no inline allow or expect attributes"
+description = "Tracked Rust sources contain no inline allow or expect attributes and no ast-grep-ignore directives"
 
 [check]
 command = "python3 @rule/check.py"

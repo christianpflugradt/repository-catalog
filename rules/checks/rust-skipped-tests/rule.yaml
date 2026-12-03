@@ -1,0 +1,12 @@
+purpose: Keep every test that exists a test that runs.
+problem: An ignored test still counts as present while it checks nothing.
+value: A skipped test is a visible verdict with a reason instead of silent coverage loss.
+conditions:
+  - statement: No function marked `#[ignore]` or `#[ignore = "..."]` exists unless `.please/exceptions/rust-skipped-tests.txt` lists it as `path::name` with a reason.
+    rationale: The intent is documented in docs/ast-grep.md; the only way to deviate is a reasoned entry in the exceptions file.
+success_criteria:
+  - Tracked Rust sources pass, an unlisted ignored test fails, a stale or invalid entry fails, and a missing tool, an unparsable file or an unanalysed file returns ERROR.
+placement: The Rule belongs to the Rust ecosystem and applies to repositories that track Rust.
+references:
+  - docs/ast-grep.md#skipped-tests
+  - docs/rust.md

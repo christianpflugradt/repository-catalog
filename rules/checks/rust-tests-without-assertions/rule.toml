@@ -1,0 +1,8 @@
+id = "rust-tests-without-assertions"
+version = "1.0"
+name = "Rust tests without assertions"
+description = "Tracked Rust tests contain an assertion or have an entry in the exceptions file"
+
+[check]
+command = "python3 @rule/check.py"
+timeout_seconds = 120

@@ -15,7 +15,7 @@ tool or version can never reach a repository without it.
 | `why` | `yq`, `pandoc` |
 | `python` | `ruff`, `pipx:basedpyright` |
 | `typescript` | `aqua:biomejs/biome` |
-| `rust` | `github:bnjbvr/cargo-machete` |
+| `rust` | `github:bnjbvr/cargo-machete`, `aqua:ast-grep/ast-grep` |
 | `shell` | `shellcheck`, `shfmt` |
 | `kotlin` | none: ktlint and detekt are Gradle plugins of each repository, see [Kotlin](kotlin.md) |
 
