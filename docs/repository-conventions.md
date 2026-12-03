@@ -85,6 +85,23 @@ The blocking `mise-setup` Check requires a `setup` task in the root `mise.toml`,
 without dependencies may print a not-implemented message instead of leaving the task out. The Check needs Python
 3.11+ for `tomllib` and takes no parameters.
 
+## CI dependency caches
+
+The shared `ci-check.yml` and `ci-check-private.yml` workflows have optional package caches.
+Enable each applicable cache in the calling `check` job's `with` block. Each option defaults
+to `false`.
+
+| Input | Prerequisite | Cached data |
+| --- | --- | --- |
+| `cache-uv` | `uv` installed through mise and a root `uv.lock` | The package cache reported by `uv cache dir` |
+| `cache-npm` | npm available after tool installation and one or more `package-lock.json` files | The package cache reported by `npm config get cache` |
+| `cache-cargo` | One or more `Cargo.lock` files | Cargo registry index, downloaded crate archives and Git dependency database |
+| `cache-gradle` | A Gradle Wrapper in the root or a subproject | Downloaded modules, dependency metadata and wrapper distributions |
+
+Keys include the runner image, architecture and the relevant dependency files. The cache steps
+run before `mise run setup`, which still runs every time. Cargo's `target/` and Gradle build
+outputs are project-specific and can be evaluated separately.
+
 ## Renovate baseline
 
 Every repository is supervised by [Renovate](https://docs.renovatebot.com/), software or not: the

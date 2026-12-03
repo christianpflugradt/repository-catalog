@@ -15,6 +15,18 @@ on:
         description: Cache uv packages for a project with a root uv.lock
         type: boolean
         default: false
+      cache-npm:
+        description: Cache npm packages for projects with package-lock.json files
+        type: boolean
+        default: false
+      cache-cargo:
+        description: Cache Cargo dependencies for workspaces with Cargo.lock files
+        type: boolean
+        default: false
+      cache-gradle:
+        description: Cache Gradle dependencies and wrapper distributions
+        type: boolean
+        default: false
     secrets:
       GATEWAY_URL:
         description: Origin of the gateway that receives the attestation; without it, and on every ref but main, nothing is published
@@ -80,6 +92,40 @@ jobs:
         with:
           path: ${{ steps.uv-cache.outputs.path }}
           key: uv-${{ inputs.runner }}-${{ runner.arch }}-${{ hashFiles('uv.lock') }}
+      - name: Locate npm package cache
+        if: inputs.cache-npm && hashFiles('**/package-lock.json') != ''
+        id: npm-cache
+        shell: bash
+        run: |
+          cache_dir=$(npm config get cache)
+          printf 'path=%s\n' "$cache_dir" >> "$GITHUB_OUTPUT"
+      - name: Cache npm packages
+        if: steps.npm-cache.outputs.path != ''
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.npm-cache.outputs.path }}
+          key: npm-${{ inputs.runner }}-${{ runner.arch }}-${{ hashFiles('**/package-lock.json') }}
+      - name: Cache Cargo dependencies
+        if: inputs.cache-cargo && hashFiles('**/Cargo.lock') != ''
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ env.CARGO_HOME || '~/.cargo' }}/registry/index
+            ${{ env.CARGO_HOME || '~/.cargo' }}/registry/cache
+            ${{ env.CARGO_HOME || '~/.cargo' }}/git/db
+          key: cargo-${{ inputs.runner }}-${{ runner.arch }}-${{ hashFiles('**/Cargo.lock') }}
+      - name: Cache Gradle dependencies and wrapper distributions
+        if: inputs.cache-gradle && hashFiles('**/gradle/wrapper/gradle-wrapper.properties') != ''
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ env.GRADLE_USER_HOME || '~/.gradle' }}/caches/modules-2/files-2.1
+            ${{ env.GRADLE_USER_HOME || '~/.gradle' }}/caches/modules-2/metadata-*
+            ${{ env.GRADLE_USER_HOME || '~/.gradle' }}/wrapper/dists
+          key: >-
+            gradle-${{ inputs.runner }}-${{ runner.arch }}-${{
+            hashFiles('**/*.gradle', '**/*.gradle.kts', '**/gradle.properties', '**/gradle.lockfile',
+            '**/gradle/*.toml', '**/gradle/wrapper/gradle-wrapper.properties') }}
       - name: Fetch locked dependencies
         run: mise run setup
       - name: Trust the shared governance repository
