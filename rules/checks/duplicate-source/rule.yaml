@@ -1,0 +1,22 @@
+purpose: Detect copied production source before it becomes independently maintained.
+problem: The ecosystem linters do not report copied token sequences.
+value: jscpd detects copies between files and within a file, including sources in hidden directories, and reads every supported language without aborting on unusual literals.
+conditions:
+  - statement: Check all tracked supported source files that are not tests.
+    rationale: Production copies drift apart silently, while repetition in tests is often deliberate for readability.
+  - statement: Recognize tests best-effort from conventional directories and file names of each language.
+    rationale: jscpd cannot tell test code from production code, so the rule applies the naming conventions of the supported ecosystems.
+  - statement: Each exception names a tracked source path or directory and explains why it is necessary.
+    rationale: An explicit reason and a live path make exclusions reviewable.
+success_criteria:
+  - jscpd completes and reports no more analyzed sources than were passed to it.
+  - No reported clone spans at least 75 tokens and five lines.
+limitations:
+  - Detection depends on jscpd's tokenizer and cannot establish that differently written logic is equivalent.
+  - jscpd reports intentional repetition as well as harmful duplication.
+  - Test recognition is by path only, so tests inside production files, such as Rust `#[cfg(test)]` modules, are still compared.
+  - jscpd skips files that are too short to hold a clone and does not report which, so the rule cannot prove that every source was read.
+  - jscpd does not compare fragments across languages and covers no shell scripts.
+placement: Run at pre-push and check because a clone can involve any two tracked sources.
+references:
+  - docs/repository-conventions.md

@@ -1,8 +1,0 @@
-id = "duplicate-code"
-version = "1.0"
-name = "Duplicate code"
-description = "Find copied source with PMD CPD"
-
-[check]
-command = "python3 @rule/check.py"
-timeout_seconds = 120

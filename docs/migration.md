@@ -98,17 +98,16 @@ Repositories without shell scripts import nothing. Their `format` tasks may drop
 
 ## Duplicate source code
 
-Repository conventions 2.2 adds PMD CPD at `pre-push` and `check`. Move the rule
-import and the corresponding mise include together when Renovate updates the
-catalog commit, then run `mise install` and `please sync --yes`. The update
-adds PMD and a Java runtime. Repositories with their own Java pin retain it and
-need a version supported by PMD 7. For example, Passbird and Passbird-Updater
-retain their own Java pins. The trial repositories with no Java pin in their
-root `mise.toml`, including `homepage`, `marathon`, `linus`, `pflugradts`,
-`GroceRYnoceroS-Reinvented` and `hier-gibt-es-nix-zu-sehen`, receive the included
-Temurin version.
+Repository conventions 3.0 replaces the `duplicate-code` Check, which ran PMD CPD, with
+`duplicate-source`, which runs jscpd and leaves out tests. Move the rule import and the
+corresponding mise include together when Renovate updates the catalog commit, then run
+`mise install` and `please sync --yes`. The update removes PMD and the Java runtime that the
+baseline shipped and adds jscpd and Node. A repository that pins its own Java or Node keeps
+that version.
 
-Review the first findings and share duplicated logic where the copies should
-evolve together. Use a documented [path exception](repository-conventions.md#duplicate-code)
-for intentional copies. A documentation-only repo with no supported tracked sources
-passes without an exceptions file.
+Review the first findings. Tests are no longer compared, so findings that PMD CPD reported
+only in tests disappear. jscpd also reads sources that made the PMD Rust lexer fail,
+such as JSON or log escaping, so new findings can appear there. Share duplicated logic where the copies should evolve together. Use
+a documented [path exception](repository-conventions.md#duplicate-source) for intentional
+copies and for tests in unconventional locations. The exceptions file keeps its format. A
+documentation-only repo with no supported tracked sources passes without an exceptions file.

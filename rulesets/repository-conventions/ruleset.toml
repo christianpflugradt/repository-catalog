@@ -1,12 +1,12 @@
 id = "repository-conventions"
-version = "2.2"
+version = "3.0"
 name = "Baseline"
 description = "Lightweight repository conventions for local commits and CI"
 run_at = ["pre-commit", "check"]
 rules = [
   "rules/checks/agents-size",
   "rules/checks/editorconfig",
-  { id = "rules/checks/duplicate-code", run_at = ["pre-push", "check"] },
+  { id = "rules/checks/duplicate-source", run_at = ["pre-push", "check"] },
   "rules/checks/mise-baseline",
   "rules/checks/mise-setup",
   "rules/checks/renovate-baseline",

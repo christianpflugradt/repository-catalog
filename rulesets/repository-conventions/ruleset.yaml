@@ -9,8 +9,8 @@ commonality: >-
   usable AGENTS.md and workflows that are free of syntax mistakes.
   They can be evaluated locally. A repository that owns rules also needs a way to publish their metadata.
 rules:
-  - rule: duplicate-code
-    role: Detects copied token sequences in each supported source language.
+  - rule: duplicate-source
+    role: Detects copied token sequences in the production sources of each supported language.
   - rule: editorconfig
     role: Fixes the shared formatting baseline.
   - rule: commit-message
@@ -59,7 +59,7 @@ complements:
     rationale: Adds the shell script checks for repositories that track scripts.
 execution_points: >-
   The rules run at pre-commit and check, so that they work through Git hooks alone
-  and CI repeats the same checks. Duplicate code runs at pre-push and check because it scans
+  and CI repeats the same checks. Duplicate source runs at pre-push and check because it scans
   the whole repository. The two commit rules run at commit-msg because the
   message they judge exists only there. The review of AGENTS.md runs only at check
   to avoid the cost of model calls. Registration setup is checked at check to keep commit hooks short.

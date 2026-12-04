@@ -1,0 +1,8 @@
+id = "duplicate-source"
+version = "1.0"
+name = "Duplicate source"
+description = "Find copied production source with jscpd"
+
+[check]
+command = "python3 @rule/check.py"
+timeout_seconds = 120
