@@ -39,6 +39,6 @@ jobs:
           install_args: python
           version: 2026.11.14
       - name: Verify exact-source CI prerequisites
-        uses: christianpflugradt/repository-catalog/actions/release/check-ci@59ec6f2964cb5631d6ce8da6eb9ddf63b0134d1b # updates/actions/release
+        uses: christianpflugradt/repository-catalog/actions/release/check-ci@bcb6193f2c4d0951b5a07661a262d22c7858c7b9 # updates/actions/release
         with:
           required-jobs: ${{ inputs.required-jobs }}
