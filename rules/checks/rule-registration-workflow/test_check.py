@@ -24,7 +24,6 @@ jobs:
     uses: {catalog}/.github/workflows/rule-registration.yml@{sha}
     secrets:
       GATEWAY_URL: ${{ secrets.GATEWAY_URL }}
-      GATEWAY_KEY: ${{ secrets.GATEWAY_KEY }}
 """.replace("{catalog}", CATALOG).replace("{sha}", "a" * 40)
 
 
@@ -51,7 +50,7 @@ class RegistrationWorkflowTests(unittest.TestCase):
     def run_check(self) -> subprocess.CompletedProcess[str]:
         return subprocess.run([sys.executable, "-B", CHECK], cwd=self.root, capture_output=True, text=True, check=False)
 
-    def configure(self, caller: str = CALLER, publish: str = 'key_env = "PLEASE_GATEWAY_KEY"') -> None:
+    def configure(self, caller: str = CALLER, publish: str = "") -> None:
         self.write(".please/config.toml", f"[publish]\n{publish}\n")
         self.write(".github/workflows/register-rules.yml", caller)
         self.write(".please/checks/sample/rule.toml", 'id = "sample"\nversion = "1.0"\n')
@@ -68,16 +67,13 @@ class RegistrationWorkflowTests(unittest.TestCase):
         result = self.run_check()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def test_accepts_oidc_with_or_without_a_key_and_job_permissions(self) -> None:
+    def test_accepts_job_permissions(self) -> None:
         caller = CALLER.replace("  id-token: write\n", "").replace(
             "  register:\n", "  register:\n    permissions:\n      contents: read\n      id-token: write\n"
         )
-        key = "      GATEWAY_KEY: ${{ secrets.GATEWAY_KEY }}\n"
-        for workflow in (caller, caller.replace(key, "")):
-            with self.subTest(workflow=workflow):
-                self.configure(workflow, publish='auth = "github-oidc"')
-                result = self.run_check()
-                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.configure(caller)
+        result = self.run_check()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_job_permissions_override_workflow_permissions(self) -> None:
         self.configure(CALLER.replace("  register:\n", "  register:\n    permissions:\n      contents: read\n"))
@@ -85,17 +81,22 @@ class RegistrationWorkflowTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("contents: read and id-token: write", result.stdout)
 
-    def test_oidc_requires_gateway_url(self) -> None:
-        self.configure(CALLER.replace("      GATEWAY_URL: ${{ secrets.GATEWAY_URL }}\n", ""), publish='auth = "github-oidc"')
-        result = self.run_check()
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("must pass GATEWAY_URL", result.stdout)
+    def test_requires_only_the_gateway_url(self) -> None:
+        extra = "      GATEWAY_KEY: ${{ secrets.GATEWAY_KEY }}\n"
+        for caller in (CALLER.replace("      GATEWAY_URL: ${{ secrets.GATEWAY_URL }}\n", ""), CALLER + extra):
+            with self.subTest(caller=caller):
+                self.configure(caller)
+                result = self.run_check()
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("must pass only GATEWAY_URL", result.stdout)
 
-    def test_api_key_authentication_requires_gateway_key(self) -> None:
-        self.configure(CALLER.replace("      GATEWAY_KEY: ${{ secrets.GATEWAY_KEY }}\n", ""))
-        result = self.run_check()
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("pass GATEWAY_KEY for API-key authentication", result.stdout)
+    def test_rejects_the_removed_publish_settings(self) -> None:
+        for publish in ('auth = "github-oidc"', 'key_env = "PLEASE_GATEWAY_KEY"'):
+            with self.subTest(publish=publish):
+                self.configure(publish=publish)
+                result = self.run_check()
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("must not set publish.auth or publish.key_env", result.stdout)
 
     def test_reports_missing_metadata_and_broad_filters(self) -> None:
         self.configure(CALLER.replace(".please/checks/**/rule.yaml", ".please/**"))

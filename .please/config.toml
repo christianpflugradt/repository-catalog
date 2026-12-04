@@ -1,7 +1,7 @@
 project = "Please Behave Governance"
 
 [publish]
-auth = "github-oidc"
+run_at = ["pre-commit", "commit-msg", "pre-push"]
 
 [[imports]]
 git = "https://github.com/christianpflugradt/repository-catalog.git"

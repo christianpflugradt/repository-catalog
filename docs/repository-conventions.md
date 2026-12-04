@@ -254,20 +254,16 @@ permissions:
 ```
 
 A reusable workflow can only use permissions its caller grants. Without
-`id-token: write`, GitHub rejects the run at startup, including for API-key
-callers and CI callers that publish no attestations.
+`id-token: write`, GitHub rejects the run at startup, including for CI callers
+that publish no attestations.
 
 Pass `GATEWAY_URL: ${{ secrets.GATEWAY_URL }}` under the calling job's
 `secrets` for registration or to enable CI attestation delivery. Set the
 secret to the gateway origin, for example `https://gateway.example.org`.
-Choose the authentication method in `.please/config.toml`.
-
-- **GitHub OIDC.** Use CLI v0.22.0 or later and set `auth = "github-oidc"`
-  under `[publish]`. Pass only `GATEWAY_URL`. The gateway must allow the
-  caller repository and expect the gateway origin as the token audience.
-- **API key.** Set `key_env = "PLEASE_GATEWAY_KEY"` under `[publish]` and
-  pass `GATEWAY_KEY: ${{ secrets.GATEWAY_KEY }}` alongside `GATEWAY_URL`.
-  API key is the CLI default.
+Registration and CI delivery authenticate with GitHub OIDC only. Use CLI 2.2.0
+or later, pass only `GATEWAY_URL` and leave `auth` and `key_env` out of
+`[publish]`, which the CLI rejects. The gateway must allow the caller repository
+and expect the gateway origin as the token audience.
 
 ## AGENTS.md size
 

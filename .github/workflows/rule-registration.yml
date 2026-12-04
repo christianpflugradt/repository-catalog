@@ -14,9 +14,6 @@ on:
     secrets:
       GATEWAY_URL:
         required: true
-      GATEWAY_KEY:
-        description: Needed only for API-key authentication (publish.auth other than github-oidc). Passed as PLEASE_GATEWAY_KEY.
-        required: false
 
 permissions:
   contents: read
@@ -79,7 +76,6 @@ jobs:
       - name: Register committed rule versions
         env:
           GATEWAY_URL: ${{ secrets.GATEWAY_URL }}
-          PLEASE_GATEWAY_KEY: ${{ secrets.GATEWAY_KEY }}
         run: |
           set -eu
           if [ -z "$GATEWAY_URL" ]; then

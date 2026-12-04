@@ -18,11 +18,8 @@ ORIGIN = re.compile(r"(?:https://github\.com/|git@github\.com:|ssh://git@github\
 VERSION = re.compile(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)")
 STANDARD_ROOTS = (".please/checks", "rules/checks", "rules/reviews", "rulesets")
 GATEWAY_URL = {"GATEWAY_URL": "${{ secrets.GATEWAY_URL }}"}
-GATEWAY_KEY = {"GATEWAY_KEY": "${{ secrets.GATEWAY_KEY }}"}
 PERMISSIONS = {"contents": "read", "id-token": "write"}
-PUBLISH_AUTH_MESSAGE = (
-    '.please/config.toml must set publish.auth to "github-oidc" or use API-key authentication with publish.key_env = "PLEASE_GATEWAY_KEY"'
-)
+PUBLISH_AUTH_MESSAGE = ".please/config.toml must not set publish.auth or publish.key_env, which Please Behave 2.2.0 removed"
 JOB_KEYS = {"uses", "with", "secrets", "name", "permissions"}
 
 
@@ -102,7 +99,7 @@ def trigger_failures(workflow: Json, required: set[str]) -> list[str]:
     return failures
 
 
-def job_failures(repo: str, workflow: Json, job: Json, *, oidc: bool) -> list[str]:
+def job_failures(repo: str, workflow: Json, job: Json) -> list[str]:
     failures: list[str] = []
     if job.get("permissions", workflow.get("permissions")) != PERMISSIONS:
         failures.append("must grant contents: read and id-token: write to the register job")
@@ -112,13 +109,12 @@ def job_failures(repo: str, workflow: Json, job: Json, *, oidc: bool) -> list[st
         failures.append(f"must use the shared {SHARED} pinned to a full commit SHA, or the relative path in the catalog")
     if set(job) - JOB_KEYS:
         failures.append("register must only call the shared workflow")
-    secrets = job.get("secrets")
-    if secrets != GATEWAY_URL | GATEWAY_KEY and not (oidc and secrets == GATEWAY_URL):
-        failures.append("register must pass GATEWAY_URL explicitly and pass GATEWAY_KEY for API-key authentication")
+    if job.get("secrets") != GATEWAY_URL:
+        failures.append("register must pass only GATEWAY_URL explicitly")
     return failures
 
 
-def check_workflow(repo: str, required: set[str], *, oidc: bool) -> list[str]:
+def check_workflow(repo: str, required: set[str]) -> list[str]:
     if not Path(CALLER).is_file():
         return ["is missing"]
     parsed = subprocess.run(["yq", "--output-format=json", ".", CALLER], capture_output=True, text=True, check=False)
@@ -133,7 +129,7 @@ def check_workflow(repo: str, required: set[str], *, oidc: bool) -> list[str]:
     job = as_json(jobs["register"]) if jobs is not None and set(jobs) == {"register"} else None
     if job is None:
         return [*failures, "must contain exactly one job named register"]
-    return failures + job_failures(repo, workflow, job, oidc=oidc)
+    return failures + job_failures(repo, workflow, job)
 
 
 def main() -> int:
@@ -154,10 +150,9 @@ def main() -> int:
     config = Path(".please/config.toml")
     settings: Json = tomllib.loads(config.read_text(encoding="utf-8")) if config.is_file() else {}
     publish = as_json(settings.get("publish")) or {}
-    oidc = publish.get("auth") == "github-oidc"
-    if not oidc and (publish.get("auth", "api-key") != "api-key" or publish.get("key_env") != "PLEASE_GATEWAY_KEY"):
+    if "auth" in publish or "key_env" in publish:
         failures.append(PUBLISH_AUTH_MESSAGE)
-    failures.extend(f"{CALLER} {message}" for message in check_workflow(repo, required, oidc=oidc))
+    failures.extend(f"{CALLER} {message}" for message in check_workflow(repo, required))
     for failure in failures:
         print(f"FAIL: {failure}")
     if not failures:
