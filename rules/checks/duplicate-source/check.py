@@ -3,6 +3,7 @@
 import fnmatch
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -24,7 +25,7 @@ FORMATS = {
     ".ts": (".ts", "typescript"),
     ".tsx": (".tsx", "tsx"),
 }
-TEST_DIRECTORIES = {"__tests__", "test", "tests", "Tests", "androidTest", "testFixtures"}
+TEST_DIRECTORIES = {"__tests__", "test", "tests", "Tests", "androidTest", "testFixtures", "test-support", "test_support"}
 TEST_NAMES = (
     "test_*.py",
     "*_test.py",
@@ -43,6 +44,54 @@ TEST_NAMES = (
 def is_test(path: str) -> bool:
     parts = path.split("/")
     return bool(TEST_DIRECTORIES.intersection(parts[:-1])) or any(fnmatch.fnmatchcase(parts[-1], name) for name in TEST_NAMES)
+
+
+CFG_TEST = re.compile(r"#\[cfg\(test\)\]\s*(?:#\[[^\]]*\]\s*)*(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*\{")
+CHAR_LITERAL = re.compile(r"'(?:[^\\'\n]|\\.[^']*)'")
+
+
+def module_end(text: str, start: int) -> int | None:
+    depth = 1
+    index = start
+    while index < len(text):
+        pair = text[index : index + 2]
+        if pair == "//":
+            index = text.find("\n", index)
+            if index < 0:
+                return None
+        elif pair == "/*":
+            index = text.find("*/", index + 2)
+            if index < 0:
+                return None
+            index += 1
+        elif text[index] == '"':
+            index += 1
+            while index < len(text) and text[index] != '"':
+                index += 2 if text[index] == "\\" else 1
+        elif text[index] == "'" and (match := CHAR_LITERAL.match(text, index)):
+            index = match.end() - 1
+        elif text[index] == "{":
+            depth += 1
+        elif text[index] == "}":
+            depth -= 1
+            if not depth:
+                return index + 1
+        index += 1
+    return None
+
+
+def without_rust_test_modules(text: str) -> str:
+    result: list[str] = []
+    position = 0
+    while match := CFG_TEST.search(text, position):
+        end = module_end(text, match.end())
+        if end is None:
+            return text
+        result.append(text[position : match.start()])
+        result.append(re.sub(r"[^\n]", "", text[match.start() : end]))
+        position = end
+    result.append(text[position:])
+    return "".join(result)
 
 
 def read_exceptions(sources: set[str]) -> tuple[set[str], list[str]]:
@@ -114,7 +163,11 @@ def scan(sources: list[tuple[str, str, str]]) -> list[str]:
             if Path(source).is_symlink() or not Path(source).is_file():
                 raise RuntimeError(f"tracked source {source!a} is missing or is not a regular file")
             name = f"{index}{suffix}"
-            _ = copyfile(source, directory / name)
+            if suffix == ".rs":
+                text = Path(source).read_text(encoding="utf-8")
+                _ = (directory / name).write_text(without_rust_test_modules(text), encoding="utf-8")
+            else:
+                _ = copyfile(source, directory / name)
             paths[name] = source
         formats = ",".join(sorted({source_format for _source, _suffix, source_format in sources}))
         result = subprocess.run(

@@ -1,5 +1,6 @@
 """Offline behavior checks for source selection, test recognition, exceptions and jscpd reports."""
 
+import importlib.util
 import json
 import shutil
 import subprocess
@@ -96,10 +97,35 @@ class DuplicateSourceTest(unittest.TestCase):
             "pkg/conftest.py": CODE,
             "pkg/values.spec.py": CODE,
             "Tests/ValueTests.py": CODE,
+            "renderer/test-support/fixtures.py": CODE,
+            "pkg/test_support/builders.py": CODE,
         }
         self.assertEqual(run_check(tests).returncode, 0)
         result = run_check({**tests, "a.py": CODE, "b.py": CODE}, 2, ("0.py", "1.py"))
         self.assertEqual(result.returncode, 1, result.stderr)
+
+    def test_rust_test_modules_are_blanked_with_line_numbers_kept(self) -> None:
+        spec = importlib.util.spec_from_file_location("duplicate_source_check", SCRIPT)
+        assert spec is not None and spec.loader is not None
+        check = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(check)
+        source = (
+            "fn run() -> char { '}' }\n"
+            "#[cfg(test)]\n"
+            "#[allow(clippy::unwrap_used)]\n"
+            "mod tests {\n"
+            '    const TEXT: &str = "}{";\n'
+            "    // } comment\n"
+            "    fn helper() { let _ = '{'; }\n"
+            "}\n"
+            "fn after() {}\n"
+        )
+        expected = "fn run() -> char { '}' }\n" + "\n" * 6 + "\nfn after() {}\n"
+        self.assertEqual(check.without_rust_test_modules(source), expected)
+        self.assertEqual(
+            check.without_rust_test_modules("#[cfg(test)]\nmod tests {\n fn x() {\n"), "#[cfg(test)]\nmod tests {\n fn x() {\n"
+        )
+        self.assertEqual(check.without_rust_test_modules("fn plain() {}\n"), "fn plain() {}\n")
 
     def test_excepted_sources_pass(self) -> None:
         files = {

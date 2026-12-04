@@ -19,11 +19,12 @@ logic is equivalent.
 The check leaves out tests, because repetition in tests is often deliberate and keeps them
 readable. jscpd cannot tell test code from production code, so the check recognizes tests
 best-effort by path. A file is a test when a directory of its path is named `test`, `tests`,
-`Tests`, `__tests__`, `androidTest` or `testFixtures`, or when its name matches `test_*.py`,
+`Tests`, `__tests__`, `androidTest`, `testFixtures`, `test-support` or `test_support`, or when its name matches `test_*.py`,
 `*_test.py`, `conftest.py`, `*Test.kt`, `*Tests.kt`, `*.test.*`, `*.spec.*`, `tests.rs`,
-`*_test.rs`, `*Test.swift` or `*Tests.swift`. Tests inside production files, such as Rust
-`#[cfg(test)]` modules, are still compared. Unconventional test locations count as production
-source until the project lists them in its exceptions file.
+`*_test.rs`, `*Test.swift` or `*Tests.swift`. In Rust files the check also leaves out inline
+`mod` blocks marked `#[cfg(test)]`; if such a block cannot be delimited, the file is compared
+as a whole. Other tests inside production files and unconventional test locations count as
+production source until the project lists them in its exceptions file.
 
 No consumer configuration is needed. A project may add `.please/duplication-exceptions.txt`
 for intentional repetition after reviewing the clone. Examples include checked-in generated

@@ -14,7 +14,7 @@ success_criteria:
 limitations:
   - Detection depends on jscpd's tokenizer and cannot establish that differently written logic is equivalent.
   - jscpd reports intentional repetition as well as harmful duplication.
-  - Test recognition is by path only, so tests inside production files, such as Rust `#[cfg(test)]` modules, are still compared.
+  - Test recognition is by path and, in Rust, by inline `#[cfg(test)]` modules, so other tests inside production files are still compared.
   - jscpd skips files that are too short to hold a clone and does not report which, so the rule cannot prove that every source was read.
   - jscpd does not compare fragments across languages and covers no shell scripts.
 placement: Run at pre-push and check because a clone can involve any two tracked sources.

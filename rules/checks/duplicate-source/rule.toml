@@ -1,5 +1,5 @@
 id = "duplicate-source"
-version = "1.0"
+version = "1.1"
 name = "Duplicate source"
 description = "Find copied production source with jscpd"
 
