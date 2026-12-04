@@ -3,7 +3,7 @@ project = "Please Behave Governance"
 [[imports]]
 git = "https://github.com/christianpflugradt/repository-catalog.git"
 path = "rulesets/repository-conventions"
-ref = "6d95d8e8058b4cef61f243786e7b89615f9d4b02"
+ref = "6d2abc261cb28c1d5a1e92c612a5043c7448bccc"
 
 [imports.rule_parameters.agents-size]
 max_tokens = "1500"
@@ -30,7 +30,7 @@ target = "LICENSE"
 [[imports]]
 git = "https://github.com/christianpflugradt/repository-catalog.git"
 path = "rulesets/python"
-ref = "e09ed026fd0842cfccdeeb62229ea8f1bd219993"
+ref = "a3f306e723bfddc0cb3b9e16cf97142c7f9d7a7e"
 
 [[adapter_imports]]
 id = "gemini-flash-lite"
