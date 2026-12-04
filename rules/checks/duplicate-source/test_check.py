@@ -8,7 +8,12 @@ import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import cast
+from typing import TYPE_CHECKING, cast
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from importlib.abc import Loader
+    from importlib.machinery import ModuleSpec
 
 SCRIPT = Path(__file__).with_name("check.py").resolve()
 EXCEPTIONS = ".please/duplication-exceptions.txt"
@@ -105,10 +110,10 @@ class DuplicateSourceTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stderr)
 
     def test_rust_test_modules_are_blanked_with_line_numbers_kept(self) -> None:
-        spec = importlib.util.spec_from_file_location("duplicate_source_check", SCRIPT)
-        assert spec is not None and spec.loader is not None
+        spec = cast("ModuleSpec", importlib.util.spec_from_file_location("duplicate_source_check", SCRIPT))
         check = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(check)
+        cast("Loader", spec.loader).exec_module(check)
+        blank = cast("Callable[[str], str]", check.without_rust_test_modules)
         source = (
             "fn run() -> char { '}' }\n"
             "#[cfg(test)]\n"
@@ -121,11 +126,9 @@ class DuplicateSourceTest(unittest.TestCase):
             "fn after() {}\n"
         )
         expected = "fn run() -> char { '}' }\n" + "\n" * 6 + "\nfn after() {}\n"
-        self.assertEqual(check.without_rust_test_modules(source), expected)
-        self.assertEqual(
-            check.without_rust_test_modules("#[cfg(test)]\nmod tests {\n fn x() {\n"), "#[cfg(test)]\nmod tests {\n fn x() {\n"
-        )
-        self.assertEqual(check.without_rust_test_modules("fn plain() {}\n"), "fn plain() {}\n")
+        self.assertEqual(blank(source), expected)
+        self.assertEqual(blank("#[cfg(test)]\nmod tests {\n fn x() {\n"), "#[cfg(test)]\nmod tests {\n fn x() {\n")
+        self.assertEqual(blank("fn plain() {}\n"), "fn plain() {}\n")
 
     def test_excepted_sources_pass(self) -> None:
         files = {

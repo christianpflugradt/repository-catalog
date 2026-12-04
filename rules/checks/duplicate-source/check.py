@@ -50,33 +50,36 @@ CFG_TEST = re.compile(r"#\[cfg\(test\)\]\s*(?:#\[[^\]]*\]\s*)*(?:pub(?:\([^)]*\)
 CHAR_LITERAL = re.compile(r"'(?:[^\\'\n]|\\.[^']*)'")
 
 
+def skip_literal(text: str, index: int) -> int | None:
+    pair = text[index : index + 2]
+    if pair == "//":
+        end = text.find("\n", index)
+        return len(text) if end < 0 else end
+    if pair == "/*":
+        end = text.find("*/", index + 2)
+        return None if end < 0 else end + 2
+    if text[index] == '"':
+        index += 1
+        while index < len(text) and text[index] != '"':
+            index += 2 if text[index] == "\\" else 1
+        return index + 1
+    if text[index] == "'" and (match := CHAR_LITERAL.match(text, index)):
+        return match.end()
+    return None
+
+
 def module_end(text: str, start: int) -> int | None:
     depth = 1
     index = start
     while index < len(text):
-        pair = text[index : index + 2]
-        if pair == "//":
-            index = text.find("\n", index)
-            if index < 0:
-                return None
-        elif pair == "/*":
-            index = text.find("*/", index + 2)
-            if index < 0:
-                return None
-            index += 1
-        elif text[index] == '"':
-            index += 1
-            while index < len(text) and text[index] != '"':
-                index += 2 if text[index] == "\\" else 1
-        elif text[index] == "'" and (match := CHAR_LITERAL.match(text, index)):
-            index = match.end() - 1
-        elif text[index] == "{":
-            depth += 1
-        elif text[index] == "}":
-            depth -= 1
-            if not depth:
-                return index + 1
+        skipped = skip_literal(text, index)
+        if skipped is not None:
+            index = skipped
+            continue
+        depth += {"{": 1, "}": -1}.get(text[index], 0)
         index += 1
+        if not depth:
+            return index
     return None
 
 
