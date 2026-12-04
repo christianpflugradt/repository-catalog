@@ -1,0 +1,4 @@
+# Each Rule is self-contained and duplicates small helpers on purpose instead of sharing code between Rules (AGENTS.md).
+rules/checks/
+# The Gemini adapters are distributed independently and implement the same adapter protocol.
+adapters/
