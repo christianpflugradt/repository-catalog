@@ -132,6 +132,11 @@ class TrackingTests(unittest.TestCase):
         added = self.commit()
         self.assertEqual(self.updates(), [f"{added}:refs/heads/updates/workflows/statistics"])
 
+    def test_rule_registration_workflow_forms_its_own_package(self) -> None:
+        self.write(".github/workflows/rule-registration.yml", "name: registration\n")
+        added = self.commit()
+        self.assertEqual(self.updates(), [f"{added}:refs/heads/updates/workflows/rule"])
+
     def test_ci_workflows_form_their_own_package(self) -> None:
         self.write(".github/workflows/ci-check.yml", "name: check\n")
         added = self.commit()
