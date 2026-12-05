@@ -1,0 +1,10 @@
+# The documentation names the markers the Check looks for.
+docs/repository-conventions.md  # Describes the TODO and FIXME markers.
+rulesets/repository-conventions/ruleset.yaml  # Describes the TODO and FIXME markers.
+# The Rule defines and tests the markers.
+rules/checks/todo-tracking/check.py  # Defines the marker pattern.
+rules/checks/todo-tracking/rule.toml  # Names the markers in its description.
+rules/checks/todo-tracking/rule.yaml  # Describes the markers.
+rules/checks/todo-tracking/test_check.py  # Tests the marker pattern.
+# Test data of another Rule.
+rules/checks/python-tests-without-assertions/test_check.py  # A placeholder test body contains the word as test data.
