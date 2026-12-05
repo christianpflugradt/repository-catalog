@@ -137,6 +137,10 @@ benefit depends on the repository's setup.
 | `cache-cargo` | One or more `Cargo.lock` files | Cargo registry index, downloaded crate archives and Git dependency database |
 | `cache-gradle` | A Gradle Wrapper in the root or a subproject | Downloaded modules, dependency metadata and wrapper distributions |
 
+The mise tool cache is saved only on `main`. A cache saved by a pull request is not visible to `main`, and
+every Renovate bump of `mise.toml` creates a new entry of up to 300 MB, which pushes older entries out once the
+repository reaches GitHub's 10 GB limit.
+
 Keys include the runner image, architecture and the relevant dependency files. The cache steps
 run before `mise run setup`, which still runs every time. Cargo's `target/` and Gradle build
 outputs are project-specific and can be evaluated separately.

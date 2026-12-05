@@ -82,6 +82,7 @@ jobs:
         with:
           experimental: true
           version: 2026.11.14
+          cache_save: ${{ github.ref == 'refs/heads/main' }} # Pull request caches are not shared with main and exhaust the 10 GB repository limit.
       - name: Locate uv package cache
         if: inputs.cache-uv && hashFiles('uv.lock') != ''
         id: uv-cache
