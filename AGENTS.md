@@ -20,7 +20,7 @@
 - Dependency-vulnerability evaluation is not a Please Behave concern. The Security bundle only
   verifies that a standardized audit workflow exists; scanners, reports and thresholds stay local.
 - Releasable open-source software adds the Semantic Release baseline.
-- Repositories that document with Why can opt into the Why artifact checks.
+- The Why ruleset lives in [why-first/why-rules](https://github.com/why-first/why-rules); do not add Why checks here.
 - Admit a Rule only with a strong argument. A Rule that merely passes one command to local
   tooling, such as a formatter or linter in check mode, stays local to each repository. Rules
   backed by local scripts that may drift between repositories are decided individually.

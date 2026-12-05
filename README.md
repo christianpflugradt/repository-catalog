@@ -13,12 +13,13 @@ that apply to a repository; each bundle adds to the others.
 | `rulesets/private-repositories` | Private repositories on the free Actions minutes, instead of open-source software | `check`, `pre-push` | CI for pull requests and main with bounded jobs, Renovate rebase policy, private visibility |
 | `rulesets/releasable-open-source-software` | Releasable open-source software | `check`, `pre-push` | `release` task, release workflow structure |
 | `rulesets/security` | Repositories adopting the security policy | `check`, `pre-push` | Sensitive filenames, secret scanning, pinned workflow actions and Dependency Audit workflow structure |
-| `rulesets/why` | Repositories that document with Why | `pre-commit`, `pre-push`, `check` | Why artifacts, the repository file, documentation links, test citations, component ownership and requirement areas |
 | `rulesets/python` | Repositories with tracked Python sources | `pre-push`, `check`; also `pre-commit` for formatting | Python dependency conventions, Ruff lint and format, basedpyright type checking, and ast-grep checks for unconditional skips and placeholder tests |
 | `rulesets/kotlin` | Repositories with tracked Kotlin sources | `pre-push`, `check`; also `pre-commit` for formatting | Gradle Kotlin DSL stack, ktlint format, detekt lint with all rules, no inline suppressions or unlisted skipped tests |
 | `rulesets/typescript` | Repositories with tracked TypeScript sources | `pre-push`, `check`; also `pre-commit` for formatting | npm lockfiles, Biome lint and format, no inline suppressions, strict TypeScript checking, Knip unused-code and dependency analysis |
 | `rulesets/shell` | Repositories with tracked shell scripts | `pre-push`, `check`; also `pre-commit` for formatting | Scripts found by content, POSIX `sh` shebang, ShellCheck with all checks, no inline directives, shfmt as POSIX `sh` |
 | `rulesets/rust` | Repositories with tracked Rust sources | `pre-push`, `check`; also `pre-commit` for formatting | Cargo stack, Clippy baseline, rustfmt defaults, no inline suppressions, unused dependencies, no skipped tests, no tests without assertions |
+
+The ruleset for repositories that document with Why lives in [why-first/why-rules](https://github.com/why-first/why-rules).
 
 Repository conventions stay lightweight and work through Git hooks alone; `check` adds the same checks to CI.
 Security is a deliberate domain separation. License checking belongs to the
@@ -95,7 +96,6 @@ the Gemini operations themselves still require network access.
 | Private repositories | none | Python 3.9+, Git, `yq`; `GITHUB_REPOSITORY` and `GITHUB_TOKEN` for `private-visibility` at `check` |
 | Releasable open-source software | none | Python 3.11+, Git |
 | Security | `dependency-audit-workflow.dependencies`, `audited` or `none` | Python 3.9+, Git, `yq`, Gitleaks v8 with `gitleaks dir` |
-| Why | none | Git, Python 3.11+, `yq` v4, Pandoc |
 | Python | `.ruff.toml` and `pyrightconfig.json` | Git, Python 3.11+, uv for setup, Ruff, basedpyright, ast-grep |
 | Shell | `.shellcheckrc` and the `[*]` section of `.editorconfig` | Git, Python 3.11+, ShellCheck, shfmt |
 | Kotlin | `.editorconfig` and `detekt.yml` | Git, Python 3.11+, JDK and `./gradlew` of the repository with the ktlint and detekt Gradle plugins, plus ast-grep from the ruleset |
@@ -115,7 +115,6 @@ See complete import examples, parameters, evidence boundaries and limitations:
 - [Private repositories and Actions minutes](docs/private-repositories.md)
 - [Release task and policy](docs/releases.md)
 - [Security and scanner configuration](docs/security.md)
-- [Why artifact and link validation](docs/why.md)
 - [Python stack, lint, formatting, types and test source](docs/python.md)
 - [ast-grep rules for linter gaps](docs/ast-grep.md)
 - [Kotlin stack, format and lint with Gradle](docs/kotlin.md)

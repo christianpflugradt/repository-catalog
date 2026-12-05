@@ -72,7 +72,11 @@ v0.1.0+ and pin `4825ec7d61ea01bd40cef3a126f107ef924f1666` retain the former
 syntax-only set. Migrate the consumer to `.please/` and run `please sync`.
 
 
-## Why ruleset merged with Why components
+## Why ruleset moved to why-rules
+
+The `rulesets/why` set and its Rules moved to [why-first/why-rules](https://github.com/why-first/why-rules) with the same paths. Change the `git` URL of the import and of the `mise.toml` include and pin a commit of that repository. Commits of this catalog before the move keep the set.
+
+Before the move, the set was merged with the Why components:
 
 The `rulesets/why` set now contains the component ownership Rule, which takes the code and test
 locations from `code` and `tests` in `why/repository.yaml` instead of the `source_roots` parameter.

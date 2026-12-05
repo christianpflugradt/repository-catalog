@@ -12,7 +12,6 @@ tool or version can never reach a repository without it.
 | `open-source-software` | `yq` |
 | `private-repositories` | `yq` |
 | `releasable-open-source-software` | `yq` |
-| `why` | `yq`, `pandoc` |
 | `python` | `ruff`, `pipx:basedpyright`, `aqua:ast-grep/ast-grep` |
 | `typescript` | `aqua:biomejs/biome` |
 | `rust` | `github:bnjbvr/cargo-machete`, `aqua:ast-grep/ast-grep` |
