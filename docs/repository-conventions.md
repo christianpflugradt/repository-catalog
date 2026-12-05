@@ -3,7 +3,7 @@
 The `rulesets/repository-conventions` set runs at `pre-commit` and `check`
 with per-reference overrides for the two `commit-msg` rules and the `duplicate-source`
 Check at `pre-push` and `check`. It requires
-Please Behave 0.8.0 or later. It contains the `agents-size`, `editorconfig`, `mise-baseline`, `mise-setup`, `renovate-baseline` and `workflow-syntax` Checks, a deterministic
+Please Behave 0.8.0 or later. It contains the `agents-size`, `editorconfig`, `mise-baseline`, `mise-setup`, `renovate-baseline`, `todo-tracking` and `workflow-syntax` Checks, a deterministic
 commit syntax Check, an advisory wording Review and an advisory `AGENTS.md` quality Review.
 
 ## Duplicate source
@@ -220,6 +220,23 @@ no parameters.
 The blocking `workflow-syntax` Check runs `jactionlint --profile correctness` on the repository's GitHub workflows, in any
 repository that has them. It needs `jactionlint` on `PATH`, which `rulesets/repository-conventions/mise.toml` provides. Issues return FAIL; a missing tool
 returns ERROR.
+
+## TODO tracking
+
+The blocking `todo-tracking` Check runs at `check`. It fails on every line of a tracked
+text file that contains the capitalised word `TODO` or `FIXME` without an issue reference:
+`#N`, `owner/repo#N` or a URL containing `/issues/N`. `HACK` and `XXX` are not markers.
+Binary files are skipped. It checks that a reference is present, not that the issue
+exists or is open.
+
+A project may add `.please/exceptions/todo-tracking.txt` for files that contain the words
+without meaning open work, such as fixtures and vendored templates. Each entry is
+`path  # reason` for a tracked file. Exceptions cover the whole file, wildcards are not
+allowed, and an entry that no longer matches fails.
+
+```text
+tests/fixtures/receipt.txt  # Receipt data contains the word as product text.
+```
 
 ## Rule registration
 

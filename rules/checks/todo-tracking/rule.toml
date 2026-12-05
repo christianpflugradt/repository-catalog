@@ -1,0 +1,9 @@
+id = "todo-tracking"
+version = "1.0"
+name = "TODO tracking"
+description = "Every TODO or FIXME marker links a tracking issue"
+enabled = true
+
+[check]
+command = "python3 @rule/check.py"
+timeout_seconds = 60

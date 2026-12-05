@@ -1,0 +1,37 @@
+purpose: >-
+  Keep open work visible in the issue tracker instead of in forgotten code comments.
+problem: >-
+  A TODO or FIXME in the code records work that nobody schedules, prioritises or closes.
+  It is invisible to anyone who plans work, it ages unnoticed, and coding agents leave
+  such markers behind as stand-ins for work they did not finish.
+value: >-
+  Every open item has a number in the tracker, where it can be planned, closed through a
+  commit footer and found again. A marker without a number fails before it is forgotten.
+conditions:
+  - statement: Every line of a tracked text file that contains the word TODO or FIXME also contains an issue reference.
+    rationale: The reference is what turns a note into tracked work.
+  - statement: An issue reference is #N, owner/repo#N or a URL containing /issues/N.
+    rationale: These are the forms that Git hosting resolves and that commit footers use.
+  - statement: The words are matched in capitals and as whole words.
+    rationale: Prose such as todo list and words such as TODOS are not markers.
+success_criteria:
+  - Every unlinked marker is reported with file and line.
+  - A line that links an issue never causes a FAIL.
+  - A file listed in the exceptions file with a reason never causes a FAIL.
+  - A technical problem is an ERROR and never reads as a verdict about the repository.
+exceptions:
+  - description: A file listed in .please/exceptions/todo-tracking.txt as `path  # reason`.
+    rationale: Fixtures, test data and vendored templates contain the words without meaning open work.
+out_of_scope:
+  - description: Whether the referenced issue exists or is still open.
+  - description: Markers such as HACK and XXX.
+    rationale: XXX appears in ordinary text, such as product names, and HACK did not occur in a trial of the repositories.
+limitations:
+  - The reference may stand anywhere on the line, so an unrelated #N next to a marker counts as a link.
+  - Exceptions apply to a whole file, not to single lines, because line numbers drift.
+  - Binary files are skipped.
+placement: >-
+  The matter applies to every repository regardless of its language, and the check needs
+  no project knowledge, so it belongs to the baseline.
+references:
+  - docs/repository-conventions.md
