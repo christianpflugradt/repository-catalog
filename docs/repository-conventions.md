@@ -138,7 +138,7 @@ benefit depends on the repository's setup.
 | `cache-gradle` | A Gradle Wrapper in the root or a subproject | Downloaded modules, dependency metadata and wrapper distributions |
 | `cache-cargo-target` | One or more `Cargo.lock` files | The `target` directory next to each `Cargo.lock`, so that dependencies are not compiled again |
 
-The mise tool cache is saved only on `main`. A cache saved by a pull request is not visible to `main`, and
+Every cache of the shared workflows, the mise tool cache and the package caches alike, is saved only on `main`; pull requests only restore. A cache saved by a pull request is not visible to `main`, and
 every Renovate bump of `mise.toml` creates a new entry of up to 300 MB, which pushes older entries out once the
 repository reaches GitHub's 10 GB limit.
 

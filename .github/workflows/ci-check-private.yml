@@ -92,8 +92,9 @@ jobs:
           cache_dir=$(uv cache dir)
           printf 'path=%s\n' "$cache_dir" >> "$GITHUB_OUTPUT"
       - name: Cache uv packages
+        id: uv-restore
         if: steps.uv-cache.outputs.path != ''
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.uv-cache.outputs.path }}
           key: uv-${{ inputs.runner }}-${{ runner.arch }}-${{ hashFiles('uv.lock') }}
@@ -105,14 +106,16 @@ jobs:
           cache_dir=$(npm config get cache)
           printf 'path=%s\n' "$cache_dir" >> "$GITHUB_OUTPUT"
       - name: Cache npm packages
+        id: npm-restore
         if: steps.npm-cache.outputs.path != ''
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.npm-cache.outputs.path }}
           key: npm-${{ inputs.runner }}-${{ runner.arch }}-${{ hashFiles('**/package-lock.json') }}
       - name: Cache Cargo dependencies
+        id: cargo-restore
         if: inputs.cache-cargo && hashFiles('**/Cargo.lock') != ''
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ${{ env.CARGO_HOME || '~/.cargo' }}/registry/index
@@ -141,8 +144,9 @@ jobs:
           key: cargo-target-${{ inputs.runner }}-${{ runner.arch }}-${{ steps.cargo-target.outputs.rustc }}-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: cargo-target-${{ inputs.runner }}-${{ runner.arch }}-${{ steps.cargo-target.outputs.rustc }}-
       - name: Cache Gradle dependencies and wrapper distributions
+        id: gradle-restore
         if: inputs.cache-gradle && hashFiles('**/gradle/wrapper/gradle-wrapper.properties') != ''
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ${{ env.GRADLE_USER_HOME || '~/.gradle' }}/caches/modules-2/files-2.1
@@ -174,6 +178,39 @@ jobs:
         with:
           path: ${{ steps.cargo-target.outputs.paths }}
           key: cargo-target-${{ inputs.runner }}-${{ runner.arch }}-${{ steps.cargo-target.outputs.rustc }}-${{ hashFiles('**/Cargo.lock') }}
+      - name: Save uv packages
+        if: github.ref == 'refs/heads/main' && steps.uv-cache.outputs.path != '' && steps.uv-restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.uv-cache.outputs.path }}
+          key: uv-${{ inputs.runner }}-${{ runner.arch }}-${{ hashFiles('uv.lock') }}
+      - name: Save npm packages
+        if: github.ref == 'refs/heads/main' && steps.npm-cache.outputs.path != '' && steps.npm-restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.npm-cache.outputs.path }}
+          key: npm-${{ inputs.runner }}-${{ runner.arch }}-${{ hashFiles('**/package-lock.json') }}
+      - name: Save Cargo dependencies
+        if: github.ref == 'refs/heads/main' && inputs.cache-cargo && hashFiles('**/Cargo.lock') != '' && steps.cargo-restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ env.CARGO_HOME || '~/.cargo' }}/registry/index
+            ${{ env.CARGO_HOME || '~/.cargo' }}/registry/cache
+            ${{ env.CARGO_HOME || '~/.cargo' }}/git/db
+          key: cargo-${{ inputs.runner }}-${{ runner.arch }}-${{ hashFiles('**/Cargo.lock') }}
+      - name: Save Gradle dependencies and wrapper distributions
+        if: github.ref == 'refs/heads/main' && inputs.cache-gradle && hashFiles('**/gradle/wrapper/gradle-wrapper.properties') != '' && steps.gradle-restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ env.GRADLE_USER_HOME || '~/.gradle' }}/caches/modules-2/files-2.1
+            ${{ env.GRADLE_USER_HOME || '~/.gradle' }}/caches/modules-2/metadata-*
+            ${{ env.GRADLE_USER_HOME || '~/.gradle' }}/wrapper/dists
+          key: >-
+            gradle-${{ inputs.runner }}-${{ runner.arch }}-${{
+            hashFiles('**/*.gradle', '**/*.gradle.kts', '**/gradle.properties', '**/gradle.lockfile',
+            '**/gradle/*.toml', '**/gradle/wrapper/gradle-wrapper.properties') }}
       - name: Upload report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
