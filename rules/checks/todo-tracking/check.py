@@ -21,6 +21,10 @@ def tracked_files() -> list[str]:
     return sorted(path for path in paths if Path(path).is_file())
 
 
+def scanned(files: list[str]) -> list[str]:
+    return [path for path in files if path != EXCEPTIONS.as_posix()]
+
+
 def read_text(path: str) -> str | None:
     data = Path(path).read_bytes()
     if b"\0" in data:
@@ -52,7 +56,7 @@ def main() -> int:
     failures: list[str] = []
     allowed = exceptions(files, failures)
     found: set[str] = set()
-    for path in files:
+    for path in scanned(files):
         text = read_text(path)
         if text is None:
             continue

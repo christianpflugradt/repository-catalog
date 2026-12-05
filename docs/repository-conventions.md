@@ -234,7 +234,7 @@ returns ERROR.
 The blocking `todo-tracking` Check runs at `check`. It fails on every line of a tracked
 text file that contains the capitalised word `TODO` or `FIXME` without an issue reference:
 `#N`, `owner/repo#N` or a URL containing `/issues/N`. `HACK` and `XXX` are not markers.
-Binary files are skipped. It checks that a reference is present, not that the issue
+Binary files and the exceptions file itself are skipped. It checks that a reference is present, not that the issue
 exists or is open.
 
 A project may add `.please/exceptions/todo-tracking.txt` for files that contain the words

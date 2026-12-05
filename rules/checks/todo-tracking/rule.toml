@@ -1,5 +1,5 @@
 id = "todo-tracking"
-version = "1.0"
+version = "1.1"
 name = "TODO tracking"
 description = "Every TODO or FIXME marker links a tracking issue"
 enabled = true

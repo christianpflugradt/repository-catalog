@@ -10,6 +10,7 @@ MODULE = Path(__file__).resolve().parents[3] / "rules/checks/todo-tracking/check
 
 class Check(Protocol):
     def untracked_markers(self, text: str) -> list[int]: ...
+    def scanned(self, files: list[str]) -> list[str]: ...
 
 
 def load_check() -> Check:
@@ -50,6 +51,10 @@ class TodoTrackingTests(unittest.TestCase):
 
     def test_line_numbers(self) -> None:
         self.assertEqual(mod.untracked_markers("a\nTODO x\nb\nFIXME y #4\nFIXME z"), [2, 5])
+
+    def test_exceptions_file_is_not_scanned(self) -> None:
+        files = ["a.py", ".please/exceptions/todo-tracking.txt", ".please/exceptions/other.txt"]
+        self.assertEqual(mod.scanned(files), ["a.py", ".please/exceptions/other.txt"])
 
 
 if __name__ == "__main__":

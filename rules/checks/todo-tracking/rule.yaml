@@ -30,6 +30,7 @@ limitations:
   - The reference may stand anywhere on the line, so an unrelated #N next to a marker counts as a link.
   - Exceptions apply to a whole file, not to single lines, because line numbers drift.
   - Binary files are skipped.
+  - The exceptions file itself is not scanned, so its reasons may use the words.
 placement: >-
   The matter applies to every repository regardless of its language, and the check needs
   no project knowledge, so it belongs to the baseline.
