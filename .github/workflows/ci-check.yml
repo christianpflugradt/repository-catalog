@@ -154,9 +154,13 @@ jobs:
           path: |
             ${{ env.GRADLE_USER_HOME || '~/.gradle' }}/caches/modules-2/files-2.1
             ${{ env.GRADLE_USER_HOME || '~/.gradle' }}/caches/modules-2/metadata-*
+            ${{ env.GRADLE_USER_HOME || '~/.gradle' }}/caches/jars-*
+            ${{ env.GRADLE_USER_HOME || '~/.gradle' }}/caches/transforms-*
+            ${{ env.GRADLE_USER_HOME || '~/.gradle' }}/caches/*/kotlin-dsl
+            ${{ env.GRADLE_USER_HOME || '~/.gradle' }}/caches/*/generated-gradle-jars
             ${{ env.GRADLE_USER_HOME || '~/.gradle' }}/wrapper/dists
           key: >-
-            gradle-${{ inputs.runner }}-${{ runner.arch }}-${{
+            gradle-v2-${{ inputs.runner }}-${{ runner.arch }}-${{
             hashFiles('**/*.gradle', '**/*.gradle.kts', '**/gradle.properties', '**/gradle.lockfile',
             '**/gradle/*.toml', '**/gradle/wrapper/gradle-wrapper.properties') }}
       - name: Fetch locked dependencies
@@ -209,9 +213,13 @@ jobs:
           path: |
             ${{ env.GRADLE_USER_HOME || '~/.gradle' }}/caches/modules-2/files-2.1
             ${{ env.GRADLE_USER_HOME || '~/.gradle' }}/caches/modules-2/metadata-*
+            ${{ env.GRADLE_USER_HOME || '~/.gradle' }}/caches/jars-*
+            ${{ env.GRADLE_USER_HOME || '~/.gradle' }}/caches/transforms-*
+            ${{ env.GRADLE_USER_HOME || '~/.gradle' }}/caches/*/kotlin-dsl
+            ${{ env.GRADLE_USER_HOME || '~/.gradle' }}/caches/*/generated-gradle-jars
             ${{ env.GRADLE_USER_HOME || '~/.gradle' }}/wrapper/dists
           key: >-
-            gradle-${{ inputs.runner }}-${{ runner.arch }}-${{
+            gradle-v2-${{ inputs.runner }}-${{ runner.arch }}-${{
             hashFiles('**/*.gradle', '**/*.gradle.kts', '**/gradle.properties', '**/gradle.lockfile',
             '**/gradle/*.toml', '**/gradle/wrapper/gradle-wrapper.properties') }}
       - name: Upload report

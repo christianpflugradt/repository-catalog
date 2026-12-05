@@ -135,7 +135,7 @@ benefit depends on the repository's setup.
 | `cache-uv` | `uv` installed through mise and a root `uv.lock` | The package cache reported by `uv cache dir` |
 | `cache-npm` | npm available after tool installation and one or more `package-lock.json` files | The package cache reported by `npm config get cache` |
 | `cache-cargo` | One or more `Cargo.lock` files | Cargo registry index, downloaded crate archives and Git dependency database |
-| `cache-gradle` | A Gradle Wrapper in the root or a subproject | Downloaded modules, dependency metadata and wrapper distributions |
+| `cache-gradle` | A Gradle Wrapper in the root or a subproject | Downloaded modules, dependency metadata, wrapper distributions, build classpath jars, artifact transforms and compiled Kotlin DSL scripts |
 | `cache-cargo-target` | One or more `Cargo.lock` files | The `target` directory next to each `Cargo.lock`, so that dependencies are not compiled again |
 
 Every cache of the shared workflows, the mise tool cache and the package caches alike, is saved only on `main`; pull requests only restore. A cache saved by a pull request is not visible to `main`, and
