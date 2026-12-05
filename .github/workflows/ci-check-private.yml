@@ -162,8 +162,10 @@ jobs:
             '**/gradle/*.toml', '**/gradle/wrapper/gradle-wrapper.properties') }}
       - name: Fetch locked dependencies
         run: mise run setup
-      - name: Trust the shared governance repository
-        run: please trust https://github.com/christianpflugradt/repository-catalog.git
+      - name: Trust the shared governance repositories
+        run: |
+          please trust https://github.com/christianpflugradt/repository-catalog.git
+          please trust https://github.com/why-first/why-rules.git
       - name: Run Please Behave checks
         uses: please-behave/action@1095c26a29bfed2a6eb858a3adca3a130b41119d # v2.0.0
         with:

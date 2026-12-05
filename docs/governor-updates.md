@@ -49,9 +49,10 @@ order within an entry.
 
 Importing from a Git repository requires the user's trust in it (`please trust`), which
 the governor stores per user and never in a project. The reusable CI workflows
-`ci-check.yml` and `ci-check-private.yml` run `please trust` for this repository before
-`please sync`, so CI trusts only this repository and a change that imports from another
-one fails there until a person reviews it. On a developer machine, run
+`ci-check.yml` and `ci-check-private.yml` run `please trust` for this repository and for
+[why-first/why-rules](https://github.com/why-first/why-rules) before `please sync`, so CI
+trusts only these two repositories and a change that imports from another one fails there
+until a person reviews it and adds it to the trust steps. On a developer machine, run
 `please trust https://github.com/christianpflugradt/repository-catalog.git` once
 after updating to a governor that has the command. Trust the governor update first: a
 workflow revision with the trust step fails on a governor that predates `please trust`.
