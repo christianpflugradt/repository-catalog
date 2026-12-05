@@ -236,8 +236,8 @@ def candidate_violations(job_id: str, job: Json, *, publishes_images: bool) -> l
         found.append(
             f"job {job_id} must need plan, and otherwise only other candidate jobs, so that it runs in parallel with release-readiness"
         )
-    if writes_of(job):
-        found.append(f"job {job_id} must not have write permissions; only publish may publish")
+    if writes_of(job) - {"id-token"}:
+        found.append(f"job {job_id} must not have write permissions other than id-token; only publish may publish")
     expected: list[tuple[str, Test]] = [
         (f"{ACTIONS}/governance pinned to a full commit SHA", lambda s: uses_governance(s, f"{ACTIONS}/governance"))
     ]

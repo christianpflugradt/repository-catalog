@@ -1,8 +1,11 @@
 name: Release governance
 description: Verify the repository at the release execution point of Please Behave and upload the report
 inputs:
-  target:
-    description: Candidate target appended to the report name; needed when several candidate jobs of a matrix upload a report
+  context:
+    description: Names the candidate in the report name and in the ledger; recommended only for a matrix of candidates, a single candidate omits it
+    default: ''
+  gateway-url:
+    description: Please Behave gateway origin, passed from a secret; without it the run is not published and the job needs no id-token permission
     default: ''
 runs:
   using: composite
@@ -12,6 +15,14 @@ runs:
       run: |
         please trust https://github.com/christianpflugradt/repository-catalog.git
         please trust https://github.com/why-first/why-rules.git
+    - name: Name the report
+      id: name
+      shell: bash
+      env:
+        CONTEXT: ${{ inputs.context }}
+      run: |
+        suffix=$(printf '%s' "$CONTEXT" | tr -c 'A-Za-z0-9._\n-' '-')
+        echo "suffix=${suffix:+-$suffix}" >> "$GITHUB_OUTPUT"
     - name: Verify the repository at the release point
       uses: please-behave/action@41d2ac84be47d051166b59ab8ad34d363fb40cef # v2.1.0
       with:
@@ -19,13 +30,15 @@ runs:
         sync: 'true'
         execution-point: release
         summary: 'true'
+        context: ${{ inputs.context }}
+        gateway-url: ${{ inputs.gateway-url }}
       env:
         GH_TOKEN: ${{ github.token }}
     - name: Upload the governance report
       if: always()
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
-        name: release-candidate-report-${{ github.run_id }}-${{ github.run_attempt }}${{ inputs.target && format('-{0}', inputs.target) || '' }}
+        name: release-candidate-report-${{ github.run_id }}-${{ github.run_attempt }}${{ steps.name.outputs.suffix }}
         path: .please/reports/*.json
         include-hidden-files: true
         if-no-files-found: warn

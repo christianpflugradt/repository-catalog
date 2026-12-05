@@ -13,7 +13,7 @@ build and verification steps.
 | `actions/release/publish-image` | Deprecated: `publish` with `images: 'true'` and no files |
 | `actions/release/check-ci` | Proves that CI succeeded for the exact source commit within one trusted workflow run, including reruns |
 | `actions/release/evidence` | `record`s the hashes of a release candidate per target and uploads them as `release-evidence-<run>-<attempt>-<target>`, together with the candidate files as `release-candidate-<run>-<attempt>-<target>`; `verify` downloads both for every target, restores the candidate files below the policy `root` and verifies the complete set before publication |
-| `actions/release/governance` | verifies the repository at the `release` point of Please Behave and uploads the governance report; `target` is appended to the report name when a matrix of candidate jobs uploads several |
+| `actions/release/governance` | verifies the repository at the `release` point of Please Behave and uploads the governance report; the optional `context` names the candidate in the report name and in the ledger, and `gateway-url` publishes the run, which needs `id-token: write` in the job; a failed delivery is a warning |
 | `actions/dependency-audit` | scans the dependencies of a repository, renders the findings as a step summary, fails from a severity and uploads the report; see its own README |
 
 `plan` and `publish` need Node 24.10+ on `PATH` (for example `install_args: node` in `jdx/mise-action`) and install their
@@ -195,7 +195,7 @@ Everything else is derived from the workflow context. A repository keeps only:
 ## Candidate matrices
 
 When the candidate job is a matrix (platforms, architectures, Java versions), every entry builds and verifies the candidate. The
-`governance` action takes the matrix entry as `target`, so that the entries upload their reports under different names. Entries
+`governance` action takes the matrix entry as `context`, so that the entries upload their reports under different names and the ledger tells them apart; characters outside letters, digits, `.`, `_` and `-` become `-` in the report name. A single candidate omits it. With `gateway-url` (the secret `GATEWAY_URL`) and `id-token: write` the entry also publishes its release-point report. Entries
 whose files are not published, such as the older Java versions of a JAR that is built once for release, call `evidence` neither
 with `record` nor with a target of their own: the policy lists only the targets that are published, and `evidence` records each
 of them from the one entry that built it.

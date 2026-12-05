@@ -28,11 +28,15 @@ candidate jobs named `release-candidate-<name>`. These invariants decide:
 - `plan` and `release-readiness` call the shared workflows `release-plan.yml` and `release-readiness.yml`, pinned to a full commit SHA.
   Readiness and every candidate job need `plan` and run in parallel.
 - Every candidate job (a matrix counts as one job) runs the shared `governance` action and records its files with `evidence`.
-  A candidate job has no write permission: only `publish` publishes.
+  A candidate job has no write permission except `id-token: write`, which lets `governance` publish its report to the gateway: only
+  `publish` publishes. `governance` takes the optional `context` and `gateway-url`; pass a `context` only for a matrix of candidates,
+  and a single candidate omits it, so that its report name has no suffix.
 - `publish` needs every other job, runs only when all of them succeeded, verifies the evidence and publishes exactly once with
   `publish`: files need `contents: write` and `id-token: write` to record the release; with `images: 'true'` it also attests the images and needs `contents`, `packages`,
   `id-token` and `attestations` write permission, and no other. The earlier `publish-release` and `publish-image` are deprecated and still accepted.
 - The workflow starts only on `workflow_dispatch`, and no step runs Semantic Release itself.
+
+A candidate job with `id-token: write` can report any attestation, as it can already record any evidence.
 
 The check also requires `.github/release-artifacts.json` and rejects an own Semantic Release configuration. It judges structure
 only; what the candidate builds and verifies stays local.

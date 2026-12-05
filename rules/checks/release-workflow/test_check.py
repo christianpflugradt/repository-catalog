@@ -164,6 +164,11 @@ class ReleaseWorkflowTests(unittest.TestCase):
         self.assertTrue(changed(lambda d: job(d, "release-candidate").update(permissions={"packages": "write"})))
         self.assertEqual(changed(lambda d: job(d, "release-candidate").update(permissions={"contents": "read"})), [])
 
+    def test_candidate_may_hold_the_id_token_to_report_its_run(self) -> None:
+        self.assertEqual(changed(lambda d: job(d, "release-candidate").update(permissions={"contents": "read", "id-token": "write"})), [])
+        self.assertTrue(changed(lambda d: job(d, "release-candidate").update(permissions={"id-token": "write", "contents": "write"})))
+        self.assertTrue(changed(lambda d: job(d, "release-candidate").update(permissions={"id-token": "write", "attestations": "write"})))
+
     def test_jobs_outside_the_standard_names_are_rejected(self) -> None:
         self.assertTrue(changed(lambda d: cast("Json", d["jobs"]).pop("release-candidate")))
         self.assertTrue(changed(lambda d: cast("Json", d["jobs"]).update(**{"release-smoke": {"runs-on": "x", "timeout-minutes": 1}})))

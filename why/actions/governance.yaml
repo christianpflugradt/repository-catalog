@@ -15,10 +15,12 @@ principles:
   - principle: reproducibility
     how: The governor and its rules are the pinned ones of the repository, and the action installs nothing itself.
   - principle: frugality
-    how: One input, and it only exists for candidate matrices.
+    how: Two optional inputs; the context exists only for candidate matrices, and the gateway only for repositories on the platform.
 steps:
   - step: Run the governor at the release point with the repository's pinned installation, synchronizing the imports.
     why: The repository decides which governor and which rules apply, and the action only runs them.
+  - step: Publish the run to the gateway when a gateway is given, with the context of the candidate.
+    why: A matrix of candidates can be told apart in the ledger, and a failed delivery stays a warning.
   - step: Upload the report whatever the outcome.
     why: A failing run is the one whose report is needed.
 decisions:
@@ -30,13 +32,14 @@ decisions:
     why: The run's verdict is the governor's, and a missing report must not hide it by failing differently.
 supported_variations:
   - requirement: The candidate is built as a matrix of platforms, architectures or runtime versions.
-    why: Every entry verifies its own candidate and uploads its own report, and the target input keeps the report names apart.
+    why: Every entry verifies its own candidate and uploads its own report, and the context input keeps the report names and the ledger entries apart.
 out_of_scope:
   - description: Which rules apply at the release point and what they check.
     owner: the repository's rules and rule sets
   - description: Building, packaging and recording the candidate.
     owner: the candidate job and evidence
 limitations:
+  - A candidate job with id-token write can report any attestation, like it can already record any evidence.
   - The action verifies only what the rules of the release point verify, so a repository without such rules passes.
 placement: >-
   The way a candidate is verified is the same for every repository, while what is verified depends on the
@@ -47,7 +50,8 @@ revisit_when:
     A new requirement would need one more input. It is first weighed: unless it is a real edge case, it is
     solved here once instead of in a repository.
 inputs:
-  target: Names the matrix entry in the report name, so that several entries can upload a report in one run.
+  context: Names the matrix entry in the report name and in the ledger; optional, and a single candidate omits it.
+  gateway-url: The gateway origin that receives the report of the run; without it nothing is published.
 requirements:
   governor: The governor and its tools have to be installed by the job, because the action installs nothing.
 references:

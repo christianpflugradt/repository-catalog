@@ -1,5 +1,5 @@
 id = "release-workflow"
-version = "1.2"
+version = "1.3"
 name = "Release workflow"
 description = "The Release workflow calls the shared release workflows and actions in the shared standard structure"
 enabled = true
