@@ -27,6 +27,10 @@ on:
         description: Cache Gradle dependencies and wrapper distributions
         type: boolean
         default: false
+      cache-cargo-target:
+        description: Cache the compiled dependencies in the target directories next to Cargo.lock files
+        type: boolean
+        default: false
     secrets:
       GATEWAY_URL:
         description: Origin of the gateway that receives the attestation; without it, and on every ref but main, nothing is published
@@ -115,6 +119,27 @@ jobs:
             ${{ env.CARGO_HOME || '~/.cargo' }}/registry/cache
             ${{ env.CARGO_HOME || '~/.cargo' }}/git/db
           key: cargo-${{ inputs.runner }}-${{ runner.arch }}-${{ hashFiles('**/Cargo.lock') }}
+      - name: Locate Cargo target directories
+        if: inputs.cache-cargo-target && hashFiles('**/Cargo.lock') != ''
+        id: cargo-target
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            echo 'paths<<EOF'
+            git ls-files -z -- 'Cargo.lock' '**/Cargo.lock' | xargs -0 -n1 dirname | sed 's|$|/target|'
+            echo EOF
+            printf 'rustc=%s\n' "$(rustc -vV | sha256sum | cut -d' ' -f1)"
+          } >> "$GITHUB_OUTPUT"
+          echo 'CARGO_INCREMENTAL=0' >> "$GITHUB_ENV"
+      - name: Restore Cargo target directories
+        if: steps.cargo-target.outputs.paths != ''
+        id: cargo-target-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.cargo-target.outputs.paths }}
+          key: cargo-target-${{ inputs.runner }}-${{ runner.arch }}-${{ steps.cargo-target.outputs.rustc }}-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: cargo-target-${{ inputs.runner }}-${{ runner.arch }}-${{ steps.cargo-target.outputs.rustc }}-
       - name: Cache Gradle dependencies and wrapper distributions
         if: inputs.cache-gradle && hashFiles('**/gradle/wrapper/gradle-wrapper.properties') != ''
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -143,6 +168,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           PLEASE_GATEWAY_KEY: ${{ github.ref == 'refs/heads/main' && secrets.GATEWAY_KEY || '' }}
+      - name: Save Cargo target directories
+        if: github.ref == 'refs/heads/main' && steps.cargo-target.outputs.paths != '' && steps.cargo-target-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.cargo-target.outputs.paths }}
+          key: cargo-target-${{ inputs.runner }}-${{ runner.arch }}-${{ steps.cargo-target.outputs.rustc }}-${{ hashFiles('**/Cargo.lock') }}
       - name: Upload report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
