@@ -92,7 +92,7 @@ simplify = true
 ```
 
 Keep the repository's `format` task for writing the result, using the same scripts, for example
-`git ls-files -z '*.sh' | xargs -0 -r shfmt -w`. Add the extensionless scripts the task should
+`git ls-files -z --cached --others --exclude-standard '*.sh' | xargs -0 -r shfmt -w`. Add the extensionless scripts the task should
 format.
 
 ## Evidence
