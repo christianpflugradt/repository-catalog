@@ -75,8 +75,10 @@ class PrivateCiWorkflowTests(unittest.TestCase):
             changed(lambda d: section(d, "jobs", "check").update(secrets={**both, "GEMINI_API_KEY": "${{ secrets.GEMINI_API_KEY }}"}))
         )
 
-    def test_runner_input_must_be_versioned(self) -> None:
+    def test_runner_input_must_be_versioned_or_self_hosted(self) -> None:
         self.assertEqual(changed(lambda d: section(d, "jobs", "check").update({"with": {"runner": "ubuntu-26.04"}})), [])
+        self.assertEqual(changed(lambda d: section(d, "jobs", "check").update({"with": {"runner": "self-hosted"}})), [])
+        self.assertTrue(changed(lambda d: section(d, "jobs", "check").update({"with": {"runner": "strato"}})))
         self.assertTrue(changed(lambda d: section(d, "jobs", "check").update({"with": {"runner": "ubuntu-latest"}})))
 
     def test_matrix_fails(self) -> None:

@@ -19,7 +19,8 @@ and adds to `repository-conventions`. Why each rule and the set exist is recorde
     for the job permissions and optional attestation delivery. Only runs with `GATEWAY_URL` can publish.
     A failed delivery leaves the verdict intact. The workflow runs the checks without reviews, because reviews are
     advisory and call a paid model API, and limits the job to 5 minutes. An input `runner`, if set, names a versioned runner such
-    as `ubuntu-26.04` (default), and no job uses `strategy.matrix`. A versioned label instead of
+    as `ubuntu-26.04` (default) or the label `self-hosted` for the owner's own runner, which uses no allowance,
+    and no job uses `strategy.matrix`. A versioned label instead of
     `ubuntu-latest` keeps runner changes reviewable: Renovate proposes new runner versions as PRs,
     including the `runner` input of a calling job. Do not move to a runner that `jactionlint` does
     not know yet; the `workflow-syntax` check of `repository-conventions` fails such a PR on purpose.

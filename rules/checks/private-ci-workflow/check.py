@@ -134,7 +134,7 @@ def run(argv: list[str], name: str, violations: Callable[[dict[str, object]], li
     return 1 if found else 0
 
 
-RUNNER = re.compile(r"(?:ubuntu|macos|windows)-\d+(?:\.\d+)*")
+RUNNER = re.compile(r"(?:ubuntu|macos|windows)-\d+(?:\.\d+)*|self-hosted")
 EVENTS = {"pull_request", "push", "workflow_dispatch"}
 GOVERNANCE = "christianpflugradt/repository-catalog"
 CHECK = ".github/workflows/ci-check-private.yml"
@@ -158,7 +158,7 @@ def check_violations(job: dict[str, object]) -> list[str]:
         found.append("job check must not define its own steps; the shared workflow runs the checks")
     inputs = as_dict(job.get("with"))
     if inputs.get("runner") is not None and not RUNNER.fullmatch(str(inputs["runner"])):
-        found.append(f"input runner must name a versioned runner such as ubuntu-26.04, not {inputs['runner']!r}")
+        found.append(f"input runner must name a versioned runner such as ubuntu-26.04 or self-hosted, not {inputs['runner']!r}")
     if as_dict(job.get("secrets")) not in ({}, GATEWAY_URL, GATEWAY_URL | GATEWAY_KEY):
         found.append(f"{SECRETS_SCOPE} {SECRETS_REASON}")
     if "matrix" in as_dict(job.get("strategy")):
