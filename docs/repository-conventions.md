@@ -63,9 +63,6 @@ indent_size = 2
 
 [*.md]
 trim_trailing_whitespace = false
-
-[Makefile]
-indent_style = tab
 ```
 
 Keys and values are compared case-insensitively; comments, order and spacing do not matter.

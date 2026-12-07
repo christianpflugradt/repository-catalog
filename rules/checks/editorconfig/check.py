@@ -70,7 +70,6 @@ BASELINE: dict[str | None, dict[str, str]] = {
         "indent_size": "2",
     },
     "*.md": {"trim_trailing_whitespace": "false"},
-    "Makefile": {"indent_style": "tab"},
 }
 
 

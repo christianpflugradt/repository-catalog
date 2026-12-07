@@ -16,8 +16,6 @@ conditions:
     rationale: This is the common baseline all repositories agree on.
   - statement: For Markdown, trailing whitespace is not trimmed.
     rationale: In Markdown, trailing spaces can mean a line break.
-  - statement: For Makefile, indentation uses tabs.
-    rationale: Make requires tabs, and without this section the baseline for all files would break Makefiles.
   - statement: Further sections and properties are allowed.
     rationale: File-type specific settings, such as four spaces for some languages, are the repository's own decision.
 success_criteria:

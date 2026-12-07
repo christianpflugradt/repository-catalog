@@ -1,5 +1,5 @@
 id = "editorconfig"
-version = "1.0"
+version = "1.1"
 name = "EditorConfig"
 description = "A root .editorconfig defines the shared formatting baseline"
 enabled = true

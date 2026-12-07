@@ -46,18 +46,17 @@ class BaselineTests(unittest.TestCase):
         text = (
             "; c\nROOT=True\n[*]\nCharset = UTF-8\nend_of_line=lf\ninsert_final_newline = true\n"
             "trim_trailing_whitespace = true\nindent_style = space\nindent_size = 2\n"
-            "[*.md]\ntrim_trailing_whitespace = false\n[Makefile]\nindent_style = tab\n"
+            "[*.md]\ntrim_trailing_whitespace = false\n"
         )
         self.assertEqual(mod.violations(text), [])
 
     def test_deviations_are_reported(self) -> None:
         cases: dict[str, int] = {
-            "root = true\n": 3,
+            "root = true\n": 2,
             BASELINE.replace("root = true", "root = false"): 1,
             BASELINE.replace("indent_size = 2", "indent_size = 4"): 1,
             BASELINE.replace("indent_size = 2\n", ""): 1,
             BASELINE.replace("[*.md]", "[*.txt]"): 1,
-            BASELINE.replace("indent_style = tab", "indent_style = space"): 1,
         }
         for text, count in cases.items():
             with self.subTest(text=text):
