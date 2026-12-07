@@ -78,7 +78,7 @@ linter for that.
 
 Repositories share one task vocabulary through [mise](https://mise.jdx.dev/), so every
 repository answers the same commands. The blocking `mise-baseline` Check requires the root
-`mise.toml` to pin the Please Behave governor under `[tools]` and to define two tasks.
+`mise.toml` to pin the Please Behave governor under `[tools]` and to define the task `format`.
 `pre-commit` and `check` read the working tree. A missing file, tool or task returns FAIL (1);
 an unreadable or invalid file returns ERROR (2).
 
@@ -89,10 +89,6 @@ an unreadable or invalid file returns ERROR (2).
 [tasks.format]
 description = "Format all source files"
 run = "<formatters>"
-
-[tasks.verify]
-description = "Run the deterministic Please Behave checks and stop at the first blocker"
-run = "please run --at pre-push --checks-only --fail-fast"
 ```
 
 - `format` rewrites every formatted file type of the repository. It is a convenience for
@@ -101,13 +97,10 @@ run = "please run --at pre-push --checks-only --fail-fast"
   `ruff format --check`), so they run in parallel on their own files. A repository
   without a formatter may print a not-implemented message instead of leaving the task out.
   Splitting it into per-language tasks is the repository's own choice.
-- `verify` is the quick diagnosis: it skips Reviews and stops at the first blocker, which the
-  complete `pre-push` hook and `check` do not. It never replaces them. The name avoids the
-  `check` execution point, which does more.
 - A task counts when it has a non-empty `run` or `depends`. File tasks outside `mise.toml`
   are not recognized. Any other tool, such as `gh`, a formatter or a language runtime, is the
   repository's own decision and is not inspected.
-- Add tasks beyond the baseline only for a good reason. Feedback comes from Git hooks and `verify`,
+- Add tasks beyond the baseline only for a good reason. Feedback comes from Git hooks,
   so a task that repeats a rule's command, such as `lint` or `test`, does not belong. Good reasons
   are an action without hook feedback (starting the application, publishing a preview), an artifact
   to produce, a command a workflow calls, or a feedback loop that is too long for the hooks. Discuss

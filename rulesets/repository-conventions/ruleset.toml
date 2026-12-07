@@ -1,5 +1,5 @@
 id = "repository-conventions"
-version = "3.4"
+version = "3.5"
 name = "Baseline"
 description = "Lightweight repository conventions for local commits and CI"
 run_at = ["pre-commit", "check"]

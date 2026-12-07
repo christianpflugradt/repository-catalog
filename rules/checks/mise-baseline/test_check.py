@@ -37,15 +37,12 @@ VALID = f"""[tools]
 [tasks.format]
 run = "cargo fmt"
 
-[tasks.verify]
-run = "echo not implemented"
-
 [tasks."ci:setup"]
 run = ["npm ci"]
 """
 
 
-def violations(text: str, tools: Sequence[str] = (GOVERNOR,), tasks: Sequence[str] = ("format", "verify")) -> list[str]:
+def violations(text: str, tools: Sequence[str] = (GOVERNOR,), tasks: Sequence[str] = ("format",)) -> list[str]:
     document: dict[str, object] = tomllib.loads(text)
     return mod.violations(document, tools, tasks)
 
@@ -55,19 +52,19 @@ class DetectionTests(unittest.TestCase):
         self.assertEqual(violations(VALID), [])
 
     def test_placeholder_shorthand_and_dependencies_count(self) -> None:
-        text = VALID + '\n[tasks.release]\ndepends = ["verify"]\n'
+        text = VALID + '\n[tasks.release]\ndepends = ["format"]\n'
         self.assertEqual(violations(text, tasks=("release",)), [])
         self.assertEqual(violations('[tasks]\nformat = "cargo fmt"\n', tools=(), tasks=("format",)), [])
 
     def test_missing_or_empty_entries_are_reported(self) -> None:
         cases = {
-            "": 3,
+            "": 2,
             VALID.replace(GOVERNOR, "other"): 1,
             VALID.replace('[tasks.format]\nrun = "cargo fmt"\n', ""): 1,
             VALID.replace('run = "cargo fmt"', 'run = ""'): 1,
             VALID.replace('run = "cargo fmt"', "description = 'x'"): 1,
             VALID.replace('run = "cargo fmt"', "run = []"): 1,
-            "[tools]\n[tasks]\n": 3,
+            "[tools]\n[tasks]\n": 2,
         }
         for text, count in cases.items():
             with self.subTest(text=text):

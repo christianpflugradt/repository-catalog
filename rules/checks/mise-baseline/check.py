@@ -1,4 +1,4 @@
-"""Require the Please Behave version pin and the format and verify tasks in the root mise.toml."""
+"""Require the Please Behave version pin and the format task in the root mise.toml."""
 
 import json
 import stat
@@ -68,7 +68,7 @@ def read_file(selected: str, name: str) -> bytes | None:
 
 TARGET = "mise.toml"
 TOOLS: tuple[str, ...] = ("github:please-behave/cli",)
-TASKS: tuple[str, ...] = ("format", "verify")
+TASKS: tuple[str, ...] = ("format",)
 
 
 def filled(value: object) -> bool:
