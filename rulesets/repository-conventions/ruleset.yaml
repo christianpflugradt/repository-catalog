@@ -27,6 +27,8 @@ rules:
     role: Finds mistakes in GitHub workflows, which almost every repository has, before the push.
   - rule: rule-registration-workflow
     role: Checks that GitHub repositories with their own rules can register committed versions.
+  - rule: rule-versions
+    role: Requires a new version in the same change whenever a Rule or Rule Set changes, before the push.
   - rule: todo-tracking
     role: Keeps open work in the issue tracker by requiring an issue link on every TODO and FIXME.
   - rule: agents-size
@@ -63,7 +65,7 @@ execution_points: >-
   The rules run at pre-commit and check, so that they work through Git hooks alone
   and CI repeats the same checks. Duplicate source runs at pre-push and check because it scans
   the whole repository. The two commit rules run at commit-msg because the
-  message they judge exists only there. The review of AGENTS.md runs only at check
+  message they judge exists only there. Rule versions runs at pre-commit, pre-push and check so a missing version is caught before CI. The review of AGENTS.md runs only at check
   to avoid the cost of model calls. Registration setup and TODO tracking are checked at check to keep commit hooks short.
 references:
   - docs/repository-conventions.md

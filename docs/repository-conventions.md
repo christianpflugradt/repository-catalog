@@ -1,9 +1,9 @@
 # Repository conventions
 
 The `rulesets/repository-conventions` set runs at `pre-commit` and `check`
-with per-reference overrides for the two `commit-msg` rules and the `duplicate-source`
-Check at `pre-push` and `check`. It requires
-Please Behave 0.8.0 or later. It contains the `agents-size`, `editorconfig`, `mise-baseline`, `mise-setup`, `renovate-baseline`, `todo-tracking` and `workflow-syntax` Checks, a deterministic
+with per-reference overrides for the two `commit-msg` rules, the `duplicate-source`
+Check at `pre-push` and `check` and the `rule-versions` Check at all three. It requires
+Please Behave 0.8.0 or later. It contains the `agents-size`, `editorconfig`, `mise-baseline`, `mise-setup`, `renovate-baseline`, `rule-versions`, `todo-tracking` and `workflow-syntax` Checks, a deterministic
 commit syntax Check, an advisory wording Review and an advisory `AGENTS.md` quality Review.
 
 ## Duplicate source
@@ -228,6 +228,31 @@ no parameters.
 The blocking `workflow-syntax` Check runs `jactionlint --profile correctness` on the repository's GitHub workflows, in any
 repository that has them. It needs `jactionlint` on `PATH`, which `rulesets/repository-conventions/mise.toml` provides. Issues return FAIL; a missing tool
 returns ERROR.
+
+## Rule versions
+
+The blocking `rule-versions` Check enforces [Rule versioning](rule-versioning.md) before the
+push. It fails when a file under a Rule directory changed and the `version` in its `rule.toml`
+did not, and when a Rule Set's `ruleset.toml` or `ruleset.yaml` changed, or a member Rule's
+version changed, and the Set's `version` did not. Rule directories are `.please/checks/*/`,
+`.please/reviews/*/`, `rules/checks/*/` and `rules/reviews/*/`; Rule Sets are `rulesets/*/`. A new
+Rule or Set, a change outside these directories and a repository without Rules pass.
+
+It runs at `pre-commit`, `pre-push` and `check` and compares:
+
+- `pre-commit`: the staged change with `HEAD`; a repository without a commit passes.
+- `pre-push`: `HEAD` with `@{upstream}`, falling back to `origin/main`.
+- `check`: the working tree, including untracked files, with `origin/main`.
+
+A missing base reference is an ERROR, so fetch `origin/main` before running `check` in a fresh
+clone. The check needs only Python 3.11+ and Git and makes no network calls.
+
+It sees only Git state, not what the gateway has registered. It prevents changed content with an
+unchanged version, but cannot detect a `conflict` against a version registered from content that is
+not in the compared history.
+
+Measured in this catalog (53 Rules, 10 Rule Sets): about 0.1 s at `pre-commit` and `pre-push` and
+0.3 to 0.4 s at `check` when Rule Sets changed. Without Rule or Rule Set changes it makes only two or three Git calls.
 
 ## TODO tracking
 

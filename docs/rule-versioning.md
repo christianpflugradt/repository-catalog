@@ -11,7 +11,8 @@ Each Rule Set declares `version = "A.B"` and a short display `name` in
 `ruleset.toml`. Start new sets at `1.0`. Raise the set version in the same commit
 whenever a member rule's version changes, the membership changes or the set's
 registered text changes, such as its name, description or knowledge in `ruleset.yaml`.
-Otherwise the ledger answers `conflict`. The set version follows the same `A.B` rules as
+Otherwise the ledger answers `conflict`.
+The [`rule-versions`](repository-conventions.md#rule-versions) Check of the baseline enforces both rules locally. The set version follows the same `A.B` rules as
 a rule version.
 
 The **Register rules** workflow runs on pushes to `main` that touch the

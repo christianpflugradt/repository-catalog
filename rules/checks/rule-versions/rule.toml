@@ -1,0 +1,9 @@
+id = "rule-versions"
+version = "1.0"
+name = "Rule versions"
+description = "Changed Rules and Rule Sets declare a new version in the same change"
+enabled = true
+
+[check]
+command = "python3 -B @rule/check.py @context"
+timeout_seconds = 15
