@@ -120,6 +120,7 @@ See complete import examples, parameters, evidence boundaries and limitations:
 - [Kotlin stack, format and lint with Gradle](docs/kotlin.md)
 - [Compatibility and path migration](docs/migration.md)
 - [Rule versioning and registration](docs/rule-versioning.md)
+- [Writing and changing Rules](docs/writing-rules.md)
 - [Shared Renovate governor preset](docs/governor-updates.md)
 - [Shared mise tasks](docs/mise-tasks.md)
 - [Shared mise tools](docs/mise-tools.md)
