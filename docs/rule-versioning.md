@@ -34,3 +34,15 @@ with versioned rules, and 0.23.0 or newer for revisions whose Rule Sets declare 
 and `name`. Existing full commit pins keep pointing to the same
 definitions. When using the catalog's Renovate presets, the consumer's
 `please sync` check gates the catalog update until the governor can read it.
+
+## Rule authors
+
+A Check reads the run context from the path its `check.command` receives as `@context`. The
+Please Behave [run context document](https://github.com/please-behave/cli/blob/main/why/contracts/run-context/document.md)
+and its [JSON schema](https://github.com/please-behave/cli/blob/main/why/contracts/run-context/context.schema.json)
+define its fields.
+
+The `[[imports]]` in `.please/config.toml` pin this repository's own Rule Sets to a full commit.
+A changed Rule therefore does not govern this repository until a later commit moves the pin, and
+until then the repository's own files must satisfy the old Rule. When a change removes a
+requirement, keep what the old Rule still demands, such as a section of `.editorconfig`.
