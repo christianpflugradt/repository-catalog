@@ -23,6 +23,8 @@ rules:
     role: Gives every repository the same way to set up a checkout.
   - rule: renovate-baseline
     role: Keeps pins and dependencies up to date automatically.
+  - rule: rule-commands
+    role: Keeps local Rules on the real tool, without mise tasks or a test task.
   - rule: workflow-syntax
     role: Finds mistakes in GitHub workflows, which almost every repository has, before the push.
   - rule: rule-registration-workflow

@@ -3,7 +3,7 @@
 The `rulesets/repository-conventions` set runs at `pre-commit` and `check`
 with per-reference overrides for the two `commit-msg` rules, the `duplicate-source`
 Check at `pre-push` and `check` and the `rule-versions` Check at all three. It requires
-Please Behave 0.8.0 or later. It contains the `agents-size`, `editorconfig`, `mise-baseline`, `mise-setup`, `renovate-baseline`, `rule-versions`, `todo-tracking` and `workflow-syntax` Checks, a deterministic
+Please Behave 0.8.0 or later. It contains the `agents-size`, `editorconfig`, `mise-baseline`, `mise-setup`, `renovate-baseline`, `rule-commands`, `rule-versions`, `todo-tracking` and `workflow-syntax` Checks, a deterministic
 commit syntax Check, an advisory wording Review and an advisory `AGENTS.md` quality Review.
 
 ## Duplicate source
@@ -113,6 +113,24 @@ The blocking `mise-setup` Check requires a `setup` task in the root `mise.toml`,
 `npm ci`, so that `mise install` followed by `mise setup` sets up a checkout. It is not specific to CI. A repository
 without dependencies may print a not-implemented message instead of leaving the task out. The Check needs Python
 3.11+ for `tomllib` and takes no parameters.
+
+## Rule commands
+
+The blocking `rule-commands` Check keeps local Rules on the tool they check. It fails when the
+`check.command` of any `.please/checks/*/rule.toml` runs a mise task (`mise run`, `mise r` or
+`mise tasks run`, also inside a shell wrapper) or when a script of the Rule that the command names
+does. `mise exec -- ...` is allowed: it only puts the pinned tools on the path. It also fails when the
+root `mise.toml` defines a task named `test`. The pre-push Rule runs the whole suite, while an agent
+runs only the tests of the code it changed; a `test` task invites running everything by hand. `lint`
+and other task names, such as `test-ui`, are not affected.
+
+Each local Rule runs exactly one command, and a repository with independent components, such as a
+TypeScript frontend and a Rust backend, has one Rule per component. The Check does not verify this,
+because one command cannot be told apart from a bundle without parsing shell. A `mise run` hidden behind
+a script that the Rule does not ship is not found. Rule directories of this catalog are not checked.
+
+An invalid `rule.toml` or `mise.toml` is an ERROR. It runs at `pre-commit` and `check`, needs Python 3.11+
+and takes no parameters. Measured in this catalog: about 0.08 s per run.
 
 ## CI dependency caches
 
@@ -456,7 +474,7 @@ Please Behave sends the whole commit message with line numbers and, because the 
 judgment to the header. The CLI validates cited lines and message stability. No comparison with
 the actual change occurs.
 These rules do not inspect commit ranges or PR titles. The Review runs only at
-`commit-msg`, not in CI `check`, pre-push or release readiness. The deterministic `agents-size`, `editorconfig`, `mise-baseline`, `mise-setup`, `renovate-baseline`, `workflow-syntax` Checks run at `pre-commit` and `check`.
+`commit-msg`, not in CI `check`, pre-push or release readiness. The deterministic `agents-size`, `editorconfig`, `mise-baseline`, `mise-setup`, `renovate-baseline`, `rule-commands`, `workflow-syntax` Checks run at `pre-commit` and `check`.
 
 A direct `please run --at commit-msg` or offline preview has no Git message
 argument and cannot run this set. Use a real Git commit/amend after setup, then

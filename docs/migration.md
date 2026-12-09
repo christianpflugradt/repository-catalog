@@ -115,3 +115,11 @@ such as JSON or log escaping, so new findings can appear there. Share duplicated
 a documented [path exception](repository-conventions.md#duplicate-source) for intentional
 copies and for tests in unconventional locations. The exceptions file keeps its format. A
 documentation-only repo with no supported tracked sources passes without an exceptions file.
+
+## Local Rules without mise tasks
+
+`rulesets/repository-conventions` gained the `rule-commands` Check. A consumer that adopts it
+through the Renovate update of the catalog pin must make each local Rule in `.please/checks/*/`
+call the real tool, such as the test runner, instead of `mise run ...`, and delete a `test` task
+from the root `mise.toml`. `mise exec -- ...` stays allowed. Give each independent component its
+own Rule. Agents run only the tests of the code they changed.

@@ -10,7 +10,7 @@ ACTION = Path("actions/release")
 def main() -> int:
     if not (ACTION / "node_modules").is_dir():
         # Missing dependencies are a tooling problem, not a verdict about the tests.
-        print("ERROR: run `mise run setup` to install the locked release action dependencies", file=sys.stderr)
+        print("ERROR: set up the checkout with `mise setup` to install the locked release action dependencies", file=sys.stderr)
         return 2
     return 1 if subprocess.run(["node", "--test", str(ACTION)], check=False).returncode else 0
 

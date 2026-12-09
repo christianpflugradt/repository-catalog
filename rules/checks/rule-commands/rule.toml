@@ -1,0 +1,9 @@
+id = "rule-commands"
+version = "1.0"
+name = "Rule commands"
+description = "Local Rules call tools directly and the repository defines no test task"
+enabled = true
+
+[check]
+command = "python3 @rule/check.py @context"
+timeout_seconds = 30

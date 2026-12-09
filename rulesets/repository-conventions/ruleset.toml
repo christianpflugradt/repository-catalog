@@ -1,5 +1,5 @@
 id = "repository-conventions"
-version = "3.6"
+version = "3.7"
 name = "Baseline"
 description = "Lightweight repository conventions for local commits and CI"
 run_at = ["pre-commit", "check"]
@@ -10,6 +10,7 @@ rules = [
   "rules/checks/mise-baseline",
   "rules/checks/mise-setup",
   "rules/checks/renovate-baseline",
+  "rules/checks/rule-commands",
   "rules/checks/workflow-syntax",
   { id = "rules/checks/rule-registration-workflow", run_at = ["check"] },
   { id = "rules/checks/rule-versions", run_at = ["pre-commit", "pre-push", "check"] },

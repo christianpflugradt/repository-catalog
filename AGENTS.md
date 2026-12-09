@@ -11,8 +11,8 @@
 - Group rulesets by shared repository attributes and execution points. Extend an
   existing bundle when both match; do not create one ruleset per check.
 - Repository conventions apply to every repo: public/private, software,
-  documentation or personal coaching. Conventional Commits and the `AGENTS.md`
-  size limit belong here. Keep this baseline lightweight: it runs at `pre-commit`
+  documentation or personal coaching. Conventional Commits, the `AGENTS.md`
+  size limit and local Rules that call tools directly, without mise tasks, belong here. Keep this baseline lightweight: it runs at `pre-commit`
   and `check`, with commit rules at `commit-msg`, duplicate code at `pre-push` and
   `check`, and rule versions at `pre-commit`, `pre-push` and `check`. It works through Git hooks without requiring CI.
 - Open-source software adds approved licenses and the shared CI and Statistics workflow

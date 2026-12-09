@@ -1,0 +1,30 @@
+purpose: >-
+  Keep local Rules on the real tool they check and keep the full test suite out of reach of a wrapper task.
+problem: >-
+  A Rule whose command goes through a mise task hides what runs, forces the Rule and mise.toml to change
+  together and teaches agents to call the wrapper. A test task invites running the whole suite by hand,
+  where an agent should run only the tests of the code it changed.
+value: >-
+  Every local Rule shows the command it runs, and agents run focused tests instead of the full suite.
+conditions:
+  - statement: No command of a local Rule in .please/checks runs a mise task, with mise run, mise r or mise tasks run, also inside a shell wrapper or a script of the Rule.
+    rationale: The Rule calls the real tool directly. mise exec only puts the pinned tools on the path and is allowed.
+  - statement: The root mise.toml defines no task named test.
+    rationale: The pre-push Rule runs the whole suite; a test task invites running it by hand. Other task names, such as lint or test-ui, are not affected.
+success_criteria:
+  - A Rule command with mise run, mise r or mise tasks run fails, also inside sh -c.
+  - A script of the Rule named in its command that runs a mise task fails.
+  - A test task in mise.toml fails.
+  - mise exec, a direct runner, a task named test-ui and a repository without local Rules pass.
+  - An unreadable or invalid rule.toml or mise.toml is an ERROR.
+out_of_scope:
+  - description: Task names other than test.
+  - description: Rule directories of the catalog itself, since consumers import them as Rules.
+limitations:
+  - Only the check.command of .please/checks/*/rule.toml, the files of the Rule directory it names and the root mise.toml are read.
+  - A mise run hidden behind a script that the Rule does not ship is not found.
+  - That each local Rule runs exactly one command is a convention for the Rule author and is not verified, because one command cannot be told apart from a bundle without parsing shell.
+placement: >-
+  Every repository may have local Rules and a mise.toml, so the convention belongs in the baseline.
+references:
+  - docs/repository-conventions.md
