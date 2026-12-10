@@ -1,6 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Keep the published Please Behave governor, the Please Behave action and the pinned shared revisions current after successful CI.",
+  "description": "Keep the published Please Behave governor, the Please Behave action and the pinned shared revisions current after successful CI, and raise OSV-based vulnerability fix PRs.",
+  "osvVulnerabilityAlerts": true,
   "customManagers": [
     {
       "customType": "regex",

@@ -224,7 +224,8 @@ ERROR (2).
   Actions entry needs only `!please-behave/action`, because the governor is a mise tool that no
   GitHub Actions rule can match.
 - An entry with `automerge` set to `true` covers at least `minor` and `patch` and not `major`, so
-  major updates stay manual. `pin` and `digest` are optional.
+  major updates stay manual. `pin` and `digest` are optional. Vulnerability-fix PRs from the governor
+  preset follow this entry and skip the cooldown, see [vulnerability fixes](governor-updates.md#vulnerability-fixes).
 
 Exclude them the same way from any other rule with a cooldown that could match them, as the
 [governor preset](governor-updates.md) explains; the Check inspects only the two entries above. It reads the file, not Renovate's merged

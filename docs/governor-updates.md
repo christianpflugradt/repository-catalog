@@ -60,6 +60,25 @@ workflow revision with the trust step fails on a governor that predates `please 
 When changing a `ref` by hand, run `please sync --yes` before committing; until the new
 revision is validated, hooks reject it with "external import has no validated revision".
 
+## Vulnerability fixes
+
+The preset sets `osvVulnerabilityAlerts: true`, so Renovate opens fix PRs from the
+[OSV.dev](https://osv.dev/) database, including RUSTSEC advisories without a GitHub
+advisory alias. This does not depend on the GitHub Dependabot alerts of the repository, which
+`vulnerabilityAlerts` needs. The OSV database is downloaded and queried offline, so no token or
+app permission is required. Renovate documents the option as experimental.
+
+- Renovate looks up only direct dependencies in OSV (`pep621`/uv is the exception). A vulnerable
+  transitive dependency of Cargo, npm or Gradle still arrives through lock file maintenance, or
+  through a Dependabot alert where those are enabled.
+- Vulnerability fixes bypass the `minimumReleaseAge` of a repository, schedules and the rate limits,
+  because the defaults of `vulnerabilityAlerts` set `minimumReleaseAge: null`, `rangeStrategy:
+  update-lockfile` and `schedule: []`. A fix inside the declared range changes only the lock file.
+  Set `vulnerabilityAlerts.minimumReleaseAge` in a repository to wait for fixes as well.
+- Fixes automerge only through the existing minor/patch `automerge` rule of the repository, so a
+  major vulnerability fix stays a manual PR.
+- `dependencyDashboard.osvVulnerabilitySummary` is independent and only lists findings.
+
 ## Content-aware tracking
 
 To update only when imported package content changes, add
