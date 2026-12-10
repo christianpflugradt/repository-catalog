@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import datetime as dt
 import io
 import json
 import os
@@ -170,6 +171,103 @@ class ReportTests(unittest.TestCase):
 
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(mod.guarded(crash, []), 2)
+
+
+NOW = dt.date(2026, 12, 10)
+
+
+class SuppressionTests(unittest.TestCase):
+    """Requirements: the shared, time-limited suppression of dependency audit findings."""
+
+    def run_report(self, findings: Sequence[Finding], toml: str | None, severity: str = "low", *, error: bool = False) -> tuple[int, str]:
+        with tempfile.TemporaryDirectory() as scratch:
+            directory = Path(scratch)
+            status = "error" if error else "complete"
+            _ = (directory / "npm.json").write_text(json.dumps(mod.document("npm", status, list(findings))))
+            suppressions = directory / "suppressions.toml"
+            if toml is not None:
+                _ = suppressions.write_text(toml)
+            summary = directory / "summary.md"
+            with patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(summary)}), contextlib.redirect_stdout(io.StringIO()):
+                code = mod.report(directory, severity, suppressions if toml is not None else None, NOW)
+            return code, summary.read_text()
+
+    def entry(self, identifier: str = "GHSA-x", until: str = "2027-03-01", extra: str = "") -> str:
+        return f'[[suppression]]\nid = "{identifier}"\nreason = "bundled in a tool"\nuntil = {until}\n{extra}'
+
+    def test_a_live_suppression_keeps_the_finding_visible_and_out_of_the_verdict(self) -> None:
+        code, text = self.run_report([finding("high")], self.entry())
+        self.assertEqual(code, 0)
+        self.assertIn("## Suppressed findings", text)
+        self.assertIn("| GHSA-x | p 1 | bundled in a tool | 2027-03-01 |", text)
+
+    def test_a_live_suppression_also_covers_unknown_severity(self) -> None:
+        self.assertEqual(self.run_report([finding("unknown")], self.entry(), "critical")[0], 0)
+
+    def test_an_alias_matches_without_regard_to_case(self) -> None:
+        item = finding("high", "npm-1")
+        item["aliases"] = ["GHSA-x"]
+        self.assertEqual(self.run_report([item], self.entry("ghsa-X"))[0], 0)
+
+    def test_an_expired_suppression_counts_again_and_says_so(self) -> None:
+        code, text = self.run_report([finding("high")], self.entry(until="2026-12-09"))
+        self.assertEqual(code, 1)
+        self.assertIn("GHSA-x expired on 2026-12-09", text)
+        self.assertEqual(self.run_report([finding("high")], self.entry(until="2026-12-10"))[0], 0)
+
+    def test_an_entry_without_a_finding_is_a_warning_and_never_a_failure(self) -> None:
+        code, text = self.run_report([finding("high", "GHSA-other")], self.entry(), "critical")
+        self.assertEqual(code, 0)
+        self.assertIn("matches no finding in any scan; the entry can be removed", text)
+        self.assertIn("expired on 2026-12-01 and matches no finding", self.run_report([], self.entry(until="2026-12-01"))[1])
+
+    def test_no_claim_of_an_unused_entry_when_a_scan_failed(self) -> None:
+        code, text = self.run_report([], self.entry(), error=True)
+        self.assertEqual(code, 2)
+        self.assertNotIn("can be removed", text)
+
+    def test_packages_restrict_an_entry_by_name_or_name_and_version(self) -> None:
+        item = finding("high")
+        item["packages"] = ["tar 6.0", "glob 7.0"]
+        self.assertEqual(self.run_report([item], self.entry(extra='packages = ["tar"]'))[0], 1)
+        self.assertEqual(self.run_report([item], self.entry(extra='packages = ["tar", "glob 7.0"]'))[0], 0)
+        code, text = self.run_report([finding("high")], self.entry(extra='packages = ["other"]'))
+        self.assertEqual(code, 1)
+        self.assertIn("matches no finding", text)
+
+    def test_a_defective_file_fails_the_report_and_is_never_applied_partially(self) -> None:
+        good = self.entry()
+        defects = {
+            "no until": '[[suppression]]\nid = "A"\nreason = "r"\n',
+            "quoted until": self.entry(until='"2027-03-01"'),
+            "no reason": '[[suppression]]\nid = "A"\nuntil = 2027-03-01\n',
+            "blank reason": self.entry().replace("bundled in a tool", "  "),
+            "no id": '[[suppression]]\nreason = "r"\nuntil = 2027-03-01\n',
+            "too far": self.entry(until="2027-06-12"),
+            "unknown key": self.entry(extra='note = "x"\n'),
+            "bad packages": self.entry(extra='packages = "tar"\n'),
+            "not toml": "[[suppression",
+            "wrong table": "[suppress]\nid = 1\n",
+        }
+        for name, defect in defects.items():
+            with self.subTest(name):
+                code, text = self.run_report([finding("high")], good + "\n" + defect)
+                self.assertEqual(code, 2)
+                self.assertIn("suppression file is invalid", text)
+                self.assertNotIn("## Suppressed findings", text)
+
+    def test_the_latest_allowed_date_is_accepted(self) -> None:
+        latest = NOW + dt.timedelta(days=183)
+        self.assertEqual(self.run_report([finding("high")], self.entry(until=latest.isoformat()))[0], 0)
+        too_late = latest + dt.timedelta(days=1)
+        self.assertEqual(self.run_report([finding("high")], self.entry(until=too_late.isoformat()))[0], 2)
+
+    def test_a_missing_file_changes_nothing_but_a_named_missing_file_is_an_error(self) -> None:
+        with tempfile.TemporaryDirectory() as scratch, patch.object(mod, "DEFAULT_SUPPRESSIONS", Path(scratch) / "none.toml"):
+            self.assertEqual(mod.load_suppressions(None, NOW), [])
+            with self.assertRaises(ValueError):
+                _ = mod.load_suppressions(Path(scratch) / "named.toml", NOW)
+        self.assertEqual(self.run_report([finding("high")], None)[0], 1)
 
 
 if __name__ == "__main__":

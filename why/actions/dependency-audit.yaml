@@ -9,7 +9,7 @@ value: >-
   repository scans.
 principles:
   - principle: predictability
-    how: A scan that cannot complete is a technical error and never a clean result, no report at all is an error, and findings of unknown severity always fail.
+    how: A scan that cannot complete is a technical error and never a clean result, no report at all is an error, and findings of unknown severity always fail, unless a live suppression covers them.
   - principle: consistency
     how: One report format, one summary and one failure rule for all ecosystems and repositories.
   - principle: stability
@@ -32,6 +32,11 @@ decisions:
     why: A repository decides deliberately which findings it accepts, and an unknown severity cannot be accepted by a threshold.
   - decision: A scan that is not recorded does not exist for the report, so a report without any scan fails.
     why: A repository must never pass by scanning nothing; whoever audits nothing states that by having no audit workflow.
+  - decision: A repository may suppress a finding in one file, only with a reason and an expiry at most six months ahead.
+    why: Some findings cannot be removed by an update, and a suppression without an end silently ages, so it returns to review.
+    rejected: Each ecosystem's own mechanism, because they differ and only OWASP's has an expiry.
+  - decision: An invalid suppression file fails the report, and an entry that matches nothing is only a warning.
+    why: A file that is partly applied or ignored hides findings unnoticed, while an entry for a replaced dependency just needs removing.
 out_of_scope:
   - description: Scanning, and installing the scanner tools.
     owner: the audit actions and the repository's workflow
@@ -51,6 +56,7 @@ revisit_when:
     added only when several repositories repeat it.
 inputs:
   fail-on: The lowest severity that fails the run; the repository states it.
+  suppressions: The path of the suppression file, which defaults to .please/audit-suppressions.toml and may be absent.
   extra-report-paths: Further files that are uploaded with the reports and never judged, such as a scanner's own HTML report.
 requirements:
   Python: The tooling is a Python program using only the standard library.
