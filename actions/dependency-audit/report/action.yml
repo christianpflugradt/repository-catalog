@@ -5,7 +5,7 @@ inputs:
     description: Lowest severity that fails the run, one of low, medium, high or critical; findings of unknown severity always fail
     required: true
   suppressions:
-    description: Path of the suppression file, relative to the workspace; empty uses .please/audit-suppressions.toml when it exists. A named file must exist
+    description: Path of the suppression file, relative to the workspace; empty uses .github/dependency-audit-suppressions.toml when it exists. A named file must exist
     default: ''
   extra-report-paths:
     description: Newline-separated further files that are uploaded with the reports and never judged

@@ -25,7 +25,7 @@ The `rulesets/security` set runs four blocking checks at `check` and `pre-push`:
     - At least one job `audit` or `audit-<name>`, which calls at least one audit action of `actions/dependency-audit`
       (`npm`, `cargo`, `python`, `owasp`) and ends with its `report` action. All calls are pinned to the same full commit
       SHA, `report` runs with `if: ${{ !cancelled() }}` and takes `fail-on: ${{ env.AUDIT_FAIL_ON }}`. Python projects are
-      audited from their `uv.lock`. The optional `.please/audit-suppressions.toml` is validated by `report` on every run
+      audited from their `uv.lock`. The optional `.github/dependency-audit-suppressions.toml` is validated by `report` on every run
       (see the action's README), not by this rule. Top-level `permissions` are exactly `contents: read` and no job grants
       a write permission. Every `actions/checkout` sets `persist-credentials: false`, and every job sets `timeout-minutes`.
   - `none` declares that the repository has no dependencies. The rule then fails when any tracked or nonignored file in

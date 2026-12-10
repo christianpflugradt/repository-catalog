@@ -56,7 +56,7 @@ revisit_when:
     added only when several repositories repeat it.
 inputs:
   fail-on: The lowest severity that fails the run; the repository states it.
-  suppressions: The path of the suppression file, which defaults to .please/audit-suppressions.toml and may be absent.
+  suppressions: The path of the suppression file, which defaults to .github/dependency-audit-suppressions.toml and may be absent.
   extra-report-paths: Further files that are uploaded with the reports and never judged, such as a scanner's own HTML report.
 requirements:
   Python: The tooling is a Python program using only the standard library.

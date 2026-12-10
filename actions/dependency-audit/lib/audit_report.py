@@ -30,7 +30,7 @@ STATUSES = ("complete", "error")
 FINDINGS_EXIT = 1
 ERROR_EXIT = 2
 DESCRIPTION_LIMIT = 200
-DEFAULT_SUPPRESSIONS = Path(".please/audit-suppressions.toml")
+DEFAULT_SUPPRESSIONS = Path(".github/dependency-audit-suppressions.toml")
 SUPPRESSION_KEYS = ("id", "reason", "until", "packages")
 MAX_SUPPRESSION_DAYS = 183
 

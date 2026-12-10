@@ -51,9 +51,9 @@ no ecosystem. `report` uploads the directory as the artifact `dependency-audit`,
 ## Suppressions
 
 Some findings cannot be removed by an update or an override, for example a vulnerable package bundled in a tool. A
-repository suppresses such a finding for a limited time in `.please/audit-suppressions.toml`, which `report` reads from
+repository suppresses such a finding for a limited time in `.github/dependency-audit-suppressions.toml`, which `report` reads from
 the checkout of the audit job (the input `suppressions` names another path; a named file must exist). Without the file
-`report` behaves as before. The file belongs to `report` and is not uploaded: it is in the repository, and the summary
+`report` behaves as before. The file is TOML because `tomllib` is in the standard library, so `report` runs on the bare runner Python (YAML would need PyYAML or `yq`) and `until` is a native date; it sits in `.github/` because the audit is a standalone GitHub workflow that does not depend on Please Behave, and the repository root stays with the product. The file belongs to `report` and is not uploaded: it is in the repository, and the summary
 lists every active entry.
 
 ```toml
