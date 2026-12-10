@@ -205,11 +205,12 @@ ERROR (2).
 - `extends` contains the [governor preset](governor-updates.md), which keeps the governor and
   the ruleset pins current.
 - Lock file maintenance runs at least weekly, so Renovate refreshes lock files itself instead of leaving
-  transitive dependencies to age (fixes for transitive vulnerabilities arrive only this way): `extends`
-  contains `:maintainLockFilesDaily` or `:maintainLockFilesWeekly`. `:maintainLockFilesMonthly`, a
-  bare `lockFileMaintenance.enabled` and a custom `schedule` are rejected, because the Rule does not
-  evaluate schedules and accepts only the two presets. Repositories without lock files meet the
-  requirement without effect.
+  transitive dependencies to age (fixes for transitive vulnerabilities arrive only this way). Either
+  `extends` contains `:maintainLockFilesWeekly`, or `lockFileMaintenance` sets `enabled` to `true` and
+  `extends` to `["schedule:daily"]` or `["schedule:weekly"]`, without an own `schedule`. The Rule does not
+  evaluate schedules, so `:maintainLockFilesMonthly`, a bare `enabled` and a custom `schedule` are rejected.
+  `:maintainLockFilesDaily` does not exist in Renovate and is rejected with a message saying so.
+  Repositories without lock files meet the requirement without effect.
 - `lockFileMaintenance.automerge` is explicitly set to `true` in the root `renovate.json`, including
   when a preset supplies the maintenance schedule. Renovate can then merge lock file maintenance PRs
   after successful checks. Any minimum release age for packages resolved during maintenance must be

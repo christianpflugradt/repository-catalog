@@ -15,6 +15,7 @@ type Json = dict[str, object]
 
 WEEKLY = ":maintainLockFilesWeekly"
 MONTHLY = ":maintainLockFilesMonthly"
+DAILY_PRESET = ":maintainLockFilesDaily"
 MAJOR = "major"
 CLI_EXCLUSION = "!please-behave/cli"
 ACTION_EXCLUSION = "!please-behave/action"
@@ -70,16 +71,33 @@ class BaselineTests(unittest.TestCase):
         cast("list[Json]", extended["packageRules"]).append({"matchPackageNames": ["eclipse-temurin"], "allowedVersions": "/^21/"})
         self.assertEqual(mod.violations(extended), [])
 
-    def test_lock_file_maintenance_requires_a_weekly_or_daily_preset(self) -> None:
+    def test_lock_file_maintenance_requires_weekly_preset_or_frequent_schedule(self) -> None:
+        def replace_preset(config: Json, preset: str) -> None:
+            strings(config, "extends")[strings(config, "extends").index(WEEKLY)] = preset
+
+        def own_maintenance(config: Json, settings: Json) -> None:
+            strings(config, "extends").remove(WEEKLY)
+            config["lockFileMaintenance"] = settings
+
         without = changed(lambda c: strings(c, "extends").remove(WEEKLY))
         self.assertTrue(any("lock file maintenance" in message for message in mod.violations(without)))
-        daily = changed(lambda c: strings(c, "extends").__setitem__(strings(c, "extends").index(WEEKLY), ":maintainLockFilesDaily"))
-        self.assertEqual(mod.violations(daily), [])
-        monthly = changed(lambda c: strings(c, "extends").__setitem__(strings(c, "extends").index(WEEKLY), MONTHLY))
+        monthly = changed(lambda c: replace_preset(c, MONTHLY))
         self.assertTrue(any("lock file maintenance" in message for message in mod.violations(monthly)))
-        for settings in ({"enabled": True, "automerge": True}, {"enabled": True, "automerge": True, "schedule": ["* * 1 * *"]}):
-            custom = changed(lambda c, value=settings: (strings(c, "extends").remove(WEEKLY), c.update(lockFileMaintenance=value)))
-            self.assertTrue(mod.violations(custom))
+        daily_preset = changed(lambda c: replace_preset(c, DAILY_PRESET))
+        self.assertTrue(any("does not exist in Renovate" in message for message in mod.violations(daily_preset)))
+        for schedule in ("schedule:daily", "schedule:weekly"):
+            settings: Json = {"enabled": True, "extends": [schedule], "automerge": True}
+            accepted = changed(lambda c, v=settings: own_maintenance(c, v))
+            self.assertEqual(mod.violations(accepted), [])
+        rejected: tuple[Json, ...] = (
+            {"enabled": True, "automerge": True},
+            {"enabled": True, "extends": ["schedule:monthly"], "automerge": True},
+            {"enabled": False, "extends": ["schedule:daily"], "automerge": True},
+            {"enabled": True, "extends": ["schedule:daily"], "schedule": ["* * 1 * *"], "automerge": True},
+        )
+        for settings in rejected:
+            with self.subTest(settings=settings):
+                self.assertTrue(mod.violations(changed(lambda c, v=settings: own_maintenance(c, v))))
 
     def test_lock_file_maintenance_requires_explicit_automerge(self) -> None:
         for settings in ({}, {"automerge": False}, {"automerge": "true"}, True):

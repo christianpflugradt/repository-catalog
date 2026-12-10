@@ -61,7 +61,9 @@ def read_file(selected: str, name: str) -> bytes | None:
 
 TARGET = "renovate.json"
 GOVERNOR = "github>christianpflugradt/repository-catalog:renovate-governor"
-LOCK_MAINTENANCE_PRESETS = (":maintainLockFilesDaily", ":maintainLockFilesWeekly")
+WEEKLY_PRESET = ":maintainLockFilesWeekly"
+DAILY_PRESET = ":maintainLockFilesDaily"
+FREQUENT_SCHEDULES = ("schedule:daily", "schedule:weekly")
 DEFAULT_DAYS = 7
 SLOW_DAYS = 14
 DAYS_PER_WEEK = 7
@@ -94,12 +96,32 @@ def exclusions(*names: str) -> str:
     return " and ".join(f"!{name}" for name in names)
 
 
+def weekly_or_daily(config: Json, lock_maintenance: Json) -> bool:
+    if WEEKLY_PRESET in items(config.get("extends")):
+        return True
+    return (
+        lock_maintenance.get("enabled") is True
+        and "schedule" not in lock_maintenance
+        and any(schedule in items(lock_maintenance.get("extends")) for schedule in FREQUENT_SCHEDULES)
+    )
+
+
 def lock_maintenance_violations(config: Json) -> list[str]:
     value = config.get("lockFileMaintenance")
     lock_maintenance = cast("Json", value) if isinstance(value, dict) else {}
     found: list[str] = []
-    if not any(preset in items(config.get("extends")) for preset in LOCK_MAINTENANCE_PRESETS):
-        found.append(f"requires lock file maintenance at least weekly: extend {' or '.join(LOCK_MAINTENANCE_PRESETS)}")
+    if DAILY_PRESET in items(config.get("extends")):
+        found.append(f"{DAILY_PRESET} does not exist in Renovate: use lockFileMaintenance.extends with schedule:daily and enabled = true")
+    elif not weekly_or_daily(config, lock_maintenance):
+        schedules = " or ".join(FREQUENT_SCHEDULES)
+        found.append(
+            " ".join(
+                [
+                    f"requires lock file maintenance at least weekly: extend {WEEKLY_PRESET}, or set lockFileMaintenance.enabled",
+                    f"to true with lockFileMaintenance.extends containing {schedules} and no own schedule",
+                ]
+            )
+        )
     if lock_maintenance.get("automerge") is not True:
         found.append("requires lockFileMaintenance.automerge = true")
     return found

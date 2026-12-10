@@ -1,5 +1,5 @@
 id = "renovate-baseline"
-version = "1.2"
+version = "1.3"
 name = "Renovate baseline"
 description = "renovate.json extends the governor preset, automerges lock file maintenance and non-major updates, and applies the shared cooldowns"
 enabled = true
