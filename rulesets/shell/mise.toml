@@ -1,5 +1,5 @@
 # Include this file in the root mise.toml at the same pin as the ruleset import.
 # shellcheck is also listed in rulesets/repository-conventions/mise.toml; keep both at the same version.
 [tools]
-shellcheck = "0.11.0"
+shellcheck = "0.12.0"
 shfmt = "3.15.0"
