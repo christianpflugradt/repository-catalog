@@ -12,7 +12,7 @@ conditions:
     rationale: Every repository, software or not, always has something to update through the governor pin and the ruleset pins.
   - statement: It extends the governor preset.
     rationale: The preset keeps the governor and the ruleset pins current. It applies updates to Please Behave's own tooling without a waiting period, because that tooling is first-party rather than third-party and new capabilities should be usable at once.
-  - statement: Lock file maintenance is enabled, daily, weekly or monthly as the repository chooses.
+  - statement: Lock file maintenance runs at least weekly, through the :maintainLockFilesDaily or :maintainLockFilesWeekly preset.
     rationale: Otherwise transitive dependencies age. Without lock files the condition is met without effect.
   - statement: lockFileMaintenance.automerge is true in the root renovate.json.
     rationale: Routine lock file refreshes can merge after successful checks.

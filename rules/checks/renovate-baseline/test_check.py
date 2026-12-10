@@ -13,6 +13,7 @@ from typing import Protocol, cast
 
 type Json = dict[str, object]
 
+WEEKLY = ":maintainLockFilesWeekly"
 MONTHLY = ":maintainLockFilesMonthly"
 MAJOR = "major"
 CLI_EXCLUSION = "!please-behave/cli"
@@ -69,20 +70,16 @@ class BaselineTests(unittest.TestCase):
         cast("list[Json]", extended["packageRules"]).append({"matchPackageNames": ["eclipse-temurin"], "allowedVersions": "/^21/"})
         self.assertEqual(mod.violations(extended), [])
 
-    def test_lock_file_maintenance_is_required_in_any_accepted_form(self) -> None:
-        without = changed(lambda c: strings(c, "extends").remove(MONTHLY))
+    def test_lock_file_maintenance_requires_a_weekly_or_daily_preset(self) -> None:
+        without = changed(lambda c: strings(c, "extends").remove(WEEKLY))
         self.assertTrue(any("lock file maintenance" in message for message in mod.violations(without)))
-        for preset in (":maintainLockFilesDaily", ":maintainLockFilesWeekly"):
-            replaced = changed(lambda c, p=preset: strings(c, "extends").__setitem__(strings(c, "extends").index(MONTHLY), p))
-            self.assertEqual(mod.violations(replaced), [])
-        enabled = changed(
-            lambda c: (strings(c, "extends").remove(MONTHLY), c.update(lockFileMaintenance={"enabled": True, "automerge": True}))
-        )
-        self.assertEqual(mod.violations(enabled), [])
-        disabled = changed(
-            lambda c: (strings(c, "extends").remove(MONTHLY), c.update(lockFileMaintenance={"enabled": False, "automerge": True}))
-        )
-        self.assertTrue(mod.violations(disabled))
+        daily = changed(lambda c: strings(c, "extends").__setitem__(strings(c, "extends").index(WEEKLY), ":maintainLockFilesDaily"))
+        self.assertEqual(mod.violations(daily), [])
+        monthly = changed(lambda c: strings(c, "extends").__setitem__(strings(c, "extends").index(WEEKLY), MONTHLY))
+        self.assertTrue(any("lock file maintenance" in message for message in mod.violations(monthly)))
+        for settings in ({"enabled": True, "automerge": True}, {"enabled": True, "automerge": True, "schedule": ["* * 1 * *"]}):
+            custom = changed(lambda c, value=settings: (strings(c, "extends").remove(WEEKLY), c.update(lockFileMaintenance=value)))
+            self.assertTrue(mod.violations(custom))
 
     def test_lock_file_maintenance_requires_explicit_automerge(self) -> None:
         for settings in ({}, {"automerge": False}, {"automerge": "true"}, True):
@@ -107,7 +104,7 @@ class BaselineTests(unittest.TestCase):
 
         cases: dict[str, tuple[object, int]] = {
             "empty": ({}, 8),
-            "no governor": (changed(lambda c: c.update(extends=["config:best-practices", MONTHLY])), 1),
+            "no governor": (changed(lambda c: c.update(extends=["config:best-practices", WEEKLY])), 1),
             "platform automerge": (changed(lambda c: c.update(platformAutomerge=True)), 1),
             "short default age": (changed(lambda c: c.update(minimumReleaseAge="6 days")), 1),
             "unsupported age": (changed(lambda c: c.update(minimumReleaseAge="a week")), 1),

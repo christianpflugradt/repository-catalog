@@ -61,7 +61,7 @@ def read_file(selected: str, name: str) -> bytes | None:
 
 TARGET = "renovate.json"
 GOVERNOR = "github>christianpflugradt/repository-catalog:renovate-governor"
-LOCK_MAINTENANCE_PRESETS = (":maintainLockFilesDaily", ":maintainLockFilesWeekly", ":maintainLockFilesMonthly")
+LOCK_MAINTENANCE_PRESETS = (":maintainLockFilesDaily", ":maintainLockFilesWeekly")
 DEFAULT_DAYS = 7
 SLOW_DAYS = 14
 DAYS_PER_WEEK = 7
@@ -98,12 +98,8 @@ def lock_maintenance_violations(config: Json) -> list[str]:
     value = config.get("lockFileMaintenance")
     lock_maintenance = cast("Json", value) if isinstance(value, dict) else {}
     found: list[str] = []
-    if lock_maintenance.get("enabled") is not True and not any(
-        preset in items(config.get("extends")) for preset in LOCK_MAINTENANCE_PRESETS
-    ):
-        found.append(
-            f"requires lock file maintenance: extend {', '.join(LOCK_MAINTENANCE_PRESETS)} or set lockFileMaintenance.enabled to true"
-        )
+    if not any(preset in items(config.get("extends")) for preset in LOCK_MAINTENANCE_PRESETS):
+        found.append(f"requires lock file maintenance at least weekly: extend {' or '.join(LOCK_MAINTENANCE_PRESETS)}")
     if lock_maintenance.get("automerge") is not True:
         found.append("requires lockFileMaintenance.automerge = true")
     return found
