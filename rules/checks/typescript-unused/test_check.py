@@ -89,6 +89,10 @@ class TypeScriptUnusedTests(unittest.TestCase):
         self.assertIn("(production): values.ts:2: Unused export (testOnly)", result.stdout)
         self.assertNotIn("(default)", result.stdout)
 
+    def test_tracked_source_list_larger_than_pipe_buffer(self) -> None:
+        files = {f"generated/{'x' * 40}{number}.ts": "export {};\n" for number in range(1500)}
+        self.assert_verdict({**BASE, **files}, 1, "Unused file")
+
     def test_missing_analysis_is_an_error(self) -> None:
         self.assert_verdict(
             {

@@ -1,5 +1,5 @@
 id = "typescript"
-version = "1.1"
+version = "1.2"
 name = "TypeScript"
 description = "Verify the npm stack, linting, formatting, types and unused code in TypeScript repositories"
 run_at = ["pre-push", "check"]
