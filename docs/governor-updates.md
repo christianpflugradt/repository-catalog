@@ -57,9 +57,6 @@ until a person reviews it and adds it to the trust steps. On a developer machine
 after updating to a governor that has the command. Trust the governor update first: a
 workflow revision with the trust step fails on a governor that predates `please trust`.
 
-When changing a `ref` by hand, run `please sync --yes` before committing; until the new
-revision is validated, hooks reject it with "external import has no validated revision".
-
 ## Vulnerability fixes
 
 The preset sets `osvVulnerabilityAlerts: true`, so Renovate opens fix PRs from the

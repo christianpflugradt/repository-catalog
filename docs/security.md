@@ -60,8 +60,7 @@ dependencies = "audited" # or "none" without any dependency manifest
 ```
 
 Pin a full commit hash for reproducible imports. Run `please sync` to resolve
-the import and install the managed pre-push hook, then run
-`please run --at check` to inspect the working tree explicitly.
+the import and install the managed pre-push hook.
 See the scanner configuration and limitations below.
 
 ## Snapshot selection

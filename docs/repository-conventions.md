@@ -98,8 +98,9 @@ run = "<formatters>"
   are not recognized. Any other tool, such as `gh`, a formatter or a language runtime, is the
   repository's own decision and is not inspected.
 - Add tasks beyond the baseline only for a good reason. Feedback comes from Git hooks,
-  so a task that repeats a rule's command, such as `lint` or `test`, does not belong. Good reasons
-  are an action without hook feedback (starting the application, publishing a preview), an artifact
+  so a task that repeats a rule's command, such as `test`, does not belong. `lint` is the
+  exception: it runs exactly the linters of the imported rulesets, for feedback before
+  pre-push. Good reasons are an action without hook feedback (starting the application, publishing a preview), an artifact
   to produce, a command a workflow calls, or a feedback loop that is too long for the hooks. Discuss
   the last one before adding the task.
 
@@ -392,7 +393,7 @@ ref = "<FULL_REVIEWED_COMMIT_SHA>"
 max_tokens = "1500"
 
 [imports.rule_parameters.commit-message]
-scopes_file = ".commit-scopes"
+scopes_file = ".please/commit-scopes.txt"
 ```
 
 Import the named adapter profile independently; no adapter profile or adapter
@@ -421,7 +422,7 @@ subsequent hook execution uses the immutable cache offline for distribution.
 Gemini calls themselves still require network and credentials. No dependencies
 are installed automatically, and adapter profile ID collisions are errors.
 
-Create `.commit-scopes` at the consuming repository root, for example:
+Create `.please/commit-scopes.txt` in the consuming repository, for example:
 
 ```text
 cli

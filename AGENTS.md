@@ -12,9 +12,8 @@
   existing bundle when both match; do not create one ruleset per check.
 - Repository conventions apply to every repo: public/private, software,
   documentation or personal coaching. Conventional Commits, the `AGENTS.md`
-  size limit and local Rules that call tools directly, without mise tasks, belong here. Keep this baseline lightweight: it runs at `pre-commit`
-  and `check`, with commit rules at `commit-msg`, duplicate code at `pre-push` and
-  `check`, and rule versions at `pre-commit`, `pre-push` and `check`. It works through Git hooks without requiring CI.
+  size limit and local Rules that call tools directly, without mise tasks, belong here. Keep this baseline lightweight: it works
+  through Git hooks without requiring CI.
 - Open-source software adds approved licenses and the shared CI and Statistics workflow
   checks. A license check alone does not justify a separate ruleset.
 - Dependency-vulnerability evaluation is not a Please Behave concern. The Security bundle only
@@ -25,9 +24,7 @@
   tooling, such as a formatter or linter in check mode, stays local to each repository. Rules
   backed by local scripts that may drift between repositories are decided individually.
 - Language ecosystems are standardized, because the repositories are personal projects: each
-  language has one stack (Gradle Kotlin DSL for [Kotlin](docs/kotlin.md), [`pyproject.toml` with uv for Python](docs/python.md),
-  npm with [Biome for TypeScript](docs/typescript.md), Cargo with [Clippy for Rust](docs/rust.md),
-  POSIX `sh` with [ShellCheck and shfmt for shell scripts](docs/shell.md)).
+  language has one stack, described in `docs/<language>.md`.
   An ecosystem ruleset ships pinned tools in its `mise.toml` (ktlint and detekt stay as Gradle
   plugins in each Kotlin repository's build, see `docs/kotlin.md`) and Rules that verify
   the stack, the single linter configuration per tool, the

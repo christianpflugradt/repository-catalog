@@ -122,4 +122,4 @@ documentation-only repo with no supported tracked sources passes without an exce
 through the Renovate update of the catalog pin must make each local Rule in `.please/checks/*/`
 call the real tool, such as the test runner, instead of `mise run ...`, and delete a `test` task
 from the root `mise.toml`. `mise exec -- ...` stays allowed. Give each independent component its
-own Rule. Agents run only the tests of the code they changed.
+own Rule.
