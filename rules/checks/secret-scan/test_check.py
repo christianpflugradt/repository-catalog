@@ -1,4 +1,4 @@
-"""HEAD snapshot contents, findings and technical failures of secret-scan."""
+"""Snapshot and outgoing-commit coverage of secret-scan."""
 
 import json
 import os
@@ -22,7 +22,7 @@ SECRET = "ghp_" + "1a2B3c4D5e6F7g8H9i0J1k2L3m4N5o6P7q8R"
 
 
 @final
-class HeadSnapshotTests(unittest.TestCase):
+class SecretScanTests(unittest.TestCase):
     repo: Path = Path()
 
     @override
@@ -40,13 +40,17 @@ class HeadSnapshotTests(unittest.TestCase):
             check=True,
         )
 
-    def commit(self) -> None:
+    def commit(self) -> str:
         _ = self.git("add", ".")
         _ = self.git("commit", "--quiet", "-m", "test: record")
+        return self.git("rev-parse", "HEAD").stdout.strip()
 
-    def run_rule(self, expected: int) -> subprocess.CompletedProcess[str]:
+    def run_rule(self, expected: int, *updates: dict[str, object]) -> subprocess.CompletedProcess[str]:
         context = self.repo / ".git" / "context.json"
-        _ = context.write_text(json.dumps({"execution_point": "pre-push"}))
+        data: dict[str, object] = {"execution_point": "pre-push"}
+        if updates:
+            data["push"] = {"remote": "origin", "updates": updates}
+        _ = context.write_text(json.dumps(data))
         result = subprocess.run(
             [sys.executable, str(SCRIPT), str(context)], cwd=self.repo, env=ENVIRONMENT, capture_output=True, text=True, check=False
         )
@@ -54,41 +58,114 @@ class HeadSnapshotTests(unittest.TestCase):
         self.assertNotIn(SECRET, result.stdout + result.stderr)
         return result
 
+    def clean_commit(self) -> str:
+        _ = (self.repo / "README").write_text("Consumer\n")
+        return self.commit()
+
+    def add_and_remove_secret(self) -> tuple[str, str]:
+        token = self.repo / "token.txt"
+        _ = token.write_text(f"token = {SECRET}\n")
+        leak = self.commit()
+        token.unlink()
+        return leak, self.commit()
+
+    def test_removed_secret_in_pushed_update_fails(self) -> None:
+        remote = self.clean_commit()
+        _, tip = self.add_and_remove_secret()
+        result = self.run_rule(
+            1, {"kind": "update", "local_sha": tip, "remote_sha": remote, "range_available": True, "commits": [], "omitted_commits": 2}
+        )
+        self.assertIn("FAIL: 'token.txt': 'github-pat'", result.stdout)
+
+    def test_secret_only_in_remote_history_passes(self) -> None:
+        _ = self.clean_commit()
+        leak, tip = self.add_and_remove_secret()
+        _ = self.run_rule(0, {"kind": "update", "local_sha": tip, "remote_sha": leak, "range_available": True})
+        _ = self.run_rule(0, {"kind": "create", "local_sha": tip, "range_available": True, "commits": [tip], "omitted_commits": 0})
+
+    def test_pushed_branch_other_than_head_is_scanned(self) -> None:
+        _ = self.clean_commit()
+        _ = self.git("switch", "--quiet", "-c", "outgoing")
+        leak, tip = self.add_and_remove_secret()
+        _ = self.git("switch", "--quiet", "main")
+        _ = self.run_rule(
+            1,
+            {"kind": "delete", "range_available": False},
+            {"kind": "create", "local_sha": tip, "range_available": True, "commits": [tip, leak], "omitted_commits": 0},
+        )
+
+    def test_truncated_create_recovers_omitted_commits(self) -> None:
+        remote = self.clean_commit()
+        _ = self.git("update-ref", "refs/remotes/origin/main", remote)
+        _, tip = self.add_and_remove_secret()
+        _ = self.run_rule(1, {"kind": "create", "local_sha": tip, "range_available": True, "commits": [tip], "omitted_commits": 1})
+
+    def test_push_uses_ignore_file_from_pushed_tip(self) -> None:
+        remote = self.clean_commit()
+        _, tip = self.add_and_remove_secret()
+        ignore = self.repo / ".gitleaksignore"
+        _ = ignore.write_text("token.txt:github-pat:1\n")
+        update: dict[str, object] = {"kind": "update", "local_sha": tip, "remote_sha": remote, "range_available": True}
+        _ = self.run_rule(1, update)
+        update["local_sha"] = self.commit()
+        ignore.unlink()
+        _ = self.run_rule(0, update)
+
+    def test_push_uses_configuration_from_pushed_tip(self) -> None:
+        remote = self.clean_commit()
+        _, tip = self.add_and_remove_secret()
+        config = self.repo / ".gitleaks.toml"
+        _ = config.write_text('[extend]\nuseDefault = true\n\n[[allowlists]]\npaths = ["token[.]txt"]\n')
+        update: dict[str, object] = {"kind": "update", "local_sha": tip, "remote_sha": remote, "range_available": True}
+        _ = self.run_rule(1, update)
+        update["local_sha"] = self.commit()
+        config.unlink()
+        _ = self.run_rule(0, update)
+
+    def test_unavailable_range_is_error(self) -> None:
+        _ = self.clean_commit()
+        result = self.run_rule(2, {"kind": "update", "range_available": False})
+        self.assertIn("fetch the remote", result.stderr)
+
+    def test_deletion_passes(self) -> None:
+        _ = self.clean_commit()
+        _ = self.run_rule(0, {"kind": "delete", "range_available": False})
+
     def test_clean_tree_passes(self) -> None:
         _ = (self.repo / "README").write_text("Consumer\n")
         (self.repo / "src").mkdir()
         _ = (self.repo / "src" / "run.sh").write_text("echo ok\n")
         (self.repo / "src" / "run.sh").chmod(0o755)
-        self.commit()
+        _ = self.commit()
         self.assertIn("PASS", self.run_rule(0).stdout)
 
     def test_secret_in_regular_file_fails_with_file_and_detector(self) -> None:
         _ = (self.repo / "app.env.txt").write_text(f"token = {SECRET}\n")
-        self.commit()
+        _ = self.commit()
         self.assertIn("FAIL: 'app.env.txt': 'github-pat'", self.run_rule(1).stdout)
 
     def test_secret_in_executable_file_fails(self) -> None:
         script = self.repo / "deploy.sh"
         _ = script.write_text(f"export TOKEN={SECRET}\n")
         script.chmod(0o755)
-        self.commit()
+        _ = self.commit()
         self.assertIn("'deploy.sh'", self.run_rule(1).stdout)
 
     def test_uncommitted_secret_is_outside_head(self) -> None:
         _ = (self.repo / "README").write_text("Consumer\n")
-        self.commit()
+        _ = self.commit()
         _ = (self.repo / "later.txt").write_text(SECRET)
         self.assertIn("PASS", self.run_rule(0).stdout)
 
     def test_symlink_is_skipped(self) -> None:
         _ = (self.repo / "README").write_text("Consumer\n")
         (self.repo / "link").symlink_to(SECRET)
-        self.commit()
+        _ = self.commit()
         self.assertIn("PASS", self.run_rule(0).stdout)
 
     def test_unsupported_entry_is_an_error(self) -> None:
         _ = (self.repo / "README").write_text("Consumer\n")
-        self.commit()
+        _ = self.commit()
         _ = self.git("update-index", "--add", "--cacheinfo", f"160000,{'1' * 40},module")
         _ = self.git("commit", "--quiet", "-m", "test: add submodule entry")
         self.assertIn("unsupported commit entry 'module'", self.run_rule(2).stderr)

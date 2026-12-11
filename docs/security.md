@@ -41,11 +41,12 @@ The `rulesets/security` set runs four blocking checks at `check` and `pre-push`:
 `check` examines tracked and nonignored untracked working-tree files, including
 unstaged edits. Deleted files are excluded; ignored files are included only when
 tracked. `pre-push` examines the current `HEAD` tree, independent of working-tree
-or index changes. Neither point scans Git history. `pre-push` does not inspect
-other refs being pushed or consume Git's pre-push input.
+or index changes. At managed pre-push, `secret-scan` also examines outgoing commits
+for every ref in the push.
 
-Requirements: POSIX `sh`, Python 3.9+, Git, `yq` (v4) and Gitleaks v8 supporting `gitleaks dir`
-(tested with 8.30.1). Install these tools explicitly before running checks.
+Requirements include POSIX `sh`, Python 3.12+ for `secret-scan`, Git, `yq` (v4)
+and Gitleaks v8 supporting `gitleaks dir` and `gitleaks git` (tested with 8.30.1).
+Install these tools explicitly before running checks.
 Please Behave and these rules install no dependencies.
 
 ```toml
@@ -67,24 +68,40 @@ See the scanner configuration and limitations below.
 
 The security and license rules take the snapshot from the run context's execution
 point: `pre-commit` and `check` use `worktree`, `pre-push` uses `head`. Any other
-execution point is ERROR. Neither selection scans history.
+execution point is ERROR.
+
+At managed `pre-push`, `secret-scan` reads the pushed refs from the run context.
+For an updated ref it scans the commits reachable from the local tip that the
+remote tip cannot reach. For a new ref it scans the listed commits, reconstructing
+the list from the local tip and the destination's remote-tracking refs if the
+context omitted commits. A deleted ref adds no history scan. If the context marks
+a range unavailable for another ref, the check returns ERROR. Fetch the remote
+and retry the push. `pre-commit`, `check`, and explicit `pre-push` runs without
+push context examine only their selected snapshot.
 
 ## Scanner configuration and limitations
 
 The `rulesets/security` ruleset uses `gitleaks dir` on a temporary
 snapshot. `check` copies current tracked and nonignored untracked files;
-`pre-push` reads blobs from `HEAD` directly, without export attributes or history.
+`pre-push` reads snapshot blobs from `HEAD` directly, without export attributes.
 It reads them through a single `git cat-file --batch` process, because starting
 one process per file made the duration grow by about 10 to 15 ms per tracked
 file. Building the snapshot of a synthetic repository with 5,000 tracked files
 takes about 1.4 s, against more than 90 s with one process per file, measured in
 a sandboxed session on a laptop.
 
-Gitleaks uses `.gitleaks.toml` and `.gitleaksignore` from that snapshot, or its
-built-in detection rules when no configuration is present. `GITLEAKS_CONFIG` and
-`GITLEAKS_CONFIG_TOML` are ignored so an external file or working-tree override
-cannot change the committed scan. Use Gitleaks' standard configuration allowlists
-for false positives. Keep any allowlists narrow and review their changes.
+The history scan uses `gitleaks git` on the diffs of outgoing commits, with
+merge commits compared against their first parent. On a laptop with Gitleaks
+8.30.1, a synthetic repository with 1,000 tracked text files and a push of three
+commits on one branch took a median of 2.01 s with the history scan and 1.55 s
+for the snapshot alone, over nine runs each.
+
+For each history scan, Gitleaks uses `.gitleaks.toml` and `.gitleaksignore` from
+the pushed tip of that ref. Snapshot scans use the files from the selected
+snapshot. Gitleaks uses its built-in detection rules when there is no configuration.
+The check ignores `GITLEAKS_CONFIG` and `GITLEAKS_CONFIG_TOML`. Use Gitleaks'
+standard configuration allowlists for false positives. Keep any allowlists narrow
+and review their changes.
 
 File contents behind symlinks are never scanned, including when a working-tree
 directory has been replaced by a symlink. The filename check still rejects a

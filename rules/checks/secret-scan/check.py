@@ -1,12 +1,14 @@
-"""Scan the working tree or HEAD contents with Gitleaks, without Git history."""
+"""Scan selected snapshots and outgoing commits with Gitleaks."""
 
 import json
 import os
+import re
 import shutil
 import stat
 import subprocess
 import sys
 import tempfile
+from itertools import batched
 from pathlib import Path
 from typing import IO, cast
 
@@ -15,6 +17,8 @@ type Json = dict[str, object]
 LEAK_EXIT = 10
 ARGUMENT_COUNT = 2
 BATCH_HEADER_FIELDS = 3
+# Keep the single --log-opts argument below the OS argument size limits.
+COMMIT_BATCH_SIZE = 1000
 # Imported rule resources must remain immutable.
 sys.dont_write_bytecode = True
 
@@ -25,9 +29,19 @@ def load_json(data: str) -> object:
     return cast("object", json.loads(data))
 
 
-def execution_point(context_file: str) -> str:
+def json_object(value: object, section: str) -> Json:
+    if not isinstance(value, dict):
+        raise TypeError(f"invalid {section} in run context")
+    return cast("Json", value)
+
+
+def load_context(context_file: str) -> Json:
     context = load_json(Path(context_file).read_text(encoding="utf-8"))
-    point = cast("Json", context).get("execution_point") if isinstance(context, dict) else None
+    return json_object(context, "document")
+
+
+def execution_point(context: Json) -> str:
+    point = context.get("execution_point")
     if not isinstance(point, str) or not point:
         raise ValueError("run context has no execution point")
     return point
@@ -87,9 +101,9 @@ def read_blob(requests: IO[bytes], responses: IO[bytes], oid: bytes) -> bytes:
     return content
 
 
-def populate_commit(dest: Path) -> None:
+def populate_commit(dest: Path, commit: str, *paths: str) -> None:
     # Read blobs directly: git archive honors export-ignore/export-subst.
-    raw = command("git", "ls-tree", "-rz", "HEAD")
+    raw = command("git", "ls-tree", "-rz", commit, "--", *paths)
     entries: list[tuple[bytes, bytes]] = []
     for entry in raw.split(b"\0"):
         if not entry:
@@ -133,14 +147,17 @@ def findings_from(report: Path, status: int) -> list[Json]:
     return listed
 
 
-def scan(scanner: str, snapshot: Path, report: Path) -> list[Json]:
-    # Use scanner configuration from the selected snapshot, including its
-    # .gitleaksignore, rather than files from the caller's working tree.
+def scan(scanner: str, snapshot: Path, report: Path, *args: str, git_dir: str | None = None) -> list[Json]:
+    # Gitleaks discovers its config and ignore list in the isolated source directory.
     env = {key: value for key, value in os.environ.items() if key not in ("GITLEAKS_CONFIG", "GITLEAKS_CONFIG_TOML")}
+    if git_dir is not None:
+        env["GIT_DIR"] = git_dir
+        env["GIT_NO_REPLACE_OBJECTS"] = "1"
+    report.unlink(missing_ok=True)
     result = subprocess.run(
         [
             scanner,
-            "dir",
+            *args,
             "--no-banner",
             "--redact",
             "--exit-code",
@@ -159,10 +176,76 @@ def scan(scanner: str, snapshot: Path, report: Path) -> list[Json]:
     return findings_from(report, result.returncode)
 
 
+def object_id(value: object) -> str:
+    if not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", value) is None:
+        raise ValueError("invalid object ID in push context")
+    return value
+
+
+def push_revisions(update: Json, tip: str, remote: object) -> list[str]:
+    if update.get("kind") == "update":
+        return [f"{object_id(update.get('remote_sha'))}..{tip}"]
+    if update.get("kind") != "create":
+        raise ValueError("unknown push update kind")
+    omitted = update.get("omitted_commits")
+    if type(omitted) is not int or omitted < 0:
+        raise ValueError("invalid omitted commit count in push context")
+    if omitted:
+        if not isinstance(remote, str) or not remote:
+            raise ValueError("missing remote name in push context")
+        # Reconstruct the same range as Please Behave for a newly created ref.
+        revisions = command("git", "rev-list", tip, "--not", f"--remotes={remote}").decode("ascii").splitlines()
+    else:
+        revisions = update.get("commits")
+        if not isinstance(revisions, list):
+            raise ValueError("missing commit list in push context")
+    return [object_id(revision) for revision in cast("list[object]", revisions)]
+
+
+def scan_push(scanner: str, base: Path, push: Json) -> list[Json]:
+    updates = push.get("updates")
+    if not isinstance(updates, list):
+        raise TypeError("missing ref updates in push context")
+    findings: list[Json] = []
+    for index, value in enumerate(cast("list[object]", updates)):
+        update = json_object(value, "push update")
+        kind = update.get("kind")
+        if kind == "delete":
+            continue
+        if update.get("range_available") is not True:
+            raise RuntimeError("pushed commit range is unavailable; fetch the remote and retry the push")
+        tip = object_id(update.get("local_sha"))
+        revisions = push_revisions(update, tip, push.get("remote"))
+        if not revisions:
+            continue
+        config = base / f"push-{index}"
+        config.mkdir()
+        populate_commit(config, tip, ".gitleaks.toml", ".gitleaksignore")
+        # Use the repository's objects without exposing its working-tree configuration to Gitleaks.
+        git_dir = os.fsdecode(command("git", "rev-parse", "--absolute-git-dir").removesuffix(b"\n"))
+        log_options = [
+            "--root",
+            "--diff-merges=first-parent",
+            "--format=medium",
+            "--no-color",
+            "--no-ext-diff",
+            "--no-textconv",
+            "--src-prefix=a/",
+            "--dst-prefix=b/",
+        ]
+        if kind == "create":
+            log_options.append("--no-walk=unsorted")
+        for batch in batched(revisions, COMMIT_BATCH_SIZE):
+            options = " ".join([*log_options, *batch, "--"])
+            findings.extend(scan(scanner, config, base / "report.json", "git", f"--log-opts={options}", git_dir=git_dir))
+    return findings
+
+
 def main() -> int:
     if len(sys.argv) != ARGUMENT_COUNT:
         raise ValueError("expected one argument: context file")
-    point = execution_point(sys.argv[1])
+    context = load_context(sys.argv[1])
+    point = execution_point(context)
     selected = select_snapshot(point)
     found = shutil.which("gitleaks")
     if found is None:
@@ -175,21 +258,25 @@ def main() -> int:
         if selected == "worktree":
             populate_worktree(snapshot)
         else:
-            populate_commit(snapshot)
-        findings = scan(scanner, snapshot, base / "report.json")
+            populate_commit(snapshot, "HEAD")
+        findings = scan(scanner, snapshot, base / "report.json", "dir")
+        scope = "current snapshot only"
+        if point == "pre-push" and "push" in context:
+            findings.extend(scan_push(scanner, base, json_object(context["push"], "push section")))
+            scope = "current snapshot and outgoing commits"
         for finding in findings:
             print(f"FAIL: {finding['File']!a}: {finding['RuleID']!a}")
         if findings:
             print(f"Gitleaks detected {len(findings)} potential secret(s); values are not displayed.")
             return 1
-        print(f"PASS: Gitleaks found no secrets ({point}, current snapshot only)")
+        print(f"PASS: Gitleaks found no secrets ({point}, {scope})")
         return 0
 
 
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except (OSError, RuntimeError, ValueError) as exc:
+    except (OSError, RuntimeError, TypeError, ValueError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         sys.exit(2)
     except Exception as error:
