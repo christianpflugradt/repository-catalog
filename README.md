@@ -1,5 +1,7 @@
 # Repository catalog
 
+[![audit](https://github.com/christianpflugradt/repository-catalog/actions/workflows/dependency-audit.yml/badge.svg?branch=main)](https://github.com/christianpflugradt/repository-catalog/actions/workflows/dependency-audit.yml)
+
 Personal catalog of repository standards maintained by Christian Pflugradt: Please Behave
 rulesets, shared workflows, actions, mise tasks and tools, and Renovate presets.
 [Please Behave](https://github.com/please-behave/cli) rulesets group requirements
