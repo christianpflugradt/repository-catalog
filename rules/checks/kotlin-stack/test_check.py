@@ -8,9 +8,12 @@ from pathlib import Path
 
 SCRIPT = Path(__file__).with_name("check.py").resolve()
 BUILD = 'plugins { kotlin("jvm") version "2.4.21" }\ntasks.configureEach { compilerOptions { allWarningsAsErrors.set(true) } }\n'
-STUB = "#!/bin/sh\nfor argument; do last=$argument; done\n"
-NOT_FOUND = STUB + 'if [ "$last" = "{task}" ]; then echo "Task \'$last\' not found in root project." >&2; exit 1; fi\n'
-BROKEN = "#!/bin/sh\necho 'JAVA_HOME is not set' >&2\nexit 1\n"
+STUB = (
+    '#!/bin/sh\ncase "$*" in *" tasks --all") ;; *) exit 2 ;; esac\n'
+    "test ! -e queried || exit 3\ntouch queried\n"
+    "echo 'Verification tasks\nktlintCheck - Runs the Kotlin linter\napp:detektMain\napp:detektTest'\n"
+)
+BROKEN = STUB + "echo 'JAVA_HOME is not set' >&2\nexit 1\n"
 
 
 def project(prefix: str = "", build: str = BUILD, wrapper: str = STUB) -> dict[str, str]:
@@ -78,10 +81,14 @@ class KotlinStackTests(unittest.TestCase):
     def test_missing_task_fails(self) -> None:
         for task in ("ktlintCheck", "detektMain", "detektTest"):
             with self.subTest(task=task):
-                self.assert_fails(project(wrapper=NOT_FOUND.replace("{task}", task)), f"the task {task} is missing")
+                result = self.run_check(project(wrapper=STUB.replace(task, f"{task}Extra")))
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertEqual(result.stdout.strip(), f"FAIL: build.gradle.kts: the task {task} is missing")
 
     def test_unusable_gradle_is_an_error(self) -> None:
-        self.assertEqual(self.run_check(project(wrapper=BROKEN)).returncode, 2)
+        result = self.run_check(project(wrapper=BROKEN))
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("ERROR: could not verify the Kotlin stack", result.stderr)
 
     def test_tracked_but_missing_wrapper_file_is_an_error(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

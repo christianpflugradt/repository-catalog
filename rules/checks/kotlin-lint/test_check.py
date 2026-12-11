@@ -10,9 +10,14 @@ SCRIPT = Path(__file__).with_name("check.py").resolve()
 BUILD = 'detekt {\n    buildUponDefaultConfig = true\n    allRules = true\n    config.setFrom("$projectDir/detekt.yml")\n}\n'
 CONFIG = "comments:\n  # Readable code instead of comments.\n  UndocumentedPublicClass:\n    active: false\n"
 BROKEN = "#!/bin/sh\necho 'JAVA_HOME is not set' >&2\nexit 1\n"
+EXECUTED = "> Task :detektMain\n> Task :detektTest"
+REPORTS = {
+    "build/reports/detekt/main.md": "* 1 number of kt files\n",
+    "build/reports/detekt/test.md": "* 1 number of kt files\n",
+}
 
 
-def wrapper(main: int = 1, test: int = 1, output: str = "", code: int = 0) -> str:
+def wrapper(main: int = 1, test: int = 1, output: str = EXECUTED, code: int = 0) -> str:
     return (
         "#!/bin/sh\nmkdir -p build/reports/detekt\n"
         f"echo '* {main} number of kt files' > build/reports/detekt/main.md\n"
@@ -102,12 +107,26 @@ class KotlinLintTests(unittest.TestCase):
             with self.subTest(task=task):
                 gradlew = wrapper(output=f"> Task :{task} NO-SOURCE")
                 self.assert_fails(project(gradlew=gradlew), f"{task} analysed no sources (NO-SOURCE)")
-        self.assert_fails(project(gradlew=wrapper(output="> Task :detektMain SKIPPED")), "detektMain analysed no sources (SKIPPED)")
+
+    def test_up_to_date_and_cached_tasks_read_existing_reports(self) -> None:
+        for outcome in ("UP-TO-DATE", "FROM-CACHE"):
+            with self.subTest(outcome=outcome):
+                gradlew = f"#!/bin/sh\necho '> Task :detektMain {outcome}\n> Task :detektTest {outcome}'\n"
+                result = self.run_check({**project(gradlew=gradlew), **REPORTS})
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_skipped_task_with_an_old_report_fails(self) -> None:
+        gradlew = "#!/bin/sh\necho '> Task :detektMain SKIPPED\n> Task :detektTest UP-TO-DATE'\n"
+        self.assert_fails({**project(gradlew=gradlew), **REPORTS}, "detektMain analysed no sources (SKIPPED)")
 
     def test_fewer_analysed_files_than_tracked_is_an_error(self) -> None:
         self.assert_error(project(gradlew=wrapper(main=0)), "detekt analysed 1 of 2")
         self.assert_error({**project(), "src/integrationTest/kotlin/A.kt": ""}, "detekt analysed 2 of 3")
         self.assert_error(project(gradlew="#!/bin/sh\nexit 0\n"), "detekt analysed 0 of 2")
+
+    def test_old_report_for_an_unreported_task_does_not_count(self) -> None:
+        gradlew = "#!/bin/sh\necho '> Task :detektTest UP-TO-DATE'\n"
+        self.assert_error({**project(gradlew=gradlew), **REPORTS}, "detekt analysed 1 of 2")
 
     def test_unusable_gradle_is_an_error(self) -> None:
         self.assert_error(project(gradlew=BROKEN), "Gradle exited 1")

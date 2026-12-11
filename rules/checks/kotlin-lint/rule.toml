@@ -1,5 +1,5 @@
 id = "kotlin-lint"
-version = "1.0"
+version = "1.1"
 name = "Kotlin lint"
 description = "Tracked Kotlin passes detekt with types resolved, one configuration and documented exceptions"
 

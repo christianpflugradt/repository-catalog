@@ -1,5 +1,5 @@
 id = "kotlin"
-version = "1.1"
+version = "1.2"
 name = "Kotlin"
 description = "Verify the Kotlin Gradle stack, ktlint formatting, detekt linting, inline suppressions and skipped tests"
 run_at = ["pre-push", "check"]

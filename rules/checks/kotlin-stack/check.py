@@ -51,15 +51,11 @@ def build_violations(root: Path, builds: list[Path]) -> list[str]:
 
 
 def missing_tasks(root: Path) -> list[str]:
-    missing: list[str] = []
-    for task in TASKS:
-        result = gradle(root, "help", "--task", task)
-        if result.returncode == 0:
-            continue
-        if f"Task '{task}' not found" not in result.stdout + result.stderr:
-            raise RuntimeError(f"Gradle exited {result.returncode}")
-        missing.append(f"{root / 'build.gradle.kts'}: the task {task} is missing")
-    return missing
+    result = gradle(root, "tasks", "--all")
+    if result.returncode != 0:
+        raise RuntimeError(f"Gradle exited {result.returncode}")
+    listed = {line.partition(" - ")[0].rpartition(":")[2] for line in result.stdout.splitlines()}
+    return [f"{root / 'build.gradle.kts'}: the task {task} is missing" for task in TASKS if task not in listed]
 
 
 def root_violations(root: Path, roots: list[Path], tracked: set[Path]) -> list[str]:

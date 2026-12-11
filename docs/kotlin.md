@@ -31,7 +31,7 @@ Rules. Local Rules that call Gradle should declare it too.
 - `kotlin-stack`: tracked Kotlin; no `pom.xml`, Groovy `build.gradle` or `settings.gradle`;
   `gradlew` and `gradle/wrapper/gradle-wrapper.properties` tracked (no Windows script);
   `kotlin("jvm")` applied and `allWarningsAsErrors` set to true; the tasks `ktlintCheck`,
-  `detektMain` and `detektTest` exist in every root (`./gradlew help --task <name>`).
+  `detektMain` and `detektTest` exist in every root (listed by one `./gradlew tasks --all` per root).
 - `kotlin-format`: runs `./gradlew ktlintCheck`. The only ktlint configuration is
   `.editorconfig`: `ktlint_code_style` is set explicitly and every disabled `ktlint_*` rule
   has a reason as a comment on the line above. `additionalEditorconfig` in the build fails.
@@ -42,10 +42,11 @@ Rules. Local Rules that call Gradle should declare it too.
   `buildUponDefaultConfig = true` and `allRules = true`; every rule or rule set with
   `active: false` has a reason as a comment on the line above (above the rule name) or at
   the end of the line. A baseline, `ignoreFailures` and a `source` setting without
-  `src/main` or `src/test` fail. A `NO-SOURCE` or `SKIPPED` detekt task fails. The Rule
-  deletes the detekt Markdown reports before the run and compares "number of kt files" in
-  `build/reports/detekt/main.md` and `test.md` of every project with the tracked `*.kt`
-  files of the root: a different count, including a missing report, is an ERROR. Keep the
+  `src/main` or `src/test` fail. A detekt task reported as `NO-SOURCE` or `SKIPPED`
+  fails if the project tracks Kotlin for that source set. The Rule keeps the detekt
+  Markdown reports and reads "number of kt files" from `build/reports/detekt/main.md`
+  and `test.md` only for tasks that ran or were reported as `UP-TO-DATE` or `FROM-CACHE`.
+  A count that differs from the root's tracked `*.kt` files is an ERROR. Keep the
   default report location and the Markdown report enabled. Tracked Kotlin outside
   `src/main` and `src/test` therefore needs to move there.
 - `kotlin-suppressions` fails on `@Suppress`, `@file:Suppress`, `@SuppressWarnings`,

@@ -1,5 +1,5 @@
 id = "kotlin-stack"
-version = "1.0"
+version = "1.1"
 name = "Kotlin stack"
 description = "Tracked Kotlin is built with Gradle Kotlin DSL, a tracked wrapper, warnings as errors and the lint tasks"
 
