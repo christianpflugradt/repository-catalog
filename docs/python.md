@@ -1,9 +1,9 @@
 # Python
 
 Import `rulesets/python` in repositories with tracked `*.py` files, including
-repositories that use Python for CI or Git hooks. Formatting runs at
-`pre-commit`, `pre-push` and `check`. The stack, lint, type and test source checks run at
-`pre-push` and `check`. Each check reads tracked paths from Git and their
+repositories that use Python for CI or Git hooks. Formatting and linting run at
+`pre-commit`, `pre-push` and `check`. The stack, suppression, type and test source
+checks run at `pre-push` and `check`. Each check reads tracked paths from Git and their
 contents from the working tree.
 
 ```toml

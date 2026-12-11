@@ -1,11 +1,11 @@
 id = "python"
-version = "1.4"
+version = "1.5"
 name = "Python"
 description = "Verify the Python dependency stack, linting, formatting, types and test source"
 run_at = ["pre-push", "check"]
 rules = [
   "rules/checks/python-stack",
-  "rules/checks/python-lint",
+  { id = "rules/checks/python-lint", run_at = ["pre-commit", "pre-push", "check"] },
   "rules/checks/python-suppressions",
   { id = "rules/checks/python-format", run_at = ["pre-commit", "pre-push", "check"] },
   "rules/checks/python-types",

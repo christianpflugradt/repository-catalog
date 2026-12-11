@@ -28,7 +28,7 @@ complements:
   - ruleset: repository-conventions
     rationale: Its general baseline applies independently of Python.
 execution_points: >-
-  Formatting runs at pre-commit for early feedback. All Rules run at pre-push
+  Formatting and linting run at pre-commit for early feedback. All Rules run at pre-push
   before sharing changes and at check for CI.
 references:
   - docs/python.md
