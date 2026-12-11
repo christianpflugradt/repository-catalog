@@ -3,9 +3,15 @@ problem: >-
   Without this check a broken Rule script or adapter goes unnoticed
   until consumers importing the catalog hit it.
 value: >-
-  One command runs every test of the repository without a test framework, and
+  One command runs the selected tests without a test framework, and
   each suite stays isolated from the others.
 conditions:
+  - statement: At pre-push, changed paths from all pushed reference updates select the affected suites, including both paths of a rename.
+    rationale: A change isolated to one Rule needs only that Rule's tests.
+  - statement: The entire suite runs at check, without push information, or when changed-file evidence is incomplete or a changed path may affect tests beyond a known scope.
+    rationale: Selective runs must not hide regressions when the impact cannot be determined.
+  - statement: The report lists the selected test files and explains why it selected the entire suite when applicable.
+    rationale: The selection is visible in the same output as the verdict.
   - statement: The selected test files run concurrently, each as a script in its own Python interpreter with -B.
     rationale: Each suite stays limited to one Rule or adapter profile, as the repository guidelines require (derived from AGENTS.md, not stated in the code).
   - statement: A test file that exits with a nonzero code fails the Rule, and the report groups its complete output under the file name.
@@ -20,8 +26,10 @@ success_criteria:
   - A crash of the runner is an ERROR.
 out_of_scope:
   - description: Test coverage and the quality of the tests.
-  - description: Test files outside rules, adapters, .github/scripts and actions, and below node_modules.
+  - description: Test files outside rules, adapters, .github/scripts, actions and the runner's own directory, and below node_modules.
 limitations:
+  - At pre-push, only affected tests run when the changed paths can be mapped to known suites.
+  - Documentation and other paths with no test impact can result in a passing run without tests.
   - A repository state without any test file passes.
   - A test file only counts when running it as a script actually starts its tests, for example through a main guard.
 placement: >-

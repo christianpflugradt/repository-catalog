@@ -1,22 +1,9 @@
 id = "python-tests"
-version = "1.2"
+version = "1.4"
 name = "Python tests"
 description = "Unit tests of the Rules, adapters, workflow tooling and actions pass"
 run_at = ["pre-push", "check"]
 
 [check]
-command = "python3 -B @rule/run.py"
+command = "python3 -B @rule/run.py @context"
 timeout_seconds = 600
-
-[check.trigger]
-changed_files = [
-  "rules/**",
-  "adapters/**",
-  "actions/**",
-  ".github/scripts/**",
-  "mise-tasks/**",
-  "renovate.json",
-  ".editorconfig",
-  "mise.toml",
-  ".please/checks/python-tests/**",
-]

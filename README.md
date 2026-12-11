@@ -135,6 +135,10 @@ tests, which live next to the code as `test_*.py`. They use temporary local Git
 repositories and mocked HTTP and must never call live AI providers or network APIs.
 Workflow tooling and its offline tests live in `.github/scripts/` and run through
 the same test gate. Python test files run concurrently in separate interpreters.
+At pre-push, the runner selects tests affected by the changed paths and reports
+what it selected. Documentation-only pushes select no tests. The full suite runs
+at `check`, when the push context is unavailable or incomplete, or when a changed
+path can affect tests beyond a known scope.
 The report groups all output for each failing file and lists the five slowest files.
 Git hooks and the `CI` workflow are the validation gates. The CI workflow needs the `GEMINI_API_KEY` repository secret for the advisory
 Reviews. See [AGENTS.md](AGENTS.md) for change boundaries and agent guidance.
