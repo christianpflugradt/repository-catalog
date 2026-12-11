@@ -8,12 +8,13 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from typing import cast
+from typing import IO, cast
 
 type Json = dict[str, object]
 
 LEAK_EXIT = 10
 ARGUMENT_COUNT = 2
+BATCH_HEADER_FIELDS = 3
 # Imported rule resources must remain immutable.
 sys.dont_write_bytecode = True
 
@@ -74,9 +75,22 @@ def populate_worktree(dest: Path) -> None:
         _ = shutil.copyfile(source, target_path(dest, rel))
 
 
+def read_blob(requests: IO[bytes], responses: IO[bytes], oid: bytes) -> bytes:
+    _ = requests.write(oid + b"\n")
+    requests.flush()
+    header = responses.readline().split()
+    if len(header) != BATCH_HEADER_FIELDS or header[1] != b"blob":
+        raise RuntimeError("git cat-file returned no blob")
+    content = responses.read(int(header[2]))
+    if responses.read(1) != b"\n":
+        raise RuntimeError("git cat-file returned a truncated blob")
+    return content
+
+
 def populate_commit(dest: Path) -> None:
     # Read blobs directly: git archive honors export-ignore/export-subst.
     raw = command("git", "ls-tree", "-rz", "HEAD")
+    entries: list[tuple[bytes, bytes]] = []
     for entry in raw.split(b"\0"):
         if not entry:
             continue
@@ -86,7 +100,18 @@ def populate_commit(dest: Path) -> None:
             continue  # Never follow symlinks.
         if kind != b"blob" or mode not in (b"100644", b"100755"):
             raise RuntimeError(f"unsupported commit entry {os.fsdecode(rel)!a}")
-        _ = target_path(dest, rel).write_bytes(command("git", "cat-file", "blob", oid.decode("ascii")))
+        entries.append((rel, oid))
+    # One process for all blobs; a process per file dominates the pre-push duration.
+    with subprocess.Popen(
+        ["git", "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
+    ) as batch:
+        if batch.stdin is None or batch.stdout is None:
+            raise RuntimeError("git cat-file has no pipes")
+        for rel, oid in entries:
+            _ = target_path(dest, rel).write_bytes(read_blob(batch.stdin, batch.stdout, oid))
+        batch.stdin.close()
+        if batch.wait():
+            raise RuntimeError(f"git failed (exit {batch.returncode})")
 
 
 def is_finding(item: object) -> bool:
