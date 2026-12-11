@@ -1,8 +1,21 @@
 id = "python-types"
-version = "1.1"
+version = "1.2"
 name = "Python types"
 description = "Tracked Python passes basedpyright in all mode"
 
 [check]
 command = "python3 @rule/check.py"
 timeout_seconds = 60
+
+[check.trigger]
+changed_files = [
+  "**/*.py",
+  "**/*.pyi",
+  "**/py.typed",
+  "**/pyrightconfig.json",
+  "**/pyproject.toml",
+  "**/uv.lock",
+  ".basedpyright/**",
+  "mise.toml",
+  ".please/config.toml",
+]

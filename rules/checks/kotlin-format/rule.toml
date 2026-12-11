@@ -1,5 +1,5 @@
 id = "kotlin-format"
-version = "1.0"
+version = "1.1"
 name = "Kotlin formatting"
 description = "Tracked Kotlin passes ktlint with the only configuration in .editorconfig"
 
@@ -7,3 +7,15 @@ description = "Tracked Kotlin passes ktlint with the only configuration in .edit
 command = "python3 @rule/check.py"
 resource = "gradle"
 timeout_seconds = 600
+
+[check.trigger]
+changed_files = [
+  "**/*.kt",
+  "**/*.kts",
+  "**/.editorconfig",
+  "**/gradle/**",
+  "**/gradlew",
+  "**/gradle.properties",
+  "mise.toml",
+  ".please/config.toml",
+]

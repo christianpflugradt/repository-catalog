@@ -1,5 +1,5 @@
 id = "python"
-version = "1.5"
+version = "1.6"
 name = "Python"
 description = "Verify the Python dependency stack, linting, formatting, types and test source"
 run_at = ["pre-push", "check"]

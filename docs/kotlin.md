@@ -37,6 +37,10 @@ Rules. Local Rules that call Gradle should declare it too.
   has a reason as a comment on the line above. `additionalEditorconfig` in the build fails.
   A ktlint source set task reported as `NO-SOURCE` or `SKIPPED` although the project tracks
   Kotlin for it fails.
+  At `pre-commit` and `pre-push`, the Rule is skipped unless changes include a `*.kt` or
+  `*.kts` file, `.editorconfig`, `gradlew`, `gradle.properties`, or a file under a
+  `gradle/` directory at any depth, the root `mise.toml`, or `.please/config.toml`.
+  It always runs at `check`.
 - `kotlin-lint`: runs `./gradlew detektMain detektTest`, so that types are resolved. The only
   configuration is one `detekt.yml` next to the build, used with
   `buildUponDefaultConfig = true` and `allRules = true`; every rule or rule set with

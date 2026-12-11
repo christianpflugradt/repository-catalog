@@ -117,6 +117,12 @@ rules such as line length enabled and tune the threshold where justified.
 
 ## Types
 
+`python-types` is skipped on pushes that change none of the following files:
+Python sources (`*.py`), type stubs (`*.pyi`), `py.typed` markers,
+`pyrightconfig.json`, `pyproject.toml`, or `uv.lock` at any depth, files under
+the root `.basedpyright/`, the root `mise.toml`, or `.please/config.toml`.
+It always runs at `check`.
+
 Use one root `pyrightconfig.json` in JSON format.
 
 ```json
