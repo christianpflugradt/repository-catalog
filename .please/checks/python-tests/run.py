@@ -1,8 +1,25 @@
 """Run Rule, adapter, workflow-tooling and action tests, each in its own interpreter."""
 
+import os
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
+from operator import itemgetter
 from pathlib import Path
+from time import perf_counter
+
+
+def run_test(test: Path) -> tuple[float, str | None]:
+    start = perf_counter()
+    result = subprocess.run(
+        [sys.executable, "-B", str(test)],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        errors="replace",
+        check=False,
+    )
+    return perf_counter() - start, result.stdout if result.returncode else None
 
 
 def main() -> int:
@@ -12,9 +29,21 @@ def main() -> int:
         for path in Path(top).rglob("test_*.py")
         if "node_modules" not in path.parts  # Installed dependencies bring their own tests.
     )
-    failed = [str(test) for test in tests if subprocess.run([sys.executable, "-B", str(test)], check=False).returncode != 0]
-    for test in failed:
-        print(f"FAIL: {test}", file=sys.stderr)
+    failed = False
+    timings: list[tuple[Path, float]] = []
+    with ThreadPoolExecutor(max_workers=os.cpu_count() or 1) as executor:
+        for test, (duration, failure_output) in zip(tests, executor.map(run_test, tests), strict=True):
+            timings.append((test, duration))
+            if failure_output is not None:
+                failed = True
+                print(f"FAIL: {test}", file=sys.stderr)
+                if failure_output:
+                    print(failure_output, end="" if failure_output.endswith("\n") else "\n", file=sys.stderr)
+
+    if timings:
+        print("Slowest Python test files:")
+        for test, duration in sorted(timings, key=itemgetter(1), reverse=True)[:5]:
+            print(f"  {duration:.2f} s  {test}")
     return 1 if failed else 0
 
 

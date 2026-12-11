@@ -6,10 +6,12 @@ value: >-
   One command runs every test of the repository without a test framework, and
   each suite stays isolated from the others.
 conditions:
-  - statement: Every test_*.py file under rules, adapters, .github/scripts and actions is run as a script in its own Python interpreter.
+  - statement: The selected test files run concurrently, each as a script in its own Python interpreter with -B.
     rationale: Each suite stays limited to one Rule or adapter profile, as the repository guidelines require (derived from AGENTS.md, not stated in the code).
-  - statement: A test file that exits with a nonzero code fails the Rule, and the message names the file.
+  - statement: A test file that exits with a nonzero code fails the Rule, and the report groups its complete output under the file name.
     rationale: The failing suite is found without searching the output.
+  - statement: The report lists up to five test files with the longest durations.
+    rationale: Slow suites are visible without a separate run.
   - statement: A crash of the runner itself is an ERROR, not a FAIL.
     rationale: A tooling problem is not a verdict about the tests.
 success_criteria:
