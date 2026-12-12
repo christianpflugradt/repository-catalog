@@ -1,0 +1,10 @@
+name: Import tracking
+description: Move the tracking branches of the importable parts of a repository to the checked-out commit, only where a part changed
+runs:
+  using: composite
+  steps:
+    - name: Publish changed import branches
+      shell: bash
+      run: python3 -B "$ACTION_ROOT/update-import-tracking.py" --publish
+      env:
+        ACTION_ROOT: ${{ github.action_path }}

@@ -1,0 +1,44 @@
+purpose: >-
+  Move the tracking branches of the importable parts of a repository to a commit that CI has tested, and only when
+  something in that part changed.
+problem: >-
+  Consumers pin imports to full commit SHAs. If their update tool followed the main branch, every commit would
+  move every pin, even for parts that did not change, and a repository that owns imports would never stop
+  receiving updates. Every repository that publishes importable parts would otherwise need its own copy of the logic.
+value: >-
+  A consumer receives one update request per changed part and only for a tested commit, whichever repository
+  publishes the part.
+principles:
+  - principle: consistency
+    how: Every repository that publishes importable parts decides what changed in the same way.
+  - principle: stability
+    how: A branch moves only when the tree of its part differs from the one it already points to.
+  - principle: frugality
+    how: The action runs one script, has no inputs and needs no tools besides Python and Git.
+decisions:
+  - decision: The logic is an action and each publishing repository keeps its own workflow.
+    why: >-
+      The trigger and the permissions depend on the repository's CI, while what counts as a change must be the same
+      everywhere. The caller decides when a commit is tested enough to publish.
+    rejected: A reusable workflow. It could not read the script of the catalog, and a copy of the script in each repository would drift.
+  - decision: The action publishes the checked-out commit and does not choose one.
+    why: The branches must point to the commit that CI tested, so the caller checks out exactly that commit.
+  - decision: A part's content is the tree entries below its path, including rule paths named by a ruleset.
+    why: Names and modes are part of what a consumer imports, while commit metadata and unrelated files are not.
+  - decision: Retiring a part fails the run.
+    why: Consumers still pin the branch, so they have to be migrated before the part disappears.
+limitations:
+  - The action does not check that CI passed; the calling workflow has to run it only for a tested commit.
+  - A part with a nested import is unsupported and fails the run.
+out_of_scope:
+  - description: Opening and merging the update requests in consumers.
+    owner: the consumers' update tool
+placement: >-
+  The logic is shared, because every publisher of importable parts needs the same definition of a changed part, and
+  the importing side has to follow the branch names it produces.
+revisit_when:
+  - A new kind of importable part is added.
+  - The update tool offers a way to order digests.
+references:
+  - actions/import-tracking/README.md
+  - docs/governor-updates.md

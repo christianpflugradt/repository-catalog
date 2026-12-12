@@ -20,7 +20,7 @@ principles:
     how: The job publishes tracking branches and nothing else, and runs only after a successful CI run of the repository itself.
 flow:
   - job: publish
-    why: A single job that follows a finished CI run.
+    why: A single job that follows a finished CI run and calls the import tracking action, which holds the logic other repositories reuse.
 decisions:
   - decision: Tracking branches exist so that the update tool can propagate updates properly.
     why: >-
@@ -68,5 +68,6 @@ permissions:
   contents: Write, only to publish tracking branches.
 callers: A finished CI run starts it; there are no inputs.
 references:
+  - actions/import-tracking/README.md
   - docs/governor-updates.md
   - docs/mise-tasks.md
