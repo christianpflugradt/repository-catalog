@@ -4,12 +4,16 @@ problem: >-
   Without a shared caller, registrations and trigger filters can drift between repositories.
 value: Readers can retrieve the rule details attached to a result, and rule owners see missing registration setup in their checks.
 conditions:
-  - statement: Own rule and Rule Set definitions have a valid version and an adjacent knowledge document.
+  - statement: Own rule and Rule Set definitions have a valid version (A.B or A.B.C) and an adjacent knowledge document.
     rationale: Registration submits one batch, so a missing input can block every rule in the repository.
   - statement: The caller grants contents read and ID token write and passes only the gateway URL by reference. The project configuration sets no publish.auth or publish.key_env.
     rationale: The shared workflow checks out the owner's commit and registers with GitHub OIDC, the only method of registration. Please Behave 2.2.0 rejects the removed settings.
-  - statement: Pushes to main start registration only when files relevant to registration change.
-    rationale: Narrow filters keep private runner usage low and avoid submitting unchanged rule versions on unrelated pushes.
+  - statement: >-
+      Pushes to main and pull requests start the caller only when files relevant to registration change, including the shared_paths
+      the rules declare. Both triggers use the same paths.
+    rationale: >-
+      Narrow filters keep private runner usage low. The pull request run validates the registration documents before the merge,
+      and a changed shared path changes the digest of every rule that declares it.
 success_criteria:
   - Missing version, knowledge, configuration, or caller details are reported with their path.
   - Repositories using only imported rules pass without a caller.

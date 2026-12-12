@@ -15,11 +15,12 @@ SHARED = ".github/workflows/rule-registration.yml"
 CATALOG = "christianpflugradt/repository-catalog"
 EXAMPLES = "please-behave/docs"
 ORIGIN = re.compile(r"(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)([^/]+/[^/]+)", re.IGNORECASE)
-VERSION = re.compile(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)")
+VERSION = re.compile(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*))?")
 STANDARD_ROOTS = (".please/checks", "rules/checks", "rules/reviews", "rulesets")
 GATEWAY_URL = {"GATEWAY_URL": "${{ secrets.GATEWAY_URL }}"}
 PERMISSIONS = {"contents": "read", "id-token": "write"}
 PUBLISH_AUTH_MESSAGE = ".please/config.toml must not set publish.auth or publish.key_env, which Please Behave 2.2.0 removed"
+TRIGGERS = {"push", "pull_request", "workflow_dispatch"}
 JOB_KEYS = {"uses", "with", "secrets", "name", "permissions"}
 
 
@@ -56,6 +57,10 @@ def required_path(file: Path) -> str:
     return name
 
 
+def shared_trigger(path: str) -> str:
+    return f"{path.rstrip('/')}/**" if Path(path).is_dir() else path
+
+
 def check_rules(rules: list[Path]) -> tuple[set[str], list[str]]:
     required = {".please/config.toml", CALLER}
     failures: list[str] = []
@@ -68,34 +73,41 @@ def check_rules(rules: list[Path]) -> tuple[set[str], list[str]]:
                 continue
         version = definition.get("version")
         if not isinstance(version, str) or not VERSION.fullmatch(version):
-            failures.append(f'{rule} must declare a version such as "1.0"')
+            failures.append(f'{rule} must declare a version such as "1.0" or "1.0.1"')
         knowledge = rule.with_suffix(".yaml")
         if not knowledge.is_file():
             failures.append(f"{knowledge} is missing")
         required.update((required_path(rule), required_path(knowledge)))
+        shared = as_list(definition.get("shared_paths")) or []
+        required.update(shared_trigger(str(path)) for path in shared)
         prompt = (as_json(definition.get("review")) or {}).get("prompt")
         if isinstance(prompt, str):
             required.add(required_path(rule.parent / prompt))
     return required, failures
 
 
+def path_failures(event: str, events: Json, required: set[str]) -> list[str]:
+    trigger = as_json(events.get(event))
+    if event == "push" and (trigger is None or trigger.get("branches") != ["main"]):
+        return ["must limit pushes to branches: [main]"]
+    paths = as_list((trigger or {}).get("paths"))
+    if paths is None or any(not isinstance(path, str) or path.startswith("!") for path in paths):
+        return [f"must declare a positive {event}.paths filter"]
+    declared = {str(path) for path in paths}
+    return [
+        *(f"{event}.paths must include {path}" for path in sorted(required - declared)),
+        *(f"{event}.paths includes an unrelated path: {path}" for path in sorted(declared - required)),
+    ]
+
+
 def trigger_failures(workflow: Json, required: set[str]) -> list[str]:
     failures: list[str] = []
     events = as_json(workflow.get("on"))
-    if events is None or set(events) - {"push", "workflow_dispatch"} or "push" not in events:
-        failures.append("must run on push and may also use workflow_dispatch")
+    if events is None or set(events) - TRIGGERS or not {"push", "pull_request"} <= set(events):
+        failures.append("must run on push and pull_request and may also use workflow_dispatch")
         events = {}
-    push = as_json(events.get("push"))
-    if push is None or push.get("branches") != ["main"]:
-        failures.append("must limit pushes to branches: [main]")
-        push = {}
-    paths = as_list(push.get("paths"))
-    if paths is None or any(not isinstance(path, str) or path.startswith("!") for path in paths):
-        failures.append("must declare a positive push.paths filter")
-    else:
-        declared = {str(path) for path in paths}
-        failures.extend(f"push.paths must include {path}" for path in sorted(required - declared))
-        failures.extend(f"push.paths includes an unrelated path: {path}" for path in sorted(declared - required))
+    for event in ("push", "pull_request"):
+        failures.extend(path_failures(event, events, required) if events else [])
     return failures
 
 

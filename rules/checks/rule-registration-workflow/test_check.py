@@ -7,15 +7,18 @@ from typing import final, override
 
 CHECK = Path(__file__).with_name("check.py")
 CATALOG = "christianpflugradt/repository-catalog"
-CALLER = """on:
-  push:
-    branches: [main]
-    paths:
+PATHS = """    paths:
       - .please/checks/**/rule.toml
       - .please/checks/**/rule.yaml
       - .please/config.toml
       - .github/workflows/register-rules.yml
-  workflow_dispatch:
+"""
+CALLER = (
+    """on:
+  push:
+    branches: [main]
+{paths}  pull_request:
+{paths}  workflow_dispatch:
 permissions:
   contents: read
   id-token: write
@@ -24,7 +27,10 @@ jobs:
     uses: {catalog}/.github/workflows/rule-registration.yml@{sha}
     secrets:
       GATEWAY_URL: ${{ secrets.GATEWAY_URL }}
-""".replace("{catalog}", CATALOG).replace("{sha}", "a" * 40)
+""".replace("{paths}", PATHS)
+    .replace("{catalog}", CATALOG)
+    .replace("{sha}", "a" * 40)
+)
 
 
 @final
@@ -104,8 +110,68 @@ class RegistrationWorkflowTests(unittest.TestCase):
         (self.root / ".please/checks/sample/rule.yaml").unlink()
         result = self.run_check()
         self.assertEqual(result.returncode, 1)
-        for message in ("rule.toml must declare a version", "rule.yaml is missing", "push.paths includes an unrelated path"):
+        for message in (
+            "rule.toml must declare a version",
+            "rule.yaml is missing",
+            "push.paths includes an unrelated path",
+            "pull_request.paths includes an unrelated path",
+        ):
             self.assertIn(message, result.stdout)
+
+    def test_accepts_three_part_versions(self) -> None:
+        self.configure()
+        self.write(".please/checks/sample/rule.toml", 'id = "sample"\nversion = "1.0.1"\n')
+        result = self.run_check()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_rejects_invalid_versions_with_their_path(self) -> None:
+        self.configure()
+        for version in ("1", "1.0.0.0", "01.0"):
+            with self.subTest(version=version):
+                self.write(".please/checks/sample/rule.toml", f'id = "sample"\nversion = "{version}"\n')
+                result = self.run_check()
+                self.assertEqual(result.returncode, 1)
+                self.assertIn(".please/checks/sample/rule.toml must declare a version", result.stdout)
+
+    def test_requires_declared_shared_paths_in_both_triggers(self) -> None:
+        self.configure()
+        self.write("shared/helper.py", "print(1)\n")
+        self.write("lib/tool/code.py", "print(1)\n")
+        self.write(
+            ".please/checks/sample/rule.toml",
+            'id = "sample"\nversion = "1.0"\nshared_paths = ["shared/helper.py", "lib/tool"]\n',
+        )
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1)
+        for event in ("push", "pull_request"):
+            for path in ("shared/helper.py", "lib/tool/**"):
+                self.assertIn(f"{event}.paths must include {path}", result.stdout)
+
+    def test_accepts_declared_shared_paths_in_both_triggers(self) -> None:
+        self.write("shared/helper.py", "print(1)\n")
+        self.write("lib/tool/code.py", "print(1)\n")
+        extra = "      - shared/helper.py\n      - lib/tool/**\n"
+        self.configure(CALLER.replace("{paths}", "").replace(PATHS, PATHS + extra))
+        self.write(
+            ".please/checks/sample/rule.toml",
+            'id = "sample"\nversion = "1.0"\nshared_paths = ["shared/helper.py", "lib/tool"]\n',
+        )
+        result = self.run_check()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_requires_the_pull_request_trigger(self) -> None:
+        self.configure(CALLER.replace("  pull_request:\n" + PATHS, ""))
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("must run on push and pull_request", result.stdout)
+
+    def test_requires_pull_request_paths_equal_to_push_paths(self) -> None:
+        self.configure(
+            CALLER.replace("  pull_request:\n" + PATHS, "  pull_request:\n" + PATHS.replace("      - .please/config.toml\n", ""))
+        )
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("pull_request.paths must include .please/config.toml", result.stdout)
 
     def test_requires_rule_set_version_knowledge_and_trigger_paths(self) -> None:
         self.configure()

@@ -22,6 +22,25 @@ env:
   MISE_AUTO_INSTALL: 'false'
 
 jobs:
+  dry-run:
+    if: github.event_name == 'pull_request'
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: ${{ github.event.repository.private && 5 || 30 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install project tools
+        uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        with:
+          experimental: true
+          version: 2026.12.3
+      - name: Trust the shared governance repositories
+        run: |
+          please trust https://github.com/christianpflugradt/repository-catalog.git
+          please trust https://github.com/why-first/why-rules.git
+      - name: Validate rule registrations
+        run: please register --dry-run
   register:
     permissions:
       contents: read

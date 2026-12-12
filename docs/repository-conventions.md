@@ -245,9 +245,11 @@ returns ERROR.
 ## Rule versions
 
 The blocking `rule-versions` Check enforces [Rule versioning](rule-versioning.md) before the
-push. It fails when a file under a Rule directory changed and the `version` in its `rule.toml`
-did not, and when a Rule Set's `ruleset.toml` or `ruleset.yaml` changed, or a member Rule's
-version changed, and the Set's `version` did not. Rule directories are `.please/checks/*/`,
+push. It accepts versions as `A.B` or `A.B.C` and treats `A.B` as `A.B.0`. It fails when a file
+under a Rule directory or under a path the Rule declares in `shared_paths` changed and the `version`
+in its `rule.toml` did not, and when a Rule Set's `ruleset.toml` (anything but the version, including
+the display name and `run_at`) or `ruleset.yaml` changed, or a member Rule's version changed, and the
+Set's `version` did not. A change of the set's `mise.toml` alone passes. An invalid version fails with its path. Rule directories are `.please/checks/*/`,
 `.please/reviews/*/`, `rules/checks/*/` and `rules/reviews/*/`; Rule Sets are `rulesets/*/`. A new
 Rule or Set, a change outside these directories and a repository without Rules pass.
 
@@ -287,7 +289,7 @@ tests/fixtures/receipt.txt  # Receipt data contains the word as product text.
 ## Rule registration
 
 A GitHub repository with its own rules registers the versions it owns. Add
-`version = "1.0"` to a new rule and place `rule.yaml` beside its `rule.toml`. A Rule Set defined in a
+`version = "1.0"` (or `A.B.C`) to a new rule and place `rule.yaml` beside its `rule.toml`. A Rule Set defined in a
 `ruleset.toml` likewise needs a `version` and a `ruleset.yaml` beside it, and the caller's
 `push.paths` must include them.
 The local `.github/workflows/register-rules.yml` calls the shared
@@ -295,9 +297,9 @@ The local `.github/workflows/register-rules.yml` calls the shared
 Follow [Gateway authentication](#gateway-authentication) for permissions and
 credentials.
 
-Filter pushes to `main` to the rule's `rule.toml`, `rule.yaml`, and any review
-prompt. Include the caller and `.please/config.toml` so changes to the registration
-setup also run the job. A manual dispatch on `main` can repeat registration. The
+Filter pushes to `main` and pull requests to the same paths: the rule's `rule.toml`, `rule.yaml`, any review
+prompt and the `shared_paths` it declares (`dir/**` for a directory). Include the caller and `.please/config.toml` so changes to the registration
+setup also run the job. The pull request run only validates with `please register --dry-run`, needs no `id-token`, and registers nothing. A manual dispatch on `main` can repeat registration. The
 shared job runs the checks first and registers only if they succeed. The regular
 CI workflow owns attestation publication.
 

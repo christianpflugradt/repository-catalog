@@ -1,22 +1,27 @@
 # Rule versioning and registration
 
-Each rule declares its version in `rule.toml` as `version = "A.B"`. Start new
-rules at `1.0`. Whenever a rule definition or registered text changes, assign a
-new version in the same commit. This includes changes to the rule's name,
-description, review prompt or knowledge in `rule.yaml`. Raise the first number
-for a fundamental change, such as `1.2` to `2.0`. Raise the second number for
-other changes, such as `1.2` to `1.3`.
+Each rule declares its version in `rule.toml` as `version = "A.B"` or `version = "A.B.C"`; `A.B`
+reads as `A.B.0`, so changing `1.2` to `1.2.0` is no new version. Start new rules at `1.0`.
+Whenever the rule digest changes, assign a new version in the same commit. The digest covers every
+tracked file of the rule directory, including `rule.toml`, `rule.yaml`, scripts and review prompts,
+and the tracked files of the paths the rule declares as shared code in `shared_paths` of its `rule.toml`.
+It does not cover a set's tools, adapters or host tools. The
+[decisions of please-behave/why#96](https://github.com/please-behave/why/issues/96) define the
+forms and when to raise PATCH, MINOR or MAJOR; this repository does not restate them.
 
-Each Rule Set declares `version = "A.B"` and a short display `name` in
+Each Rule Set declares a `version` of the same forms and a short display `name` in
 `ruleset.toml`. Start new sets at `1.0`. Raise the set version in the same commit
-whenever a member rule's version changes, the membership changes or the set's
-registered text changes, such as its name, description or knowledge in `ruleset.yaml`.
-Otherwise the ledger answers `conflict`.
-The [`rule-versions`](repository-conventions.md#rule-versions) Check of the baseline enforces both rules locally. The set version follows the same `A.B` rules as
-a rule version.
+whenever a member rule's version changes or anything in `ruleset.toml` besides the version changes,
+including the membership, the display name and the execution points (`run_at`), or `ruleset.yaml`
+changes. The set digest covers the complete set definition and knowledge. The set's `mise.toml`
+tool pins stay outside. Otherwise the ledger answers `conflict`.
+The [`rule-versions`](repository-conventions.md#rule-versions) Check of the baseline enforces both
+locally. It does not require that the new version is higher than the old one.
 
 The **Register rules** workflow runs on pushes to `main` that touch the
-registration paths and on manual dispatch. After the deterministic governance
+registration paths and on manual dispatch. On pull requests with the same paths it runs only
+`please register --dry-run`, which builds and validates the registration documents without calling the
+gateway or requesting an OIDC token and fails naming the path and field of an invalid document. After the deterministic governance
 checks pass, `please register` submits all committed rules owned by this
 repository, including the catalog rules and the rules under `.please/checks/`, and then
 the Rule Sets under `rulesets/`.
@@ -31,7 +36,7 @@ failure, rerun the workflow.
 
 Consumers need Please Behave 0.21.0 or newer before adopting a catalog revision
 with versioned rules, and 0.23.0 or newer for revisions whose Rule Sets declare `version`
-and `name`. Existing full commit pins keep pointing to the same
+and `name`. Revisions that use three-part versions or `shared_paths` need 3.0.0 or newer. Existing full commit pins keep pointing to the same
 definitions. When using the catalog's Renovate presets, the consumer's
 `please sync` check gates the catalog update until the governor can read it.
 

@@ -7,21 +7,24 @@ value: >-
   The mistake is caught at the commit or the push, which saves a push, a CI run and a repair commit.
 conditions:
   - statement: >-
-      When a file under a Rule directory changed, the version in the Rule's rule.toml differs from the compared state.
-    rationale: Every file a Rule ships can be part of what registration compares.
+      When a file under a Rule directory or under a path the Rule declares in shared_paths changed, the version in the Rule's rule.toml differs
+      from the compared state. Versions are A.B or A.B.C, and A.B equals A.B.0.
+    rationale: The Rule digest covers every tracked file of the Rule directory and of its declared shared paths.
   - statement: >-
-      When a Rule Set's ruleset.toml or ruleset.yaml changed, or a member Rule's version changed, the Set's version differs from the compared state.
-    rationale: A Set's registered text and its members are covered by its own version.
+      When a Rule Set's ruleset.toml (anything but the version, including the display name and the execution points) or ruleset.yaml changed,
+      or a member Rule's version changed, the Set's version differs from the compared state. The set's mise.toml is outside.
+    rationale: The Rule Set digest covers the complete set definition and knowledge. Tool pins are not part of it.
   - statement: >-
       pre-commit compares the staged change with HEAD, pre-push compares HEAD with the upstream state or origin/main, and check compares
       the working tree with origin/main.
     rationale: Each point compares what it is about to record or publish.
 success_criteria:
   - A changed Rule or Rule Set with an unchanged version fails and names the directory.
+  - A change in a declared shared path fails for every Rule declaring it. An invalid version fails with its path.
   - A new Rule or Rule Set, a change outside any Rule directory and a repository without Rules pass.
   - A missing base reference is an ERROR with a clear message and never a PASS.
 out_of_scope:
-  - description: The format and the meaning of the version number.
+  - description: The meaning of the version number beyond A.B and A.B.C.
     owner: rule-registration-workflow
   - description: Whether the new version is raised by the right amount.
 limitations:

@@ -1,6 +1,7 @@
 """Require a new version in the same change whenever a Rule or Rule Set changes."""
 
 import json
+import re
 import subprocess
 import sys
 import tomllib
@@ -13,6 +14,7 @@ sys.dont_write_bytecode = True
 RULE_ROOTS = (".please/checks", ".please/reviews", "rules/checks", "rules/reviews")
 SET_ROOT = "rulesets"
 SET_FILES = ("ruleset.toml", "ruleset.yaml")
+VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:\.(0|[1-9][0-9]*))?")
 FALLBACK_BASE = "origin/main"
 ARGUMENT_COUNT = 2
 HEAD_SOURCE = {"pre-commit": "index", "pre-push": "HEAD", "check": "worktree"}
@@ -87,6 +89,12 @@ def rule_directory(name: str) -> str | None:
     return None
 
 
+def parse_version(version: object) -> tuple[int, int, int] | None:
+    """Read A.B or A.B.C; A.B equals A.B.0."""
+    match = VERSION.fullmatch(version) if isinstance(version, str) else None
+    return None if match is None else (int(match[1]), int(match[2]), int(match[3] or 0))
+
+
 def versions(point: str, base: str, name: str) -> tuple[object, object] | None:
     """Return the version before and after, or None for a new or removed definition."""
     before, after = read_base(base, name), read_head(point, name)
@@ -95,21 +103,54 @@ def versions(point: str, base: str, name: str) -> tuple[object, object] | None:
     return before.get("version"), after.get("version")
 
 
+def unchanged(pair: tuple[object, object]) -> bool:
+    return (parsed := parse_version(pair[0])) is not None and parsed == parse_version(pair[1])
+
+
+def invalid_version(name: str, pair: tuple[object, object]) -> str | None:
+    if parse_version(pair[1]) is not None:
+        return None
+    return f"{name} declares the invalid version {pair[1]!r}; use A.B or A.B.C"
+
+
+def shared_paths(point: str, base: str, directory: str) -> list[str]:
+    definition = read_head(point, f"{directory}/rule.toml") or read_base(base, f"{directory}/rule.toml") or {}
+    return [path.rstrip("/") for path in cast("list[str]", definition.get("shared_paths", []))]
+
+
 def members(definition: Document) -> list[str]:
     entries = cast("list[str | dict[str, str]]", definition.get("rules", []))
     return [entry if isinstance(entry, str) else entry["id"] for entry in entries]
 
 
+def affected_rules(point: str, base: str, changed: list[str]) -> dict[str, list[str]]:
+    """Map each Rule directory to the changed files that require a new version."""
+    affected: dict[str, set[str]] = {}
+    for name in changed:
+        if directory := rule_directory(name):
+            affected.setdefault(directory, set()).add(name.removeprefix(f"{directory}/"))
+    for name in names(required_git("ls-tree", "-r", "--name-only", "-z", base, "--", *RULE_ROOTS)):
+        directory = rule_directory(name)
+        if directory is None or name != f"{directory}/rule.toml":
+            continue
+        for path in shared_paths(point, base, directory):
+            hits = {f"shared {file}" for file in changed if file == path or file.startswith(f"{path}/")}
+            if hits:
+                affected.setdefault(directory, set()).update(hits)
+    return {directory: sorted(files) for directory, files in sorted(affected.items())}
+
+
 def rule_failures(point: str, base: str, changed: list[str]) -> tuple[list[str], set[str]]:
     failures: list[str] = []
     raised: set[str] = set()
-    for directory in sorted({found for name in changed if (found := rule_directory(name))}):
+    for directory, files in affected_rules(point, base, changed).items():
         pair = versions(point, base, f"{directory}/rule.toml")
         if pair is None:
             continue
-        if pair[0] == pair[1]:
-            files = ", ".join(sorted(name.removeprefix(f"{directory}/") for name in changed if name.startswith(f"{directory}/")))
-            failures.append(f"{directory} changed ({files}) but its version is still {pair[0]}")
+        if message := invalid_version(f"{directory}/rule.toml", pair):
+            failures.append(message)
+        elif unchanged(pair):
+            failures.append(f"{directory} changed ({', '.join(files)}) but its version is still {pair[0]}")
         else:
             raised.add(directory)
     return failures, raised
@@ -126,10 +167,12 @@ def set_failures(point: str, base: str, changed: list[str], raised: set[str]) ->
             continue
         edited = [f"{directory}/{file}" for file in SET_FILES if f"{directory}/{file}" in edited_files]
         pair = versions(point, base, name)
-        if pair is None or pair[0] != pair[1]:
-            continue
         raised_members = [member for member in members(read_head(point, name) or {}) if member in raised]
-        if edited or raised_members:
+        if pair is None or not (edited or raised_members):
+            continue
+        if message := invalid_version(name, pair):
+            failures.append(message)
+        elif unchanged(pair):
             reason = ", ".join([*edited, *(f"{member} version" for member in raised_members)])
             failures.append(f"{directory} changed ({reason}) but its version is still {pair[0]}")
     return failures

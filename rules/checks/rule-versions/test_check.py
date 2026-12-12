@@ -11,12 +11,12 @@ RULE = "rules/checks/sample"
 SET = "rulesets/bundle"
 
 
-def rule_toml(version: str) -> str:
-    return f'id = "sample"\nversion = "{version}"\n'
+def rule_toml(version: str, shared: str = "") -> str:
+    return f'id = "sample"\nversion = "{version}"\n{shared}'
 
 
-def set_toml(version: str, rules: str = '"rules/checks/sample"') -> str:
-    return f'id = "bundle"\nversion = "{version}"\nrules = [{rules}]\n'
+def set_toml(version: str, rules: str = '"rules/checks/sample"', extra: str = "") -> str:
+    return f'id = "bundle"\nversion = "{version}"\nrules = [{rules}]\n{extra}'
 
 
 @final
@@ -127,6 +127,80 @@ class RuleVersionTests(unittest.TestCase):
     def test_member_version_raised_with_set_version_raised_passes(self) -> None:
         self.write(f"{RULE}/rule.toml", rule_toml("1.1"))
         self.write(f"{SET}/ruleset.toml", set_toml("1.1"))
+        self.stage()
+        self.assert_passes("pre-commit")
+
+    def test_three_part_versions_are_accepted(self) -> None:
+        self.write(f"{RULE}/check.py", "print(2)\n")
+        self.write(f"{RULE}/rule.toml", rule_toml("1.0.1"))
+        self.write(f"{SET}/ruleset.toml", set_toml("1.0.1"))
+        self.stage()
+        self.assert_passes("pre-commit")
+
+    def test_two_and_three_part_forms_of_the_same_version_are_unchanged(self) -> None:
+        self.write(f"{RULE}/check.py", "print(2)\n")
+        self.write(f"{RULE}/rule.toml", rule_toml("1.0.0"))
+        self.stage()
+        self.assert_fails("pre-commit", f"{RULE} changed (check.py, rule.toml) but its version is still 1.0")
+
+    def test_invalid_version_is_reported_with_its_path(self) -> None:
+        for version in ("1", "1.2.3.4", "01.2", "v1.0"):
+            with self.subTest(version=version):
+                self.git("reset", "-q", "--hard", "origin/main")
+                self.write(f"{RULE}/rule.toml", rule_toml(version))
+                self.stage()
+                self.assert_fails("pre-commit", f"{RULE}/rule.toml declares the invalid version '{version}'")
+
+    def test_invalid_set_version_is_reported_with_its_path(self) -> None:
+        self.write(f"{SET}/ruleset.toml", set_toml("one"))
+        self.stage()
+        self.assert_fails("pre-commit", f"{SET}/ruleset.toml declares the invalid version 'one'")
+
+    def add_shared_path(self) -> None:
+        self.write("shared/helper.py", "print(1)\n")
+        self.write("shared/more/other.py", "print(1)\n")
+        self.write(f"{RULE}/rule.toml", rule_toml("1.0", 'shared_paths = ["shared/helper.py", "shared/more"]\n'))
+        self.commit("shared")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+
+    def test_change_in_a_declared_shared_file_or_directory_requires_a_new_version(self) -> None:
+        self.add_shared_path()
+        for name in ("shared/helper.py", "shared/more/other.py"):
+            with self.subTest(name=name):
+                self.git("reset", "-q", "--hard", "origin/main")
+                self.write(name, "print(2)\n")
+                self.stage()
+                self.assert_fails("pre-commit", f"{RULE} changed (shared {name}) but its version is still 1.0")
+
+    def test_shared_change_with_new_rule_and_set_version_passes(self) -> None:
+        self.add_shared_path()
+        self.write("shared/helper.py", "print(2)\n")
+        self.write(f"{RULE}/rule.toml", rule_toml("1.0.1", 'shared_paths = ["shared/helper.py", "shared/more"]\n'))
+        self.write(f"{SET}/ruleset.toml", set_toml("1.1"))
+        self.stage()
+        self.assert_passes("pre-commit")
+
+    def test_change_outside_declared_shared_paths_passes(self) -> None:
+        self.add_shared_path()
+        self.write("shared/unrelated.py", "print(2)\n")
+        self.stage()
+        self.assert_passes("pre-commit")
+
+    def test_set_display_name_change_without_set_version_change_fails(self) -> None:
+        self.write(f"{SET}/ruleset.toml", set_toml("1.0", extra='name = "Renamed"\n'))
+        self.stage()
+        self.assert_fails("pre-commit", f"{SET} changed ({SET}/ruleset.toml)")
+
+    def test_set_execution_points_change_without_set_version_change_fails(self) -> None:
+        self.write(f"{SET}/ruleset.toml", set_toml("1.0", extra='run_at = ["pre-push"]\n'))
+        self.stage()
+        self.assert_fails("pre-commit", f"{SET} changed ({SET}/ruleset.toml)")
+
+    def test_set_tool_pins_alone_pass(self) -> None:
+        self.write(f"{SET}/mise.toml", '[tools]\nruff = "1"\n')
+        self.commit("tools")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.write(f"{SET}/mise.toml", '[tools]\nruff = "2"\n')
         self.stage()
         self.assert_passes("pre-commit")
 
