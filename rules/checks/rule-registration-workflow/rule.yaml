@@ -22,6 +22,6 @@ limitations:
   - The check verifies repository files offline. A successful registration is established by the workflow run.
 placement: >-
   The same offline check applies to private and public GitHub rule owners.
-  The check point lets CI verify the setup while leaving local commit hooks short.
+  Running before a push and in CI catches a missing caller before CI and deploy fail, while commit hooks stay short.
 references:
   - docs/repository-conventions.md

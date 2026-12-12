@@ -301,7 +301,7 @@ setup also run the job. A manual dispatch on `main` can repeat registration. The
 shared job runs the checks first and registers only if they succeed. The regular
 CI workflow owns attestation publication.
 
-The offline `rule-registration-workflow` check runs at `check` and needs Python
+The offline `rule-registration-workflow` check runs at `pre-push` and `check` and needs Python
 3.11+, Git and yq v4. Owners register imported rules from their own repositories.
 The Please Behave documentation repository's example rules are fixtures.
 
