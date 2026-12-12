@@ -1,10 +1,33 @@
 name: Import tracking
-description: Move the tracking branches of the importable parts of a repository to the checked-out commit, only where a part changed
+description: Move the tracking branches of the importable parts of a repository to the checked-out commit, only where a part changed and the workflows named for it succeeded
+inputs:
+  require:
+    description: Newline-separated workflow files that must have a successful run for the checked-out commit, such as ci.yml; a missing or unsuccessful run fails the action
+    default: ''
+  require-if-run:
+    description: Newline-separated workflow files that must have succeeded for the checked-out commit when they ran for it, such as a path-filtered one; no run is fine
+    default: ''
+  timeout-minutes:
+    description: How long to wait for runs of these workflows that are still in progress
+    default: '20'
 runs:
   using: composite
   steps:
     - name: Publish changed import branches
       shell: bash
-      run: python3 -B "$ACTION_ROOT/update-import-tracking.py" --publish
+      run: |
+        set -euo pipefail
+        arguments=()
+        while IFS= read -r workflow; do
+          [ -n "$workflow" ] && arguments+=(--require "$workflow")
+        done <<<"$REQUIRE"
+        while IFS= read -r workflow; do
+          [ -n "$workflow" ] && arguments+=(--require-if-run "$workflow")
+        done <<<"$REQUIRE_IF_RUN"
+        python3 -B "$ACTION_ROOT/update-import-tracking.py" --publish --timeout-minutes "$TIMEOUT_MINUTES" "${arguments[@]}"
       env:
         ACTION_ROOT: ${{ github.action_path }}
+        REQUIRE: ${{ inputs.require }}
+        REQUIRE_IF_RUN: ${{ inputs.require-if-run }}
+        TIMEOUT_MINUTES: ${{ inputs.timeout-minutes }}
+        GH_TOKEN: ${{ github.token }}

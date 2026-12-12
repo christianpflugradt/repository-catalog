@@ -91,8 +91,10 @@ declare `git`, `path` and `ref` in that order. Runtime imports still use full
 commit SHAs, and Renovate groups their updates into one PR with the existing
 CI and auto-merge policy.
 
-After successful push CI on `main`, the `Update import tracking` workflow advances
-these branches to the tested source commit only when package content differs.
+After CI and, where it ran, rule registration have succeeded for the tip of `main`, the
+`Update import tracking` workflow advances these branches to that commit only when package content
+differs. It starts whenever either finishes, waits for a run that is still going and fails when one
+did not succeed, so its status is green only while the current state is tested, registered and offered.
 A ruleset includes its directory and the complete directories of its referenced
 Rules; an adapter profile includes its complete directory. The reusable workflows of one
 family (`release-*.yml`, `rule-*.yml`, `statistics-*.yml`) form the package `workflows/<family>`. Git blob identities, paths and

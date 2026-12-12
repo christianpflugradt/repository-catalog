@@ -1,26 +1,32 @@
 purpose: >-
-  Move the tracking branches of the importable parts of this repository to a commit that CI has tested, and
-  only when something in that part changed.
+  Offer the importable parts of this repository to consumers only when the current state is usable: tested, registered
+  and changed.
 problem: >-
   Consumers pin imports to full commit SHAs. If their update tool followed the main branch, every commit would
   move every pin, even for parts that did not change, and a commit that CI has not tested could be rolled out.
   Worse, a repository that pins its own parts would then offer an update for every update it applies, because
-  each applied update is itself a new commit, and the updates would never end.
+  each applied update is itself a new commit, and the updates would never end. A state whose rules could not be
+  registered would be offered although readers cannot resolve its rule versions.
 value: >-
   A consumer receives one update request, and only when the files of a pinned part changed in content, and
-  only for a commit with a successful CI run. Updates do not trigger further updates.
+  only for a commit that passed CI and registration. Updates do not trigger further updates. The status of the
+  workflow tells at a glance whether the current state is usable in other repositories.
 principles:
   - principle: stability
     how: A pin moves only when the part it points to changed.
   - principle: predictability
-    how: Only a tested commit is offered, and tracking branches are named by the part they follow.
+    how: Only a tested and registered commit is offered, and tracking branches are named by the part they follow.
   - principle: reproducibility
     how: Pins stay full commit SHAs, and the branches only tell the update tool which SHA is current.
+  - principle: transparency
+    how: The workflow always ends in a verdict, green or red, and never skips itself, so its badge cannot show a stale or empty state.
   - principle: frugality
-    how: The job publishes tracking branches and nothing else, and runs only after a successful CI run of the repository itself.
+    how: The job publishes tracking branches and nothing else, and waits only for workflows that are already running.
 flow:
   - job: publish
-    why: A single job that follows a finished CI run and calls the import tracking action, which holds the logic other repositories reuse.
+    why: >-
+      A single job that follows every finished run of CI or registration, checks both for the tip of the main branch
+      and calls the import tracking action, which holds the logic other repositories reuse.
 decisions:
   - decision: Tracking branches exist so that the update tool can propagate updates properly.
     why: >-
@@ -37,36 +43,59 @@ decisions:
     why: >-
       Applying an update creates a commit, and that commit must not count as a change of the part, or each
       update would offer the next one without end.
-  - decision: It runs after a successful CI run on a push to the main branch of this repository.
+  - decision: It starts when CI or registration finishes, whatever the conclusion.
     why: >-
-      A tracking branch must point to a commit that CI has tested, and a run from a fork or a pull request
-      must never move it.
+      A failed run is exactly the state that must show red. If the workflow started only after a success, a failure would leave
+      it skipped or untriggered, and its status would keep showing the last good state.
+    rejected: Starting only after a successful CI run. A red CI would skip the workflow and hide the failure from its status.
+  - decision: It judges the tip of the main branch and not the commit that woke it up.
+    why: >-
+      Every trigger then converges on the same verdict, a late trigger for an old commit cannot report a stale
+      state, and the check out is the commit whose runs were examined.
+  - decision: CI must have succeeded for the commit, and registration must have succeeded when it ran.
+    why: >-
+      Registration starts only for pushes that touch registered files, so no run is legitimate. A missing CI run or an
+      unsuccessful run of either workflow is not a state to offer, and the failure is the verdict of this workflow.
+    rejected: Treating a missing registration run as a failure. Pushes without relevant files would turn the status red.
+  - decision: Runs that are still in progress are waited for up to a limit, and the limit is a failure.
+    why: >-
+      Both workflows start together, and either can finish first. A verdict given before the other has finished would be
+      green for a state that is not yet proven, and a run that never finishes must not look healthy.
   - decision: Runs are serialized and never cancelled.
     why: Two runs moving the same branches at once could leave them in an order that no run intended.
   - decision: Credentials are persisted for the job.
     why: >-
       The job has to push branches. The token is the job token and the script publishes tracking branches only.
-  - decision: The workflow checks out the commit that CI tested and not the branch tip.
-    why: The branches must point to the tested commit even if the branch has moved on.
 limitations:
   - >-
     Update tools do not order digests, so a stale update that is merged late can move a pin backwards. The
     pins have to be checked after rapid moves.
+  - >-
+    A registration that has not been created yet counts as not required. The runs of one push are created together,
+    and CI cannot finish before they exist, so no push can show this in practice.
+  - >-
+    If no workflow starts at all, for example while GitHub Actions is down or workflows are disabled, the status
+    keeps showing the last run.
+  - A push that skips workflows leaves the commit without a CI run, so the next run of this workflow fails until CI has run for it.
 out_of_scope:
   - description: Opening and merging the update requests in consumers.
     owner: the consumers' update tool
+  - description: Running the checks and registering the rules.
+    owner: the CI and registration workflows
 placement: >-
   The branches belong to the repository that publishes the importable parts, and only it knows which commits
-  CI has tested and which part changed.
+  CI has tested, which rules were registered and which part changed.
 revisit_when:
   - >-
     The implementation is reviewed for safety against endless updates and for simplicity. It is known to
     work, but its details were not designed against these goals and may be solvable more simply.
   - A new kind of importable part is added.
   - The update tool offers a way to order digests.
+  - A third workflow has to succeed before a commit is offered.
 permissions:
+  actions: Read, to find the runs of the commit.
   contents: Write, only to publish tracking branches.
-callers: A finished CI run starts it; there are no inputs.
+callers: A finished run of CI or registration starts it; there are no inputs.
 references:
   - actions/import-tracking/README.md
   - docs/governor-updates.md

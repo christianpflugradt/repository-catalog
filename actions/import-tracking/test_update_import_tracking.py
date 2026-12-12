@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from collections.abc import Callable
 from pathlib import Path
 from typing import Protocol, cast, final, override
 from unittest.mock import patch
@@ -19,6 +20,17 @@ class Tracking(Protocol):
     def git(self, root: Path, *args: str) -> bytes: ...
     def packages(self, root: Path, revision: str) -> list[str]: ...
     def plan(self, root: Path, revision: str) -> list[str]: ...
+    def latest_run(self, runs: list[dict[str, object]]) -> dict[str, object] | None: ...
+    def wait_for_gate(
+        self,
+        required: list[str],
+        if_run: list[str],
+        fetch: Callable[[str], dict[str, object] | None],
+        timeout_seconds: float,
+        sleep: Callable[[float], None],
+    ) -> None: ...
+
+    GateError: type[Exception]
 
 
 def load_tracking() -> Tracking:
@@ -212,6 +224,80 @@ class TrackingTests(unittest.TestCase):
             publish()
             self.assertEqual(self.git("rev-parse", tracking.PREFIX + "rulesets/sample"), changed)
             self.assertEqual(self.git("rev-parse", tracking.PREFIX + "adapters/sample"), self.initial)
+
+
+def finished(conclusion: str, run_id: int = 1) -> dict[str, object]:
+    return {"id": run_id, "status": "completed", "conclusion": conclusion, "html_url": f"https://example.invalid/{run_id}"}
+
+
+RUNNING: dict[str, object] = {"id": 1, "status": "in_progress", "conclusion": None}
+
+
+@final
+class GateTests(unittest.TestCase):
+    def gate(self, runs: dict[str, list[dict[str, object]]], required: list[str], if_run: list[str], ticks: int = 100) -> list[float]:
+        """Run the gate against successive answers per workflow; the last answer repeats. Returns the sleeps."""
+        positions = dict.fromkeys(runs, 0)
+        sleeps: list[float] = []
+
+        def fetch(workflow: str) -> dict[str, object] | None:
+            answers = runs.get(workflow, [])
+            if not answers:
+                return None
+            answer = answers[min(positions[workflow], len(answers) - 1)]
+            positions[workflow] += 1
+            return answer
+
+        def sleep(seconds: float) -> None:
+            sleeps.append(seconds)
+
+        tracking.wait_for_gate(required, if_run, fetch, ticks * 15, sleep)
+        return sleeps
+
+    def test_successful_workflows_pass_without_waiting(self) -> None:
+        self.assertEqual(
+            self.gate({"ci.yml": [finished("success")], "register.yml": [finished("success")]}, ["ci.yml"], ["register.yml"]), []
+        )
+
+    def test_a_workflow_that_did_not_run_is_fine_when_only_required_if_run(self) -> None:
+        self.assertEqual(self.gate({"ci.yml": [finished("success")]}, ["ci.yml"], ["register.yml"]), [])
+
+    def test_missing_required_run_fails(self) -> None:
+        with self.assertRaisesRegex(tracking.GateError, r"ci\.yml has no run"):
+            _ = self.gate({}, ["ci.yml"], [])
+
+    def test_failed_cancelled_and_skipped_required_runs_fail(self) -> None:
+        for conclusion in ("failure", "cancelled", "skipped", "timed_out"):
+            with self.subTest(conclusion=conclusion), self.assertRaisesRegex(tracking.GateError, f"concluded {conclusion}"):
+                _ = self.gate({"ci.yml": [finished(conclusion)]}, ["ci.yml"], [])
+
+    def test_failed_registration_fails_even_when_ci_succeeded(self) -> None:
+        with self.assertRaisesRegex(tracking.GateError, r"register\.yml concluded failure"):
+            _ = self.gate({"ci.yml": [finished("success")], "register.yml": [finished("failure")]}, ["ci.yml"], ["register.yml"])
+
+    def test_running_workflow_is_waited_for(self) -> None:
+        sleeps = self.gate(
+            {"ci.yml": [finished("success")], "register.yml": [RUNNING, RUNNING, finished("success")]}, ["ci.yml"], ["register.yml"]
+        )
+        self.assertEqual(len(sleeps), 2)
+
+    def test_a_run_that_fails_after_waiting_fails_the_gate(self) -> None:
+        with self.assertRaisesRegex(tracking.GateError, "concluded failure"):
+            _ = self.gate({"ci.yml": [RUNNING, finished("failure")]}, ["ci.yml"], [])
+
+    def test_a_failure_does_not_wait_for_other_running_workflows(self) -> None:
+        with self.assertRaisesRegex(tracking.GateError, "concluded failure"):
+            _ = self.gate({"ci.yml": [finished("failure")], "register.yml": [RUNNING]}, ["ci.yml"], ["register.yml"], ticks=0)
+
+    def test_a_run_that_never_finishes_fails_at_the_wait_limit(self) -> None:
+        with self.assertRaisesRegex(tracking.GateError, "still running"):
+            _ = self.gate({"ci.yml": [RUNNING]}, ["ci.yml"], [], ticks=3)
+
+    def test_the_newest_run_decides(self) -> None:
+        self.assertEqual(
+            tracking.latest_run([finished("failure", 7), finished("success", 9), finished("failure", 8)]), finished("success", 9)
+        )
+        self.assertIsNone(tracking.latest_run([]))
 
 
 if __name__ == "__main__":

@@ -2,14 +2,19 @@
 pointing to commits already tested by CI."""
 
 import argparse
+import json
+import os
 import re
 import subprocess
 import sys
+import time
 import tomllib
+from collections.abc import Callable
 from pathlib import Path
-from typing import cast
+from typing import NotRequired, TypedDict, cast
 
 GROUP_DEPTH = 2
+POLL_SECONDS = 15
 PREFIX = "refs/remotes/origin/updates/"
 PACKAGE = re.compile(r"(?:(?:rulesets|adapters|mise-tasks|actions)/[a-z0-9][a-z0-9-]*|workflows/(?:ci|release|rule|statistics))")
 WORKFLOW = re.compile(r"\.github/workflows/(ci|release|rule|statistics)-[a-z-]+\.yml")
@@ -124,15 +129,106 @@ def plan(root: Path, revision: str) -> list[str]:
     return updates
 
 
+class Run(TypedDict):
+    id: int
+    status: str
+    conclusion: str | None
+    html_url: NotRequired[str]
+
+
+class GateError(Exception):
+    pass
+
+
+def latest_run(runs: list[Run]) -> Run | None:
+    # A re-run keeps its id and a manual run of the same commit gets a newer one, so the highest id is the current verdict.
+    return max(runs, key=lambda run: run["id"], default=None)
+
+
+def verdict(required: list[str], if_run: list[str], fetch: Callable[[str], Run | None]) -> tuple[list[str], list[str]]:
+    failed: list[str] = []
+    pending: list[str] = []
+    for workflow in (*required, *if_run):
+        run = fetch(workflow)
+        if run is None:
+            if workflow in required:
+                failed.append(f"{workflow} has no run for this commit")
+        elif run["status"] != "completed":
+            pending.append(workflow)
+        elif run["conclusion"] != "success":
+            failed.append(f"{workflow} concluded {run['conclusion']}: {run.get('html_url', 'no link')}")
+    return failed, pending
+
+
+def wait_for_gate(
+    required: list[str],
+    if_run: list[str],
+    fetch: Callable[[str], Run | None],
+    timeout_seconds: float,
+    sleep: Callable[[float], None] = time.sleep,
+) -> None:
+    """Return when every required workflow and every workflow that ran succeeded for the commit; raise otherwise."""
+    for remaining in range(int(timeout_seconds // POLL_SECONDS), -1, -1):
+        failed, pending = verdict(required, if_run, fetch)
+        if failed:
+            raise GateError("; ".join(failed))
+        if not pending:
+            return
+        if remaining == 0:
+            raise GateError(f"still running after the wait limit: {', '.join(pending)}")
+        sleep(POLL_SECONDS)
+
+
+def fetch_run(repository: str, revision: str, workflow: str) -> Run | None:
+    result = subprocess.run(
+        [
+            "gh",
+            "api",
+            "--method",
+            "GET",
+            f"repos/{repository}/actions/workflows/{workflow}/runs",
+            "-f",
+            f"head_sha={revision}",
+            "-f",
+            "per_page=100",
+            "--jq",
+            ".workflow_runs",
+        ],
+        capture_output=True,
+        check=False,
+        timeout=120,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr.decode(errors="replace").strip() or "gh api failed")
+    return latest_run(cast("list[Run]", json.loads(result.stdout)))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     _ = parser.add_argument(
         "--publish", action="store_true", help="fetch tracking refs and atomically push changed branches; otherwise preview"
     )
-    publish = cast("bool", parser.parse_args().publish)
+    _ = parser.add_argument("--require", action="append", default=[], help="workflow file that must have succeeded for the commit")
+    _ = parser.add_argument(
+        "--require-if-run", action="append", default=[], help="workflow file that must have succeeded when it ran for the commit"
+    )
+    _ = parser.add_argument("--timeout-minutes", type=float, default=20, help="how long to wait for running workflows")
+    arguments = parser.parse_args()
+    publish = cast("bool", arguments.publish)
+    required = cast("list[str]", arguments.require)
+    if_run = cast("list[str]", arguments.require_if_run)
     root = Path.cwd()
     revision = git(root, "rev-parse", "HEAD^{commit}").decode().strip()
     if publish:
+        if required or if_run:
+            repository = os.environ["GITHUB_REPOSITORY"]
+            wait_for_gate(
+                required,
+                if_run,
+                lambda workflow: fetch_run(repository, revision, workflow),
+                cast("float", arguments.timeout_minutes) * 60,
+            )
+            print(f"Gate passed for {revision}")
         _ = git(root, "fetch", "--prune", "--no-tags", "origin", f"refs/heads/updates/*:{PREFIX}*")
     updates = plan(root, revision)
     for update in updates:

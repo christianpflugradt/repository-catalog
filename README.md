@@ -1,6 +1,6 @@
 # Repository catalog
 
-[![build](https://github.com/christianpflugradt/repository-catalog/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/christianpflugradt/repository-catalog/actions/workflows/ci.yml) [![audit](https://github.com/christianpflugradt/repository-catalog/actions/workflows/dependency-audit.yml/badge.svg?branch=main)](https://github.com/christianpflugradt/repository-catalog/actions/workflows/dependency-audit.yml) [![license](https://img.shields.io/badge/license-Unlicense-3949ab.svg)](https://unlicense.org/)
+[![build](https://github.com/christianpflugradt/repository-catalog/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/christianpflugradt/repository-catalog/actions/workflows/ci.yml) [![audit](https://github.com/christianpflugradt/repository-catalog/actions/workflows/dependency-audit.yml/badge.svg?branch=main)](https://github.com/christianpflugradt/repository-catalog/actions/workflows/dependency-audit.yml) [![rules](https://github.com/christianpflugradt/repository-catalog/actions/workflows/update-import-tracking.yml/badge.svg?branch=main)](https://github.com/christianpflugradt/repository-catalog/actions/workflows/update-import-tracking.yml) [![license](https://img.shields.io/badge/license-Unlicense-3949ab.svg)](https://unlicense.org/)
 
 Personal catalog of repository standards maintained by Christian Pflugradt: Please Behave
 rulesets, shared workflows, actions, mise tasks and tools, and Renovate presets.

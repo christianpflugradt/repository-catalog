@@ -22,13 +22,28 @@ decisions:
       everywhere. The caller decides when a commit is tested enough to publish.
     rejected: A reusable workflow. It could not read the script of the catalog, and a copy of the script in each repository would drift.
   - decision: The action publishes the checked-out commit and does not choose one.
-    why: The branches must point to the commit that CI tested, so the caller checks out exactly that commit.
+    why: The caller checks out the commit it wants to offer, and the action examines and publishes exactly that one.
+  - decision: The action checks the runs of named workflows for the commit before it publishes.
+    why: >-
+      A branch must point to a commit that is proven usable, and the proof is the run of the workflows that test and
+      register it. The action asks the platform for them itself, so the caller cannot start it for a commit whose runs
+      failed, are missing or are still going.
+    rejected: Trusting the trigger of the caller. A workflow that starts after a success cannot show a failure, and it cannot wait for a second workflow.
+  - decision: A required workflow must have a successful run, and a workflow named for the case it ran must have succeeded only then.
+    why: Some workflows start only for relevant changes, and their absence is no failure, while a missing run of the tests is.
+  - decision: The newest run of a workflow for the commit decides, and a running one is waited for up to a limit.
+    why: A re-run or a manual run replaces an earlier verdict, and a verdict given too early would be wrong in either direction.
   - decision: A part's content is the tree entries below its path, including rule paths named by a ruleset.
     why: Names and modes are part of what a consumer imports, while commit metadata and unrelated files are not.
   - decision: Retiring a part fails the run.
     why: Consumers still pin the branch, so they have to be migrated before the part disappears.
+inputs:
+  require: Workflows that must have succeeded for the commit; empty publishes without a check.
+  require-if-run: Workflows that start only for some pushes and must have succeeded when they did.
+  timeout-minutes: How long to wait for runs in progress; a run that is still going at the limit fails the action.
 limitations:
-  - The action does not check that CI passed; the calling workflow has to run it only for a tested commit.
+  - The action checks only the workflows it is given, so without `require` it publishes whatever it finds checked out.
+  - A workflow that did not start yet counts as not run.
   - A part with a nested import is unsupported and fails the run.
 out_of_scope:
   - description: Opening and merging the update requests in consumers.
