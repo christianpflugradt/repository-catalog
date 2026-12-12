@@ -101,6 +101,11 @@ Changes to `.please/`, documentation outside packages, tooling or unrelated
 packages do not advance a package branch. A pin-only merge therefore causes no
 further update. Branch initialization may cause one initial pin update.
 
+The preset also tracks the Why ruleset of [why-first/why-rules](https://github.com/why-first/why-rules), in the
+`.please/config.toml` import and in the pinned `mise.toml` include, with the same package branches
+(`updates/rulesets/why`) and the same group. That repository publishes them with the
+[import tracking action](../actions/import-tracking/README.md).
+
 Tracking branches point into `main` history and are never force-pushed. Publication
 is serialized and atomic; late CI completions cannot roll branches backwards.
 Missing Rule definitions, divergent history and removed packages fail publication

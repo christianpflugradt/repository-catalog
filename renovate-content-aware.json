@@ -30,6 +30,32 @@
     },
     {
       "customType": "regex",
+      "description": "Track the Why ruleset of why-rules by package branch; declare git, path and ref in this order within each import.",
+      "managerFilePatterns": [
+        "/^\\.please/config\\.toml$/"
+      ],
+      "matchStrings": [
+        "git\\s*=\\s*\"(?<packageName>https://github\\.com/why-first/why-rules\\.git)\"[^\\[]*?path\\s*=\\s*\"(?<importPath>rulesets/[a-z0-9-]+)\"[^\\[]*?ref\\s*=\\s*\"(?<currentDigest>[0-9a-f]{40})\""
+      ],
+      "datasourceTemplate": "git-refs",
+      "depNameTemplate": "why-rules/{{{importPath}}}",
+      "currentValueTemplate": "updates/{{{importPath}}}"
+    },
+    {
+      "customType": "regex",
+      "description": "Track the pinned ruleset tool files of why-rules in the root mise.toml.",
+      "managerFilePatterns": [
+        "/^\\.?mise\\.toml$/"
+      ],
+      "matchStrings": [
+        "git::(?<packageName>https://github\\.com/why-first/why-rules\\.git)//(?<importPath>rulesets/[a-z0-9-]+)/mise\\.toml\\?ref=(?<currentDigest>[0-9a-f]{40})"
+      ],
+      "datasourceTemplate": "git-refs",
+      "depNameTemplate": "why-rules/{{{importPath}}}",
+      "currentValueTemplate": "updates/{{{importPath}}}"
+    },
+    {
+      "customType": "regex",
       "description": "Track pinned governance actions in the workflows.",
       "managerFilePatterns": [
         "/^\\.github/workflows/[^/]+\\.ya?ml$/"
@@ -79,7 +105,8 @@
         "git-refs"
       ],
       "matchDepNames": [
-        "repository-catalog/**"
+        "repository-catalog/**",
+        "why-rules/**"
       ],
       "groupName": "governance imports"
     }
