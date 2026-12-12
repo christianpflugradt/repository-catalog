@@ -74,6 +74,7 @@ rules/checks/<rule>/                       # rule.toml, rule.yaml, implementatio
 rules/reviews/<rule>/                      # rule.toml, rule.yaml, prompt and resources
 adapters/<id>/                           # adapter.toml and adapter
 docs/                                     # Policy usage and compatibility details
+docs/rationale/                           # Why each shared workflow, action and mise task exists
 ```
 
 Sets reference Rule directories relative to this repository root. Multiple sets

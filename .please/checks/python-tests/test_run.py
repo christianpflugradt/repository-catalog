@@ -115,7 +115,7 @@ class SelectionTests(unittest.TestCase):
         self.assert_selection(push(unavailable), *ALL_TESTS, reason="a push range is unavailable")
 
     def test_documentation_only_and_empty_diffs_select_no_tests(self) -> None:
-        self.assert_selection(push(update("docs/example.json", "README.md", "rulesets/python/ruleset.toml", "why/example.yaml")))
+        self.assert_selection(push(update("docs/example.json", "README.md", "rulesets/python/ruleset.toml", "docs/rationale/example.yaml")))
         self.assert_selection(push(update()))
 
     def test_check_and_missing_push_information_run_everything(self) -> None:

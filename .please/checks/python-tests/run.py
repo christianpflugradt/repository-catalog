@@ -55,7 +55,7 @@ def changed_paths(changes: list[Change]) -> set[Path] | None:
 def test_scopes(path: Path) -> set[Path] | None:
     if path in TEST_CONFIG or path.is_relative_to(RUNNER) or path.full_match("rulesets/*/mise.toml"):
         return None
-    if path.suffix.lower() == ".md" or any(path.is_relative_to(directory) for directory in ("docs", "rulesets", "why")):
+    if path.suffix.lower() == ".md" or any(path.is_relative_to(directory) for directory in ("docs", "rulesets")):
         return set()
     if path.is_relative_to(WORKFLOW_SCRIPTS):
         return {WORKFLOW_SCRIPTS}
