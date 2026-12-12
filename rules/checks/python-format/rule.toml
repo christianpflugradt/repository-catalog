@@ -1,5 +1,5 @@
 id = "python-format"
-version = "1.0"
+version = "1.1"
 name = "Python formatting"
 description = "Tracked Python sources are formatted with Ruff"
 

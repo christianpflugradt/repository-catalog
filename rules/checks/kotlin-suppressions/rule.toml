@@ -1,5 +1,5 @@
 id = "kotlin-suppressions"
-version = "1.1"
+version = "1.2"
 name = "Kotlin suppressions"
 description = "Tracked Kotlin contains no inline lint, compiler, formatting or ast-grep suppressions"
 

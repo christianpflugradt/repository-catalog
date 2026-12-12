@@ -1,5 +1,5 @@
 id = "private-repositories"
-version = "1.1"
+version = "1.2"
 name = "Private"
 description = "Keep GitHub Actions usage of private repositories within the free minutes and Renovate churn low"
 run_at = ["pre-push", "check"]

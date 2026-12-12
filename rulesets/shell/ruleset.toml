@@ -1,5 +1,5 @@
 id = "shell"
-version = "1.0"
+version = "1.1"
 name = "Shell"
 description = "Verify the shell script stack, linting and formatting"
 run_at = ["pre-push", "check"]

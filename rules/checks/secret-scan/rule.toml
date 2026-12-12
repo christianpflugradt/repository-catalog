@@ -1,5 +1,5 @@
 id = "secret-scan"
-version = "2.0"
+version = "2.1"
 name = "Secret scan"
 description = "Files contain no secrets such as keys or tokens"
 enabled = true

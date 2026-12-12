@@ -1,5 +1,5 @@
 id = "workflow-action-pins"
-version = "1.0"
+version = "1.1"
 name = "Workflow action pins"
 description = "Every remote action and reusable workflow in the GitHub workflows is pinned to a full commit SHA"
 enabled = true

@@ -1,5 +1,5 @@
 id = "typescript-suppressions"
-version = "1.1"
+version = "1.2"
 name = "TypeScript suppressions"
 description = "Tracked JavaScript and TypeScript contain no inline suppressions"
 

@@ -1,5 +1,5 @@
 id = "shell-suppressions"
-version = "1.0"
+version = "1.1"
 name = "Shell suppressions"
 description = "Tracked shell scripts contain no inline ShellCheck directives"
 

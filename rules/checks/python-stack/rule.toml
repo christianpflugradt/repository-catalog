@@ -1,5 +1,5 @@
 id = "python-stack"
-version = "1.0"
+version = "1.1"
 name = "Python stack"
 description = "Tracked Python uses pyproject.toml and uv for dependencies"
 

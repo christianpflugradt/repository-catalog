@@ -1,5 +1,5 @@
 id = "security"
-version = "2.0"
+version = "2.1"
 name = "Security"
 description = "Security checks for pre-push and CI"
 run_at = ["pre-push", "check"]

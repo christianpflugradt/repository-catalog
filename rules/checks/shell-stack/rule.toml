@@ -1,5 +1,5 @@
 id = "shell-stack"
-version = "1.0"
+version = "1.1"
 name = "Shell stack"
 description = "Tracked shell scripts exist and use the sh shebang unless listed as exceptions"
 

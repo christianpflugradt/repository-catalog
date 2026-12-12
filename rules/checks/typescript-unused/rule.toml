@@ -1,5 +1,5 @@
 id = "typescript-unused"
-version = "1.1"
+version = "1.2"
 name = "TypeScript unused code"
 description = "Knip checks package import graphs for unused code and dependency declarations"
 

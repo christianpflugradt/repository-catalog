@@ -1,5 +1,5 @@
 id = "node-tests"
-version = "1.2"
+version = "1.3"
 name = "Node tests"
 description = "Unit tests of the shared release action pass"
 run_at = ["pre-push", "check"]
