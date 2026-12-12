@@ -16,6 +16,20 @@ on:
       - '.please/config.toml'
       - '.github/workflows/register-rules.yml'
       - '.github/workflows/rule-registration.yml'
+  pull_request:
+    paths:
+      - '.please/checks/**/rule.toml'
+      - '.please/checks/**/rule.yaml'
+      - 'rules/checks/**/rule.toml'
+      - 'rules/checks/**/rule.yaml'
+      - 'rules/reviews/**/rule.toml'
+      - 'rules/reviews/**/rule.yaml'
+      - 'rules/reviews/**/prompt.md'
+      - 'rulesets/**/ruleset.toml'
+      - 'rulesets/**/ruleset.yaml'
+      - '.please/config.toml'
+      - '.github/workflows/register-rules.yml'
+      - '.github/workflows/rule-registration.yml'
   workflow_dispatch:
 
 permissions:

@@ -24,8 +24,8 @@ exceptions:
     rationale: Fixtures, test data and vendored templates contain the words without meaning open work.
 out_of_scope:
   - description: Whether the referenced issue exists or is still open.
-  - description: Markers such as HACK and XXX.
-    rationale: XXX appears in ordinary text, such as product names, and HACK did not occur in a trial of the repositories.
+  - description: >-
+      Markers such as HACK and XXX. XXX appears in ordinary text, such as product names, and HACK did not occur in a trial of the repositories.
 limitations:
   - The reference may stand anywhere on the line, so an unrelated #N next to a marker counts as a link.
   - Exceptions apply to a whole file, not to single lines, because line numbers drift.
