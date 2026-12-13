@@ -49,7 +49,7 @@ runs:
     - name: Record the release
       if: inputs.gateway-url != '' && inputs.mode == 'release'
       continue-on-error: true
-      uses: please-behave/action@c9ff80af7bd41d9a8f258ddb61881debf6375a1a # v2.3.0
+      uses: please-behave/action@373027bc8a3bdc04e0e66c8613fc9a3a0b34457d # v2.4.0
       with:
         version: v4.0.0
         run: 'false'
