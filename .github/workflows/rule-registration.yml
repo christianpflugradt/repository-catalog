@@ -34,7 +34,7 @@ jobs:
         uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         with:
           experimental: true
-          version: 2026.12.3
+          version: 2026.12.4
       - name: Trust the shared governance repositories
         run: |
           please trust https://github.com/christianpflugradt/repository-catalog.git
@@ -77,7 +77,7 @@ jobs:
         uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         with:
           experimental: true
-          version: 2026.12.3
+          version: 2026.12.4
       - name: Fetch locked dependencies
         run: mise run setup
       - name: Trust the shared governance repositories
