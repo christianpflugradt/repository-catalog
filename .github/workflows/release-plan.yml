@@ -66,7 +66,7 @@ jobs:
           version: 2026.12.3
       - name: Plan the release without publishing
         id: plan
-        uses: christianpflugradt/repository-catalog/actions/release/plan@30c797c00d60b6bea9f2c2d28f24a414c67b5554 # updates/actions/release
+        uses: christianpflugradt/repository-catalog/actions/release/plan@5d609e3896e059594525e7e01a6dc11df0f4799d # updates/actions/release
         with:
           mode: ${{ inputs.mode }}
           tag-format: ${{ inputs.tag-format }}
