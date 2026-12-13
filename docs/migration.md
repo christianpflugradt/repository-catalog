@@ -123,3 +123,16 @@ through the Renovate update of the catalog pin must make each local Rule in `.pl
 call the real tool, such as the test runner, instead of `mise run ...`, and delete a `test` task
 from the root `mise.toml`. `mise exec -- ...` stays allowed. Give each independent component its
 own Rule.
+
+## Catalog-shaped local layout
+
+Adopt a catalog pin containing the updated `repository-conventions` Rules and a governor
+that supports [configuration format 2](https://github.com/please-behave/cli/issues/294)
+before migrating. In this catalog, wait for the self-import pin to pick up the Rule
+updates before adding headers or moving definitions.
+
+Move local checks and reviews to `.please/rules/checks/<id>/` and `.please/rules/reviews/<id>/`.
+Move local Rule Sets to `.please/rulesets/<id>/` with their own `ruleset.toml` and
+`ruleset.yaml`. Update member references, the project configuration and both registration
+workflow filters in the same migration. Use one local layout throughout the repository.
+Moved definitions have new registration identities because their paths changed.

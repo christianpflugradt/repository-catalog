@@ -21,8 +21,9 @@ class RuleCommandsTests(unittest.TestCase):
     def setUp(self) -> None:
         self.repo = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="rule-commands-tests-")))
 
-    def add_rule(self, command: str, name: str = "tests") -> Path:
-        directory = self.repo / ".please/checks" / name
+    def add_rule(self, command: str, root: str = ".please/checks") -> Path:
+        name = "tests"
+        directory = self.repo / root / name
         directory.mkdir(parents=True, exist_ok=True)
         _ = (directory / "rule.toml").write_text(f'id = "{name}"\n\n[check]\ncommand = {json.dumps(command)}\n')
         return directory
@@ -55,6 +56,23 @@ class RuleCommandsTests(unittest.TestCase):
         self.assertIn("run.sh runs a mise task", self.run_rule(1).stdout)
         _ = (directory / "run.sh").write_text("#!/bin/sh\ncargo test\n")
         _ = self.run_rule(0)
+
+    def test_catalog_shaped_rules_are_checked(self) -> None:
+        for root in (".please/rules/checks", ".please/rules/reviews"):
+            with self.subTest(root=root):
+                _ = self.add_rule("cargo test", root)
+                _ = self.run_rule(0)
+                _ = self.add_rule("mise run test", root)
+                self.assertIn(f"{root}/tests/rule.toml runs a mise task", self.run_rule(1).stdout)
+                _ = self.add_rule("cargo test", root)
+
+    def test_mixed_local_layouts_fail_even_with_valid_commands(self) -> None:
+        _ = self.add_rule("cargo test")
+        _ = self.add_rule("cargo test", ".please/rules/reviews")
+        self.assertIn(
+            "mixed local layouts: .please/checks/tests/rule.toml and .please/rules/reviews/tests/rule.toml",
+            self.run_rule(1).stdout,
+        )
 
     def test_test_task_fails_but_other_names_pass(self) -> None:
         _ = (self.repo / "mise.toml").write_text('[tasks.test-ui]\nrun = "x"\n[tasks.lint]\nrun = "y"\n')

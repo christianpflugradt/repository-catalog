@@ -13,6 +13,8 @@ sys.dont_write_bytecode = True
 POINTS = ("pre-commit", "check")
 EXPECTED_ARGUMENTS = 2
 MISE_TASK = re.compile(r"(?<![\w.-])mise(?:\s+-\S+)*\s+(?:run|r|tasks\s+run|tasks\s+r)(?![\w-])")
+LEGACY_RULES = (".please/checks/*/rule.toml", ".please/reviews/*/rule.toml")
+CURRENT_RULES = (".please/rules/checks/*/rule.toml", ".please/rules/reviews/*/rule.toml")
 
 
 def mapping(value: object) -> dict[str, object]:
@@ -52,8 +54,12 @@ def rule_violations(rule_file: Path) -> list[str]:
 
 def violations(root: Path) -> list[str]:
     found: list[str] = []
-    for rule_file in sorted(root.glob(".please/checks/*/rule.toml")):
-        found.extend(rule_violations(rule_file.relative_to(root)))
+    legacy = sorted(path.relative_to(root) for pattern in LEGACY_RULES for path in root.glob(pattern) if path.is_file())
+    current = sorted(path.relative_to(root) for pattern in CURRENT_RULES for path in root.glob(pattern) if path.is_file())
+    if legacy and current:
+        found.append(f"mixed local layouts: {legacy[0]} and {current[0]}")
+    for rule_file in (*legacy, *current):
+        found.extend(rule_violations(rule_file))
     mise = root / "mise.toml"
     if mise.is_file() and "test" in mapping(read_toml(mise).get("tasks")):
         found.append("mise.toml defines a test task")

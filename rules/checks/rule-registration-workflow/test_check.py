@@ -7,12 +7,16 @@ from typing import final, override
 
 CHECK = Path(__file__).with_name("check.py")
 CATALOG = "christianpflugradt/repository-catalog"
-PATHS = """    paths:
-      - .please/checks/**/rule.toml
-      - .please/checks/**/rule.yaml
-      - .please/config.toml
+COMMON_PATHS = """      - .please/config.toml
       - .github/workflows/register-rules.yml
 """
+PATHS = (
+    """    paths:
+      - .please/checks/**/rule.toml
+      - .please/checks/**/rule.yaml
+"""
+    + COMMON_PATHS
+)
 CALLER = (
     """on:
   push:
@@ -72,6 +76,46 @@ class RegistrationWorkflowTests(unittest.TestCase):
         self.configure()
         result = self.run_check()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_catalog_shaped_layout_requires_only_its_paths_in_both_triggers(self) -> None:
+        self.write(".please/config.toml", 'kind = "please-behave/project"\nformat = 2\n')
+        self.write(".please/rules/checks/sample/rule.toml", 'kind = "please-behave/rule"\nformat = 2\nversion = "1.0"\n')
+        self.write(".please/rules/checks/sample/rule.yaml", "purpose: Check.\n")
+        self.write(".please/rules/reviews/sample/rule.toml", 'version = "1.0"\n[review]\nprompt = "prompt.md"\n')
+        self.write(".please/rules/reviews/sample/rule.yaml", "purpose: Review.\n")
+        self.write(".please/rules/reviews/sample/prompt.md", "Review.\n")
+        self.write(".please/rulesets/sample/ruleset.toml", 'version = "1.0"\n')
+        self.write(".please/rulesets/sample/ruleset.yaml", "purpose: Bundle.\n")
+        filters = (
+            ".please/rules/checks/**/rule.toml",
+            ".please/rules/checks/**/rule.yaml",
+            ".please/rules/reviews/**/rule.toml",
+            ".please/rules/reviews/**/rule.yaml",
+            ".please/rules/reviews/**/prompt.md",
+            ".please/rulesets/**/ruleset.toml",
+            ".please/rulesets/**/ruleset.yaml",
+        )
+        self.write(".github/workflows/register-rules.yml", CALLER)
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        for event in ("push", "pull_request"):
+            for path in filters:
+                self.assertIn(f"{event}.paths must include {path}", result.stdout)
+            self.assertIn(f"{event}.paths includes an unrelated path: .please/checks/**/rule.toml", result.stdout)
+        paths = "    paths:\n" + "".join(f"      - {path}\n" for path in filters) + COMMON_PATHS
+        self.write(".github/workflows/register-rules.yml", CALLER.replace(PATHS, paths))
+        result = self.run_check()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_mixed_local_layouts_fail_even_with_matching_filters(self) -> None:
+        self.configure(
+            CALLER.replace(PATHS, PATHS + "      - .please/rulesets/**/ruleset.toml\n      - .please/rulesets/**/ruleset.yaml\n")
+        )
+        self.write(".please/rulesets/sample/ruleset.toml", 'version = "1.0"\n')
+        self.write(".please/rulesets/sample/ruleset.yaml", "purpose: Bundle.\n")
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("mixed local layouts: .please/checks/sample/rule.toml and .please/rulesets/sample/ruleset.toml", result.stdout)
 
     def test_accepts_job_permissions(self) -> None:
         caller = CALLER.replace("  id-token: write\n", "").replace(

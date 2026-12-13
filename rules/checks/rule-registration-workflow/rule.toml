@@ -1,5 +1,5 @@
 id = "rule-registration-workflow"
-version = "2.2"
+version = "2.3"
 name = "Rule registration workflow"
 description = "Local rule and Rule Set versions can be registered by the shared GitHub workflow"
 

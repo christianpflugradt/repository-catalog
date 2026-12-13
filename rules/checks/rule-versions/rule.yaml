@@ -9,11 +9,13 @@ conditions:
   - statement: >-
       When a file under a Rule directory or under a path the Rule declares in shared_paths changed, the version in the Rule's rule.toml differs
       from the compared state. Versions are A.B or A.B.C, and A.B equals A.B.0.
-    rationale: The Rule digest covers every tracked file of the Rule directory and of its declared shared paths.
+    rationale: The Rule digest covers the parsed definition and tracked files of the Rule directory and its declared shared paths.
   - statement: >-
-      When a Rule Set's ruleset.toml (anything but the version, including the display name and the execution points) or ruleset.yaml changed,
+      When a Rule Set's ruleset.toml content beyond the version (including the display name and the execution points) or ruleset.yaml changed,
       or a member Rule's version changed, the Set's version differs from the compared state. The set's mise.toml is outside.
-    rationale: The Rule Set digest covers the complete set definition and knowledge. Tool pins are not part of it.
+    rationale: The Rule Set digest covers the set definition and knowledge. Tool pins are not part of it.
+  - statement: Compare the parsed rule.toml and ruleset.toml without the top-level kind and format keys.
+    rationale: The configuration header is outside both digests.
   - statement: >-
       pre-commit compares the staged change with HEAD, pre-push compares HEAD with the upstream state or origin/main, and check compares
       the working tree with origin/main.
@@ -21,7 +23,9 @@ conditions:
 success_criteria:
   - A changed Rule or Rule Set with an unchanged version fails and names the directory.
   - A change in a declared shared path fails for every Rule declaring it. An invalid version fails with its path.
-  - A new Rule or Rule Set, a change outside any Rule directory and a repository without Rules pass.
+  - New or removed Rules and Rule Sets pass, including a move to the catalog-shaped local layout.
+  - Header-only edits, a change outside any Rule directory and a repository without Rules pass.
+  - Mixing legacy and catalog-shaped local Rule or Rule Set definitions fails and names both paths.
   - A missing base reference is an ERROR with a clear message and never a PASS.
 out_of_scope:
   - description: The meaning of the version number beyond A.B and A.B.C.

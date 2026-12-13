@@ -16,7 +16,17 @@ CATALOG = "christianpflugradt/repository-catalog"
 EXAMPLES = "please-behave/docs"
 ORIGIN = re.compile(r"(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)([^/]+/[^/]+)", re.IGNORECASE)
 VERSION = re.compile(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*))?")
-STANDARD_ROOTS = (".please/checks", "rules/checks", "rules/reviews", "rulesets")
+STANDARD_ROOTS = (
+    ".please/checks",
+    ".please/rules/checks",
+    ".please/rules/reviews",
+    ".please/rulesets",
+    "rules/checks",
+    "rules/reviews",
+    "rulesets",
+)
+LEGACY_LOCAL = re.compile(r"\.please/(?:(?:checks|reviews)/[^/]+/rule\.toml|rule-sets/[^/]+\.toml)")
+CURRENT_LOCAL = re.compile(r"\.please/(?:rules/(?:checks|reviews)/[^/]+/rule\.toml|rulesets/[^/]+/ruleset\.toml)")
 GATEWAY_URL = {"GATEWAY_URL": "${{ secrets.GATEWAY_URL }}"}
 PERMISSIONS = {"contents": "read", "id-token": "write"}
 PUBLISH_AUTH_MESSAGE = ".please/config.toml must not set publish.auth or publish.key_env, which Please Behave 2.2.0 removed"
@@ -41,9 +51,20 @@ def repository() -> str:
     return match[1].removesuffix(".git").lower() if match else ""
 
 
-def rule_files() -> list[Path]:
+def definition_files() -> list[Path]:
     candidates = subprocess.check_output(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", ":(glob)**/rule.toml", ":(glob)**/ruleset.toml"],
+        [
+            "git",
+            "ls-files",
+            "--cached",
+            "--others",
+            "--exclude-standard",
+            "-z",
+            "--",
+            ":(glob)**/rule.toml",
+            ":(glob)**/ruleset.toml",
+            ":(glob).please/rule-sets/*.toml",
+        ],
         text=True,
     )
     return [Path(name) for name in sorted(set(candidates.split("\0")) - {""}) if Path(name).is_file()]
@@ -152,7 +173,13 @@ def main() -> int:
     if repo == EXAMPLES:
         print("PASS: documentation examples are excluded from registration")
         return 0
-    rules = rule_files()
+    definitions = definition_files()
+    legacy = next((path for path in definitions if LEGACY_LOCAL.fullmatch(path.as_posix())), None)
+    current = next((path for path in definitions if CURRENT_LOCAL.fullmatch(path.as_posix())), None)
+    if legacy and current:
+        print(f"FAIL: mixed local layouts: {legacy} and {current}")
+        return 1
+    rules = [path for path in definitions if path.name in {"rule.toml", "ruleset.toml"}]
     if not rules:
         print("PASS: no local rule definitions to register")
         return 0

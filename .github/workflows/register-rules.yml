@@ -3,6 +3,7 @@ name: Register rules
 on:
   push:
     branches: [main]
+    # Match the definition paths in this checkout. Update both filters with any layout move.
     paths:
       - '.please/checks/**/rule.toml'
       - '.please/checks/**/rule.yaml'

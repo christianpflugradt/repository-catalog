@@ -3,7 +3,7 @@
 Each rule declares its version in `rule.toml` as `version = "A.B"` or `version = "A.B.C"`; `A.B`
 reads as `A.B.0`, so changing `1.2` to `1.2.0` is no new version. Start new rules at `1.0`.
 Whenever the rule digest changes, assign a new version in the same commit. The digest covers every
-tracked file of the rule directory, including `rule.toml`, `rule.yaml`, scripts and review prompts,
+tracked file of the rule directory, including the parsed `rule.toml`, `rule.yaml`, scripts and review prompts,
 and the tracked files of the paths the rule declares as shared code in `shared_paths` of its `rule.toml`.
 It does not cover a set's tools, adapters or host tools. The
 [decisions of please-behave/why#96](https://github.com/please-behave/why/issues/96) define the
@@ -11,10 +11,12 @@ forms and when to raise PATCH, MINOR or MAJOR; this repository does not restate 
 
 Each Rule Set declares a `version` of the same forms and a short display `name` in
 `ruleset.toml`. Start new sets at `1.0`. Raise the set version in the same commit
-whenever a member rule's version changes or anything in `ruleset.toml` besides the version changes,
+whenever a member rule's version changes or the parsed content of `ruleset.toml` beyond
+the version changes,
 including the membership, the display name and the execution points (`run_at`), or `ruleset.yaml`
-changes. The set digest covers the complete set definition and knowledge. The set's `mise.toml`
-tool pins stay outside. Otherwise the ledger answers `conflict`.
+changes. The top-level `kind` and `format` header keys are outside both digests. Adding or editing
+only those keys needs no version bump. The set's `mise.toml` tool pins also stay outside its digest.
+Changing digest content under the same version produces a ledger conflict.
 The [`rule-versions`](repository-conventions.md#rule-versions) Check of the baseline enforces both
 locally. It does not require that the new version is higher than the old one.
 
@@ -22,9 +24,8 @@ The **Register rules** workflow runs on pushes to `main` that touch the
 registration paths and on manual dispatch. On pull requests with the same paths it runs only
 `please register --dry-run`, which builds and validates the registration documents without calling the
 gateway or requesting an OIDC token and fails naming the path and field of an invalid document. After the deterministic governance
-checks pass, `please register` submits all committed rules owned by this
-repository, including the catalog rules and the rules under `.please/checks/`, and then
-the Rule Sets under `rulesets/`.
+checks pass, `please register` submits all committed Rules and Rule Sets owned by this
+repository from the catalog and its active local layout.
 See [Gateway authentication](repository-conventions.md#gateway-authentication)
 for the caller's permissions and secrets.
 

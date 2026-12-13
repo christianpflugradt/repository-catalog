@@ -99,6 +99,22 @@ class RuleVersionTests(unittest.TestCase):
         self.stage()
         self.assert_fails("pre-commit", f"{RULE} changed (rule.yaml)")
 
+    def test_definition_headers_do_not_require_new_versions_at_any_point(self) -> None:
+        for point in ("pre-commit", "pre-push", "check"):
+            with self.subTest(point=point):
+                self.git("reset", "-q", "--hard", "origin/main")
+                self.write(f"{RULE}/rule.toml", 'kind = "please-behave/rule"\nformat = 2\n' + rule_toml("1.0"))
+                self.write(f"{SET}/ruleset.toml", 'kind = "please-behave/rule-set"\nformat = 2\n' + set_toml("1.0"))
+                self.prepare(point)
+                self.assert_passes(point)
+
+    def test_definition_changes_besides_headers_still_require_new_versions(self) -> None:
+        self.write(f"{RULE}/rule.toml", "format = 2\n" + rule_toml("1.0", "enabled = false\n"))
+        self.write(f"{SET}/ruleset.toml", "format = 2\n" + set_toml("1.0", extra='name = "New name"\n'))
+        self.stage()
+        self.assert_fails("pre-commit", f"{RULE} changed (rule.toml)")
+        self.assert_fails("pre-commit", f"{SET} changed ({SET}/ruleset.toml)")
+
     def test_content_and_version_changed_together_pass_at_every_point(self) -> None:
         for point in ("pre-commit", "pre-push", "check"):
             with self.subTest(point=point):
@@ -217,6 +233,47 @@ class RuleVersionTests(unittest.TestCase):
         self.write(".please/checks/local/check.sh", "true\n")
         self.stage()
         self.assert_fails("pre-commit", ".please/checks/local changed (check.sh)")
+
+    def test_catalog_shaped_local_rules_and_set_are_checked(self) -> None:
+        check = ".please/rules/checks/local"
+        review = ".please/rules/reviews/local"
+        bundle = ".please/rulesets/local"
+        self.write(f"{check}/rule.toml", rule_toml("1.0"))
+        self.write(f"{review}/rule.toml", rule_toml("1.0"))
+        self.write(f"{bundle}/ruleset.toml", set_toml("1.0", json.dumps(check)))
+        self.commit("local definitions")
+        self.write(f"{check}/rule.toml", rule_toml("1.1"))
+        self.write(f"{review}/prompt.md", "Updated prompt\n")
+        self.stage()
+        self.assert_fails("pre-commit", f"{review} changed (prompt.md)")
+        self.assert_fails("pre-commit", f"{bundle} changed ({check} version)")
+
+    def test_local_rule_and_set_can_move_to_the_new_layout(self) -> None:
+        legacy_rule = ".please/checks/local/rule.toml"
+        legacy_set = ".please/rule-sets/local.toml"
+        self.write(legacy_rule, rule_toml("1.0"))
+        self.write(legacy_set, set_toml("1.0", '"local"'))
+        self.commit("legacy definitions")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.git("rm", "-q", legacy_rule, legacy_set)
+        self.write(".please/rules/checks/local/rule.toml", rule_toml("1.0"))
+        self.write(".please/rulesets/local/ruleset.toml", set_toml("1.0", '".please/rules/checks/local"'))
+        self.stage()
+        self.assert_passes("pre-commit")
+        self.assert_passes("check")
+        self.commit_change()
+        self.assert_passes("pre-push")
+
+    def test_mixed_local_layouts_fail_at_every_point_even_without_a_versioned_edit(self) -> None:
+        legacy = ".please/rule-sets/local.toml"
+        current = ".please/rules/checks/local/rule.toml"
+        self.write(legacy, set_toml("1.0"))
+        self.write(current, rule_toml("1.0"))
+        self.commit("mixed definitions")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        for point in ("pre-commit", "pre-push", "check"):
+            with self.subTest(point=point):
+                self.assert_fails(point, f"mixed local layouts: {legacy} and {current}")
 
     def test_change_outside_rule_directories_passes(self) -> None:
         self.write("README.md", "two\n")

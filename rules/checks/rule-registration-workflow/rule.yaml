@@ -10,12 +10,13 @@ conditions:
     rationale: The shared workflow checks out the owner's commit and registers with GitHub OIDC, the only method of registration. Please Behave 2.2.0 rejects the removed settings.
   - statement: >-
       Pushes to main and pull requests start the caller only when files relevant to registration change, including the shared_paths
-      the rules declare. Both triggers use the same paths.
+      the rules declare. Both triggers use the same paths, derived from the definitions present in the repository.
     rationale: >-
       Narrow filters keep private runner usage low. The pull request run validates the registration documents before the merge,
       and a changed shared path changes the digest of every rule that declares it.
 success_criteria:
   - Missing version, knowledge, configuration, or caller details are reported with their path.
+  - The legacy and catalog-shaped local layouts each pass with their own filters. Mixing local layouts fails and names both paths.
   - Repositories using only imported rules pass without a caller.
   - The Please Behave documentation repository's example rules pass without a caller.
 out_of_scope:

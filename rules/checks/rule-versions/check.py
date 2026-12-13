@@ -11,9 +11,11 @@ from typing import cast
 # Imported rule resources must remain immutable.
 sys.dont_write_bytecode = True
 
-RULE_ROOTS = (".please/checks", ".please/reviews", "rules/checks", "rules/reviews")
-SET_ROOT = "rulesets"
+RULE_ROOTS = (".please/checks", ".please/reviews", ".please/rules/checks", ".please/rules/reviews", "rules/checks", "rules/reviews")
+SET_ROOTS = ("rulesets", ".please/rulesets")
 SET_FILES = ("ruleset.toml", "ruleset.yaml")
+LEGACY_LOCAL = re.compile(r"\.please/(?:(?:checks|reviews)/[^/]+/rule\.toml|rule-sets/[^/]+\.toml)")
+CURRENT_LOCAL = re.compile(r"\.please/(?:rules/(?:checks|reviews)/[^/]+/rule\.toml|rulesets/[^/]+/ruleset\.toml)")
 VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:\.(0|[1-9][0-9]*))?")
 FALLBACK_BASE = "origin/main"
 ARGUMENT_COUNT = 2
@@ -65,6 +67,21 @@ def changed_files(point: str, base: str) -> list[str]:
     return names(tracked + required_git("ls-files", "--others", "--exclude-standard", "-z"))
 
 
+def local_layout_failure(point: str) -> str | None:
+    if point == "pre-push":
+        paths = names(required_git("ls-tree", "-r", "--name-only", "-z", "HEAD", "--", ".please"))
+    elif point == "pre-commit":
+        paths = names(required_git("ls-files", "--cached", "-z", "--", ".please"))
+    else:
+        paths = names(required_git("ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", ".please"))
+        paths = [path for path in paths if Path(path).is_file()]
+    legacy = next((path for path in paths if LEGACY_LOCAL.fullmatch(path)), None)
+    current = next((path for path in paths if CURRENT_LOCAL.fullmatch(path)), None)
+    if legacy and current:
+        return f"mixed local layouts: {legacy} and {current}"
+    return None
+
+
 def parse(text: str | None) -> Document | None:
     return None if text is None else tomllib.loads(text)
 
@@ -95,12 +112,8 @@ def parse_version(version: object) -> tuple[int, int, int] | None:
     return None if match is None else (int(match[1]), int(match[2]), int(match[3] or 0))
 
 
-def versions(point: str, base: str, name: str) -> tuple[object, object] | None:
-    """Return the version before and after, or None for a new or removed definition."""
-    before, after = read_base(base, name), read_head(point, name)
-    if before is None or after is None:
-        return None
-    return before.get("version"), after.get("version")
+def definition_content(document: Document) -> Document:
+    return {key: value for key, value in document.items() if key not in {"kind", "format"}}
 
 
 def unchanged(pair: tuple[object, object]) -> bool:
@@ -144,10 +157,16 @@ def rule_failures(point: str, base: str, changed: list[str]) -> tuple[list[str],
     failures: list[str] = []
     raised: set[str] = set()
     for directory, files in affected_rules(point, base, changed).items():
-        pair = versions(point, base, f"{directory}/rule.toml")
-        if pair is None:
+        name = f"{directory}/rule.toml"
+        before, after = read_base(base, name), read_head(point, name)
+        if before is None or after is None:
             continue
-        if message := invalid_version(f"{directory}/rule.toml", pair):
+        if "rule.toml" in files and definition_content(before) == definition_content(after):
+            files.remove("rule.toml")
+        if not files:
+            continue
+        pair = before.get("version"), after.get("version")
+        if message := invalid_version(name, pair):
             failures.append(message)
         elif unchanged(pair):
             failures.append(f"{directory} changed ({', '.join(files)}) but its version is still {pair[0]}")
@@ -158,18 +177,25 @@ def rule_failures(point: str, base: str, changed: list[str]) -> tuple[list[str],
 
 def set_failures(point: str, base: str, changed: list[str], raised: set[str]) -> list[str]:
     failures: list[str] = []
-    edited_files = [name for name in changed if name.startswith(f"{SET_ROOT}/") and name.rpartition("/")[2] in SET_FILES]
+    edited_files = {
+        name for name in changed if name.startswith(tuple(f"{root}/" for root in SET_ROOTS)) and name.rpartition("/")[2] in SET_FILES
+    }
     if not edited_files and not raised:
         return failures
-    for name in names(required_git("ls-tree", "-r", "--name-only", "-z", base, "--", SET_ROOT)):
+    for name in names(required_git("ls-tree", "-r", "--name-only", "-z", base, "--", *SET_ROOTS)):
         directory, _, file = name.rpartition("/")
-        if file != "ruleset.toml" or directory.count("/") != 1:
+        if file != "ruleset.toml" or directory.rpartition("/")[0] not in SET_ROOTS:
+            continue
+        before, after = read_base(base, name), read_head(point, name)
+        if before is None or after is None:
             continue
         edited = [f"{directory}/{file}" for file in SET_FILES if f"{directory}/{file}" in edited_files]
-        pair = versions(point, base, name)
-        raised_members = [member for member in members(read_head(point, name) or {}) if member in raised]
-        if pair is None or not (edited or raised_members):
+        if name in edited and definition_content(before) == definition_content(after):
+            edited.remove(name)
+        raised_members = [member for member in members(after) if member in raised]
+        if not (edited or raised_members):
             continue
+        pair = before.get("version"), after.get("version")
         if message := invalid_version(name, pair):
             failures.append(message)
         elif unchanged(pair):
@@ -182,6 +208,9 @@ def main() -> int:
     if len(sys.argv) != ARGUMENT_COUNT:
         raise ValueError("expected 1 argument: context file")
     point = execution_point(sys.argv[1])
+    if message := local_layout_failure(point):
+        print(f"FAIL rule-versions: {message}")
+        return 1
     base = base_revision(point)
     if base is None:
         print("PASS rule-versions: no previous commit to compare with")

@@ -118,12 +118,13 @@ without dependencies may print a not-implemented message instead of leaving the 
 ## Rule commands
 
 The blocking `rule-commands` Check keeps local Rules on the tool they check. It fails when the
-`check.command` of any `.please/checks/*/rule.toml` runs a mise task (`mise run`, `mise r` or
+`check.command` of a local rule runs a mise task (`mise run`, `mise r` or
 `mise tasks run`, also inside a shell wrapper) or when a script of the Rule that the command names
 does. `mise exec -- ...` is allowed: it only puts the pinned tools on the path. It also fails when the
 root `mise.toml` defines a task named `test`. The pre-push Rule runs the whole suite, while an agent
 runs only the tests of the code it changed; a `test` task invites running everything by hand. `lint`
-and other task names, such as `test-ui`, are not affected.
+and other task names, such as `test-ui`, are not affected. The Check scans local Rules in both
+layouts and reports a repository with Rule definitions in both at once.
 
 Each local Rule runs exactly one command, and a repository with independent components, such as a
 TypeScript frontend and a Rust backend, has one Rule per component. The Check does not verify this,
@@ -245,13 +246,11 @@ returns ERROR.
 ## Rule versions
 
 The blocking `rule-versions` Check enforces [Rule versioning](rule-versioning.md) before the
-push. It accepts versions as `A.B` or `A.B.C` and treats `A.B` as `A.B.0`. It fails when a file
-under a Rule directory or under a path the Rule declares in `shared_paths` changed and the `version`
-in its `rule.toml` did not, and when a Rule Set's `ruleset.toml` (anything but the version, including
-the display name and `run_at`) or `ruleset.yaml` changed, or a member Rule's version changed, and the
-Set's `version` did not. A change of the set's `mise.toml` alone passes. An invalid version fails with its path. Rule directories are `.please/checks/*/`,
-`.please/reviews/*/`, `rules/checks/*/` and `rules/reviews/*/`; Rule Sets are `rulesets/*/`. A new
-Rule or Set, a change outside these directories and a repository without Rules pass.
+push. It checks catalog Rule and Rule Set directories plus `.please/checks/*/` and
+`.please/reviews/*/` in the legacy layout or `.please/rules/checks/*/`, `.please/rules/reviews/*/`
+and `.please/rulesets/*/` in the catalog-shaped layout. Mixed local Rule or Rule Set definitions
+fail. An invalid version fails with its path. New and removed definitions pass, including a move
+between local layouts.
 
 It runs at `pre-commit`, `pre-push` and `check` and compares:
 
@@ -304,7 +303,10 @@ shared job runs the checks first and registers only if they succeed. The regular
 CI workflow owns attestation publication.
 
 The offline `rule-registration-workflow` check runs at `pre-push` and `check` and needs Python
-3.11+, Git and yq v4. Owners register imported rules from their own repositories.
+3.11+, Git and yq v4. It derives required filters from the definitions present, including
+`.please/rules/checks/**/rule.toml`, `.please/rules/reviews/**/rule.toml` and
+`.please/rulesets/**/ruleset.toml` where used, as well as their adjacent registration documents.
+Mixed local layouts fail. Owners register imported rules from their own repositories.
 The Please Behave documentation repository's example rules are fixtures.
 
 ### Gateway authentication
