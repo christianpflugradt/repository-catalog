@@ -55,6 +55,7 @@
   scripts directory, and duplicating a small helper across Rules is preferred over
   sharing code between them. Keep adapter profiles and adapters together under
   `adapters/<id>/`.
+- Keep this catalog's local Rules under `.please/rules/`.
 - Put shared mise task groups at `mise-tasks/<group>/`, one self-contained executable file per task
   with `#MISE` headers; consumers include a group pinned to a commit SHA. See `docs/mise-tasks.md`.
 - Put the tools a ruleset's Rules run in `rulesets/<bundle>/mise.toml`; consumers include it pinned to the

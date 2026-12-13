@@ -1,3 +1,6 @@
+kind = "please-behave/rule-set"
+format = 2
+
 id = "rust"
 version = "1.2"
 name = "Rust"

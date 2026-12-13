@@ -16,7 +16,7 @@ ADAPTER_TEST = "adapters/example/test_adapter.py"
 ACTION_TEST = "actions/example/lib/test_action.py"
 MANIFEST_TEST = ".github/scripts/test_action_manifests.py"
 RELEASE_TASK_TEST = ".github/scripts/test_mise_release_task.py"
-RUNNER_TEST = ".please/checks/python-tests/test_run.py"
+RUNNER_TEST = ".please/rules/checks/python-tests/test_run.py"
 ALL_TESTS = (RULE_TEST, OTHER_RULE_TEST, ADAPTER_TEST, ACTION_TEST, MANIFEST_TEST, RELEASE_TASK_TEST, RUNNER_TEST)
 
 
@@ -86,7 +86,7 @@ class SelectionTests(unittest.TestCase):
     def test_unclaimed_and_configuration_paths_run_everything(self) -> None:
         for path in (
             "unknown.file",
-            ".please/checks/python-tests/run.py",
+            ".please/rules/checks/python-tests/run.py",
             ".please/config.toml",
             "mise.toml",
             "rulesets/python/mise.toml",

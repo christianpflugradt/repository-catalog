@@ -1,3 +1,6 @@
+kind = "please-behave/rule"
+format = 2
+
 id = "dependency-audit-workflow"
 version = "1.1"
 name = "Dependency audit workflow"

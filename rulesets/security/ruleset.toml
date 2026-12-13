@@ -1,3 +1,6 @@
+kind = "please-behave/rule-set"
+format = 2
+
 id = "security"
 version = "2.1"
 name = "Security"

@@ -5,8 +5,8 @@ on:
     branches: [main]
     # Match the definition paths in this checkout. Update both filters with any layout move.
     paths:
-      - '.please/checks/**/rule.toml'
-      - '.please/checks/**/rule.yaml'
+      - '.please/rules/checks/**/rule.toml'
+      - '.please/rules/checks/**/rule.yaml'
       - 'rules/checks/**/rule.toml'
       - 'rules/checks/**/rule.yaml'
       - 'rules/reviews/**/rule.toml'
@@ -19,8 +19,8 @@ on:
       - '.github/workflows/rule-registration.yml'
   pull_request:
     paths:
-      - '.please/checks/**/rule.toml'
-      - '.please/checks/**/rule.yaml'
+      - '.please/rules/checks/**/rule.toml'
+      - '.please/rules/checks/**/rule.yaml'
       - 'rules/checks/**/rule.toml'
       - 'rules/checks/**/rule.yaml'
       - 'rules/reviews/**/rule.toml'

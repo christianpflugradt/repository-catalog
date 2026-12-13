@@ -11,7 +11,7 @@ from pathlib import Path
 from time import perf_counter
 from typing import TypedDict, cast
 
-RUNNER = Path(".please/checks/python-tests")
+RUNNER = Path(".please/rules/checks/python-tests")
 WORKFLOW_SCRIPTS = Path(".github/scripts")
 COMPONENTS = (Path("rules/checks"), Path("adapters"), Path("actions"))
 ALL_SCOPES = (Path("rules"), *COMPONENTS[1:], WORKFLOW_SCRIPTS, RUNNER)

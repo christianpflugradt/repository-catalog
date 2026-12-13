@@ -1,3 +1,6 @@
+kind = "please-behave/rule-set"
+format = 2
+
 id = "private-repositories"
 version = "1.2"
 name = "Private"

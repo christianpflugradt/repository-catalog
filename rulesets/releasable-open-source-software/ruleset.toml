@@ -1,3 +1,6 @@
+kind = "please-behave/rule-set"
+format = 2
+
 id = "releasable-open-source-software"
 version = "1.4"
 name = "Releases"
