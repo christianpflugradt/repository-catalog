@@ -6,7 +6,7 @@ run_at = ["pre-commit", "commit-msg", "pre-push"]
 [[imports]]
 git = "https://github.com/christianpflugradt/repository-catalog.git"
 path = "rulesets/repository-conventions"
-ref = "24f9f2d4a27d7b0201686b7e11547cd1fe989d51"
+ref = "ff40f40e15ef0c344b1b11d0b2e777d3305b391f"
 
 [imports.rule_parameters.agents-size]
 max_tokens = "1500"
