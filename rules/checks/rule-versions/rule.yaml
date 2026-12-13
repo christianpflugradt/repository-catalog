@@ -1,5 +1,5 @@
 purpose: >-
-  Make a changed Rule or Rule Set carry a new version before the push, instead of failing the registration workflow afterwards.
+  Require a new version for a changed Rule, Rule Set or policy before the registration workflow runs.
 problem: >-
   Registration answers conflict when registered content changes while the version stays. Nothing local
   notices, so the push passes every gate, the Register rules job fails and a repair commit follows.
@@ -14,17 +14,21 @@ conditions:
       When a Rule Set's ruleset.toml content beyond the version (including the display name and the execution points) or ruleset.yaml changed,
       or a member Rule's version changed, the Set's version differs from the compared state. The set's mise.toml is outside.
     rationale: The Rule Set digest covers the set definition and knowledge. Tool pins are not part of it.
-  - statement: Compare the parsed rule.toml and ruleset.toml without the top-level kind and format keys.
-    rationale: The configuration header is outside both digests.
+  - statement: >-
+      An existing policy.toml needs a different version when its canonical content changes beyond the version.
+      Policy assignment and stage order and list member order are immaterial.
+    rationale: The ledger compares canonically ordered policy documents for version conflicts.
+  - statement: Compare parsed definitions without the top-level kind and format keys.
+    rationale: The configuration header is outside the digests.
   - statement: >-
       pre-commit compares the staged change with HEAD, pre-push compares HEAD with the upstream state or origin/main, and check compares
       the working tree with origin/main.
     rationale: Each point compares what it is about to record or publish.
 success_criteria:
-  - A changed Rule or Rule Set with an unchanged version fails and names the directory.
+  - A changed Rule, Rule Set or policy with an unchanged version fails and names the path.
   - A change in a declared shared path fails for every Rule declaring it. An invalid version fails with its path.
-  - New or removed Rules and Rule Sets pass, including a move to the catalog-shaped local layout.
-  - Header-only edits, a change outside any Rule directory and a repository without Rules pass.
+  - New or removed definitions pass, including a move to the catalog-shaped local Rule layout.
+  - Header-only edits and changes outside the scope of any registered definition pass.
   - Mixing legacy and catalog-shaped local Rule or Rule Set definitions fails and names both paths.
   - A missing base reference is an ERROR with a clear message and never a PASS.
 out_of_scope:
@@ -35,7 +39,7 @@ limitations:
   - The check sees only Git state, not what the gateway has registered. It prevents the common case of changed content with an unchanged version. It cannot detect a conflict against a version that was registered from content which is not in the compared history.
   - Only the compared states are inspected. At pre-push the commits in between are not examined one by one.
 placement: >-
-  The convention is the same in every repository that owns Rules, and the check needs only Git. It runs at
+  The convention is the same in every repository that owns versioned definitions, and the check needs only Git. It runs at
   pre-commit, pre-push and check so the mistake is caught before CI.
 references:
   - docs/rule-versioning.md

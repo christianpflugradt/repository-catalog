@@ -7,7 +7,7 @@ commonality: >-
   Each rule records a baseline that holds for every repository: shared formatting,
   a uniform commit history, the same basic commands, continuous updates, a lean,
   usable AGENTS.md, tracked open work and workflows that are free of syntax mistakes.
-  They can be evaluated locally. A repository that owns rules also needs a way to publish their metadata.
+  They can be evaluated locally. Repository owners can register the Rules, Rule Sets and policies they define.
 rules:
   - rule: duplicate-source
     role: Detects copied token sequences in the production sources of each supported language.
@@ -28,9 +28,9 @@ rules:
   - rule: workflow-syntax
     role: Finds mistakes in GitHub workflows, which almost every repository has, before the push.
   - rule: rule-registration-workflow
-    role: Checks that GitHub repositories with their own rules can register committed versions.
+    role: Checks that GitHub repositories can register the Rules, Rule Sets and policies they own.
   - rule: rule-versions
-    role: Requires a new version in the same change whenever a Rule or Rule Set changes, before the push.
+    role: Requires a new version in the same change whenever a Rule, Rule Set or policy changes.
   - rule: todo-tracking
     role: Keeps open work in the issue tracker by requiring an issue link on every TODO and FIXME.
   - rule: agents-size

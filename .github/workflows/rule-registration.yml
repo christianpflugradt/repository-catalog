@@ -11,6 +11,10 @@ on:
         description: Environment for setup and checks, one NAME=value per line
         type: string
         default: ''
+      register-only:
+        description: Register policies from a repository without Please Behave configuration
+        type: boolean
+        default: false
     secrets:
       GATEWAY_URL:
         required: true
@@ -31,15 +35,23 @@ jobs:
         with:
           persist-credentials: false
       - name: Install project tools
+        if: ${{ !inputs.register-only }}
         uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         with:
           experimental: true
           version: 2026.12.4
       - name: Trust the shared governance repositories
+        if: ${{ !inputs.register-only }}
         run: |
           please trust https://github.com/christianpflugradt/repository-catalog.git
           please trust https://github.com/why-first/why-rules.git
-      - name: Validate rule registrations
+      - name: Install Please Behave for policy validation
+        if: inputs.register-only
+        uses: please-behave/action@373027bc8a3bdc04e0e66c8613fc9a3a0b34457d # v2.4.0
+        with:
+          version: v4.1.0
+          run: 'false'
+      - name: Validate registrations
         run: please register --dry-run
   register:
     permissions:
@@ -54,7 +66,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Export environment variables
-        if: inputs.env != ''
+        if: ${{ !inputs.register-only && inputs.env != '' }}
         env:
           VARIABLES: ${{ inputs.env }}
         run: |
@@ -74,17 +86,21 @@ jobs:
             echo "$line" >>"$GITHUB_ENV"
           done <<<"$VARIABLES"
       - name: Install project tools
+        if: ${{ !inputs.register-only }}
         uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         with:
           experimental: true
           version: 2026.12.4
       - name: Fetch locked dependencies
+        if: ${{ !inputs.register-only }}
         run: mise run setup
       - name: Trust the shared governance repositories
+        if: ${{ !inputs.register-only }}
         run: |
           please trust https://github.com/christianpflugradt/repository-catalog.git
           please trust https://github.com/why-first/why-rules.git
       - name: Run Please Behave checks
+        if: ${{ !inputs.register-only }}
         uses: please-behave/action@373027bc8a3bdc04e0e66c8613fc9a3a0b34457d # v2.4.0
         with:
           install: 'false'
@@ -94,7 +110,8 @@ jobs:
           summary: 'false'
         env:
           GITHUB_TOKEN: ${{ github.token }}
-      - name: Register committed rule versions
+      - name: Register committed definitions
+        if: ${{ !inputs.register-only }}
         env:
           GATEWAY_URL: ${{ secrets.GATEWAY_URL }}
         run: |
@@ -104,3 +121,11 @@ jobs:
             exit 1
           fi
           please register --gateway-url "$GATEWAY_URL"
+      - name: Register committed policies
+        if: inputs.register-only
+        uses: please-behave/action@373027bc8a3bdc04e0e66c8613fc9a3a0b34457d # v2.4.0
+        with:
+          version: v4.1.0
+          run: 'false'
+          register: 'true'
+          gateway-url: ${{ secrets.GATEWAY_URL }}

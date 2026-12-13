@@ -1,4 +1,4 @@
-"""Verify that local rule owners can register via the shared GitHub workflow."""
+"""Verify that local definitions can register via the shared GitHub workflow."""
 
 import json
 import re
@@ -63,6 +63,7 @@ def definition_files() -> list[Path]:
             "--",
             ":(glob)**/rule.toml",
             ":(glob)**/ruleset.toml",
+            ":(glob)**/policy.toml",
             ":(glob).please/rule-sets/*.toml",
         ],
         text=True,
@@ -83,7 +84,7 @@ def shared_trigger(path: str) -> str:
 
 
 def check_rules(rules: list[Path]) -> tuple[set[str], list[str]]:
-    required = {".please/config.toml", CALLER}
+    required: set[str] = set()
     failures: list[str] = []
     for rule in rules:
         with rule.open("rb") as source:
@@ -132,7 +133,7 @@ def trigger_failures(workflow: Json, required: set[str]) -> list[str]:
     return failures
 
 
-def job_failures(repo: str, workflow: Json, job: Json) -> list[str]:
+def job_failures(repo: str, workflow: Json, job: Json, *, register_only: bool) -> list[str]:
     failures: list[str] = []
     if job.get("permissions", workflow.get("permissions")) != PERMISSIONS:
         failures.append("must grant contents: read and id-token: write to the register job")
@@ -142,12 +143,15 @@ def job_failures(repo: str, workflow: Json, job: Json) -> list[str]:
         failures.append(f"must use the shared {SHARED} pinned to a full commit SHA, or the relative path in the catalog")
     if set(job) - JOB_KEYS:
         failures.append("register must only call the shared workflow")
+    inputs = as_json(job.get("with")) or {}
+    if inputs.get("register-only", False) is not register_only:
+        failures.append(f"register must use register-only: {str(register_only).lower()}")
     if job.get("secrets") != GATEWAY_URL:
         failures.append("register must pass only GATEWAY_URL explicitly")
     return failures
 
 
-def check_workflow(repo: str, required: set[str]) -> list[str]:
+def check_workflow(repo: str, required: set[str], *, register_only: bool) -> list[str]:
     if not Path(CALLER).is_file():
         return ["is missing"]
     parsed = subprocess.run(["yq", "--output-format=json", ".", CALLER], capture_output=True, text=True, check=False)
@@ -162,7 +166,7 @@ def check_workflow(repo: str, required: set[str]) -> list[str]:
     job = as_json(jobs["register"]) if jobs is not None and set(jobs) == {"register"} else None
     if job is None:
         return [*failures, "must contain exactly one job named register"]
-    return failures + job_failures(repo, workflow, job)
+    return failures + job_failures(repo, workflow, job, register_only=register_only)
 
 
 def main() -> int:
@@ -170,32 +174,37 @@ def main() -> int:
     if not repo:
         print("PASS: no GitHub origin for rule registration")
         return 0
-    if repo == EXAMPLES:
-        print("PASS: documentation examples are excluded from registration")
-        return 0
     definitions = definition_files()
+    if repo == EXAMPLES:
+        definitions = [path for path in definitions if path.name == "policy.toml"]
     legacy = next((path for path in definitions if LEGACY_LOCAL.fullmatch(path.as_posix())), None)
     current = next((path for path in definitions if CURRENT_LOCAL.fullmatch(path.as_posix())), None)
     if legacy and current:
         print(f"FAIL: mixed local layouts: {legacy} and {current}")
         return 1
     rules = [path for path in definitions if path.name in {"rule.toml", "ruleset.toml"}]
-    if not rules:
-        print("PASS: no local rule definitions to register")
+    policies = [path for path in definitions if path.name == "policy.toml"]
+    if not (rules or policies):
+        print("PASS: no local definitions to register")
         return 0
     required, failures = check_rules(rules)
+    required.add(CALLER)
+    required.update(re.sub(r"([\\*?+\[\]!])", r"\\\1", path.as_posix()) for path in policies)
     if repo == CATALOG:
         required.add(SHARED)
     config = Path(".please/config.toml")
-    settings: Json = tomllib.loads(config.read_text(encoding="utf-8")) if config.is_file() else {}
+    has_config = config.is_file()
+    if rules or has_config:
+        required.add(config.as_posix())
+    settings: Json = tomllib.loads(config.read_text(encoding="utf-8")) if has_config else {}
     publish = as_json(settings.get("publish")) or {}
     if "auth" in publish or "key_env" in publish:
         failures.append(PUBLISH_AUTH_MESSAGE)
-    failures.extend(f"{CALLER} {message}" for message in check_workflow(repo, required))
+    failures.extend(f"{CALLER} {message}" for message in check_workflow(repo, required, register_only=not rules and not has_config))
     for failure in failures:
         print(f"FAIL: {failure}")
     if not failures:
-        print("PASS: local rule versions use the shared registration workflow")
+        print("PASS: local definitions use the shared registration workflow")
     return int(bool(failures))
 
 

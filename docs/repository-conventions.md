@@ -248,7 +248,8 @@ returns ERROR.
 The blocking `rule-versions` Check enforces [Rule versioning](rule-versioning.md) before the
 push. It checks catalog Rule and Rule Set directories plus `.please/checks/*/` and
 `.please/reviews/*/` in the legacy layout or `.please/rules/checks/*/`, `.please/rules/reviews/*/`
-and `.please/rulesets/*/` in the catalog-shaped layout. Mixed local Rule or Rule Set definitions
+and `.please/rulesets/*/` in the catalog-shaped layout. It also checks `policy.toml` in any
+directory, including the repository root. Mixed local Rule or Rule Set definitions
 fail. An invalid version fails with its path. New and removed definitions pass, including a move
 between local layouts.
 
@@ -266,7 +267,7 @@ unchanged version, but cannot detect a `conflict` against a version registered f
 not in the compared history.
 
 Measured in this catalog (53 Rules, 10 Rule Sets): about 0.1 s at `pre-commit` and `pre-push` and
-0.3 to 0.4 s at `check` when Rule Sets changed. Without Rule or Rule Set changes it makes only two or three Git calls.
+0.3 to 0.4 s at `check` when Rule Sets changed.
 
 ## TODO tracking
 
@@ -301,6 +302,13 @@ prompt and the `shared_paths` it declares (`dir/**` for a directory). Include th
 setup also run the job. The pull request run only validates with `please register --dry-run`, needs no `id-token`, and registers nothing. A manual dispatch on `main` can repeat registration. The
 shared job runs the checks first and registers only if they succeed. The regular
 CI workflow owns attestation publication.
+
+For policies, include the repository-relative path to each `policy.toml` in both filters,
+such as `policy.toml` and `governance/team/policy.toml`.
+A repository that owns only policies and has no `.please/config.toml` includes the
+caller and policy paths and sets `with.register-only: true` on the calling job. The shared workflow
+installs a policy-capable CLI directly, validates pull requests with the same dry run, and uses
+the Action's register-only mode on pushes to `main` and manual dispatches on `main`.
 
 The offline `rule-registration-workflow` check runs at `pre-push` and `check` and needs Python
 3.11+, Git and yq v4. It derives required filters from the definitions present, including

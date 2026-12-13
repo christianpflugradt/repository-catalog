@@ -2,9 +2,9 @@ kind = "please-behave/rule"
 format = 2
 
 id = "rule-registration-workflow"
-version = "2.3"
+version = "2.4"
 name = "Rule registration workflow"
-description = "Local rule and Rule Set versions can be registered by the shared GitHub workflow"
+description = "Local Rules, Rule Sets and policies can be registered by the shared GitHub workflow"
 
 [check]
 command = "python3 -B @rule/check.py"

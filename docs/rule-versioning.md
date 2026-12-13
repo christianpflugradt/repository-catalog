@@ -1,4 +1,4 @@
-# Rule versioning and registration
+# Rule and policy versioning and registration
 
 Each rule declares its version in `rule.toml` as `version = "A.B"` or `version = "A.B.C"`; `A.B`
 reads as `A.B.0`, so changing `1.2` to `1.2.0` is no new version. Start new rules at `1.0`.
@@ -16,20 +16,25 @@ the version changes,
 including the membership, the display name and the execution points (`run_at`), or `ruleset.yaml`
 changes. The top-level `kind` and `format` header keys are outside both digests. Adding or editing
 only those keys needs no version bump. The set's `mise.toml` tool pins also stay outside its digest.
+Each `policy.toml` declares a version in the same form. Assign a new version when its
+parsed content changes beyond the version and the top-level `kind` and `format` header.
+The [ledger's canonical order](https://github.com/please-behave/ledger/blob/main/why/contracts/rule-digest/policy-digest.md)
+means that reordering assignments, stages or list members does not require a new version.
 Changing digest content under the same version produces a ledger conflict.
-The [`rule-versions`](repository-conventions.md#rule-versions) Check of the baseline enforces both
-locally. It does not require that the new version is higher than the old one.
+The [`rule-versions`](repository-conventions.md#rule-versions) Check enforces these changes locally
+and accepts any different version.
 
 The **Register rules** workflow runs on pushes to `main` that touch the
 registration paths and on manual dispatch. On pull requests with the same paths it runs only
 `please register --dry-run`, which builds and validates the registration documents without calling the
 gateway or requesting an OIDC token and fails naming the path and field of an invalid document. After the deterministic governance
-checks pass, `please register` submits all committed Rules and Rule Sets owned by this
-repository from the catalog and its active local layout.
+checks pass, `please register` submits the committed Rules, Rule Sets and policies owned
+by the caller. A repository that only owns policies and has no `.please/config.toml`
+uses the [register-only workflow](repository-conventions.md#rule-registration).
 See [Gateway authentication](repository-conventions.md#gateway-authentication)
 for the caller's permissions and secrets.
 
-The Job Summary shows each rule's and Rule Set's outcome. A new version is `created` and
+The Job Summary for register-only runs shows each policy's outcome. A new version is `created` and
 repeating an identical registration returns `unchanged`. Changing registered
 content without raising the version produces a `conflict` and fails the
 workflow. Commit a new version to resolve a conflict. For a transient gateway
@@ -52,3 +57,5 @@ The `[[imports]]` in `.please/config.toml` pin this repository's own Rule Sets t
 A changed Rule therefore does not govern this repository until a later commit moves the pin, and
 until then the repository's own files must satisfy the old Rule. When a change removes a
 requirement, keep what the old Rule still demands, such as a section of `.editorconfig`.
+Add the first catalog policy in a later commit after the self-import includes policy registration
+checks.

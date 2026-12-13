@@ -1,4 +1,4 @@
-purpose: Make versioned repository rules and Rule Sets available to the cockpit through the shared registration workflow.
+purpose: Make versioned repository Rules, Rule Sets and policies available through the shared registration workflow.
 problem: >-
   A repository can run and attest its own rules before registering their descriptions.
   Without a shared caller, registrations and trigger filters can drift between repositories.
@@ -9,15 +9,19 @@ conditions:
   - statement: The caller grants contents read and ID token write and passes only the gateway URL by reference. The project configuration sets no publish.auth or publish.key_env.
     rationale: The shared workflow checks out the owner's commit and registers with GitHub OIDC, the only method of registration. Please Behave 2.2.0 rejects the removed settings.
   - statement: >-
-      Pushes to main and pull requests start the caller only when files relevant to registration change, including the shared_paths
-      the rules declare. Both triggers use the same paths, derived from the definitions present in the repository.
+      Pushes to main and pull requests start the caller only when files relevant to registration change, including every
+      policy.toml and the shared_paths the rules declare. Both triggers use the same paths, derived from the definitions
+      present in the repository.
     rationale: >-
       Narrow filters keep private runner usage low. The pull request run validates the registration documents before the merge,
       and a changed shared path changes the digest of every rule that declares it.
+  - statement: A repository owning only policies without .please/config.toml calls the shared workflow with register-only enabled.
+    rationale: Policy owners can validate and register their documents without installing project tools or running governance.
 success_criteria:
   - Missing version, knowledge, configuration, or caller details are reported with their path.
   - The legacy and catalog-shaped local layouts each pass with their own filters. Mixing local layouts fails and names both paths.
-  - Repositories using only imported rules pass without a caller.
+  - Repositories using only imported rules and owning no policies pass without a caller.
+  - A policy-only repository passes with register-only enabled and every policy path in both triggers.
   - The Please Behave documentation repository's example rules pass without a caller.
 out_of_scope:
   - description: GitHub workflow syntax and expression validity.

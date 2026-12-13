@@ -122,7 +122,7 @@ See complete import examples, parameters, evidence boundaries and limitations:
 - [ast-grep rules for linter gaps](docs/ast-grep.md)
 - [Kotlin stack, format and lint with Gradle](docs/kotlin.md)
 - [Compatibility and path migration](docs/migration.md)
-- [Rule versioning and registration](docs/rule-versioning.md)
+- [Rule and policy versioning and registration](docs/rule-versioning.md)
 - [Shared Renovate governor preset](docs/governor-updates.md)
 - [Shared mise tasks](docs/mise-tasks.md)
 - [Shared mise tools](docs/mise-tools.md)

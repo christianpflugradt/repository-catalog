@@ -77,6 +77,41 @@ class RegistrationWorkflowTests(unittest.TestCase):
         result = self.run_check()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_requires_each_policy_path_on_both_triggers(self) -> None:
+        self.configure()
+        policies = ("policy.toml", "governance/team/policy.toml")
+        for path in policies:
+            self.write(path, 'version = "1.0"\nclasses = {}\nassignments = []\n')
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        for event in ("push", "pull_request"):
+            for path in policies:
+                self.assertIn(f"{event}.paths must include {path}", result.stdout)
+        paths = PATHS + "".join(f"      - {path}\n" for path in policies)
+        self.write(".github/workflows/register-rules.yml", CALLER.replace(PATHS, paths))
+        result = self.run_check()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_policy_only_repository_requires_register_only(self) -> None:
+        self.write("policy.toml", 'version = "1.0"\nclasses = {}\nassignments = []\n')
+        caller = CALLER.replace(PATHS, "    paths:\n      - policy.toml\n      - .github/workflows/register-rules.yml\n")
+        self.write(".github/workflows/register-rules.yml", caller)
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("register must use register-only: true", result.stdout)
+        self.write(
+            ".github/workflows/register-rules.yml",
+            caller.replace("    secrets:\n", "    with:\n      register-only: true\n    secrets:\n"),
+        )
+        result = self.run_check()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_register_only_cannot_skip_checks_for_rule_owners(self) -> None:
+        self.configure(CALLER.replace("    secrets:\n", "    with:\n      register-only: true\n    secrets:\n"))
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("register must use register-only: false", result.stdout)
+
     def test_catalog_shaped_layout_requires_only_its_paths_in_both_triggers(self) -> None:
         self.write(".please/config.toml", 'kind = "please-behave/project"\nformat = 2\n')
         self.write(".please/rules/checks/sample/rule.toml", 'kind = "please-behave/rule"\nformat = 2\nversion = "1.0"\n')
