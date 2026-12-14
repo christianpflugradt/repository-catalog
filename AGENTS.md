@@ -30,16 +30,15 @@
   the stack, the single linter configuration per tool, the
   linter and the type checker. Such a Rule does more than pass a command: it fails when the
   language is absent, the stack deviates, or a tool or configuration is missing, and never skips
-  silently. Only repositories that use the language import its ruleset.
+  silently. Only repositories that use the language import its ruleset. Standardized stacks are
+  maintainer advice for this catalog, not a requirement of Please Behave, which supports any setup.
 - Linting has no exceptions in code. Inline suppressions (`noqa`, `type: ignore` and the like) fail
   a Rule of their own, `<language>-suppressions`, apart from the lint Rule; the only way to deviate
   is an ignore entry in the repository's one configuration file for the tool, with the reason as a
-  comment. Do not check in repository conventions that a repository imports a ruleset.
+  comment. No Rule in repository-conventions checks whether a repository imports a language ruleset.
 - ast-grep complements a linter only where the linter leaves a gap. Record the gap in the matrix of
   [docs/ast-grep.md](docs/ast-grep.md) and admit a Rule after a trial run on all repositories of the
   ecosystem with few false alarms; never repeat what a linter covers.
-- This is maintainer advice for this catalog, not a requirement of Please Behave, which
-  supports any setup.
 - Separate domains sparingly. Security is an intentional independent bundle for
   visibility; discuss other new boundaries before introducing them.
 - These are additive policy responsibilities. README distinguishes implemented
@@ -71,7 +70,7 @@
   grows complex, simplify the Rule or narrow what it checks before adding more code
   or tests, and discuss unavoidable complexity first.
 - Commands run in the consumer root. Resolve imported resources explicitly;
-  never modify the immutable source cache or install dependencies during checks.
+  never modify the immutable source cache.
 - Preserve PASS/FAIL/ERROR distinctions. FAIL (exit 1) is only a verdict about the
   checked subject; every crash, missing helper or tooling problem must exit 2
   through a catch-all guard around the entry point. Adapter, tooling and evidence failures
