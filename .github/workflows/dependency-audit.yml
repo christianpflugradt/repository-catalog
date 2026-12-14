@@ -21,7 +21,7 @@ jobs:
         uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         with:
           install_args: node python
-          version: 2026.12.4
+          version: 2026.12.5
       - name: Audit the npm dependencies
         uses: christianpflugradt/repository-catalog/actions/dependency-audit/npm@fe6bcbe9515ad9afbd5c8c699db6af42e15cd7e1 # updates/actions/dependency-audit
         with:
