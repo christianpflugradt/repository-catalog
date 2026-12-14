@@ -120,6 +120,46 @@ class RuleVersionTests(unittest.TestCase):
                 self.prepare(point)
                 self.assert_fails(point, f"{RULE} changed (check.py)")
 
+    def test_rule_failure_prints_rule_guidance_and_link(self) -> None:
+        self.write(f"{RULE}/check.py", "print(2)\n")
+        self.stage()
+        code, output = self.verdicts("pre-commit")
+        self.assertEqual(code, 1, output)
+        self.assertEqual(output.count("- Rule: PATCH"), 1, output)
+        self.assertNotIn("- Rule Set:", output)
+        self.assertIn("MINOR also covers PATCH", output)
+        self.assertIn("why/decisions/DEC-0039.yaml", output)
+
+    def test_set_failure_prints_set_guidance_only(self) -> None:
+        self.write(f"{SET}/ruleset.yaml", "purpose: two\n")
+        self.stage()
+        code, output = self.verdicts("pre-commit")
+        self.assertEqual(code, 1, output)
+        self.assertEqual(output.count("- Rule Set: PATCH"), 1, output)
+        self.assertNotIn("- Rule: PATCH", output)
+        self.assertIn("why/decisions/DEC-0039.yaml", output)
+
+    def test_rule_and_set_failures_print_both_blocks_once(self) -> None:
+        self.write(f"{RULE}/check.py", "print(2)\n")
+        self.write(f"{SET}/ruleset.yaml", "purpose: two\n")
+        self.stage()
+        code, output = self.verdicts("pre-commit")
+        self.assertEqual(code, 1, output)
+        self.assertEqual(output.count("- Rule: PATCH"), 1, output)
+        self.assertEqual(output.count("- Rule Set: PATCH"), 1, output)
+        self.assertEqual(output.count("DEC-0039"), 1, output)
+
+    def test_passing_run_and_invalid_version_print_no_guidance(self) -> None:
+        self.write(f"{RULE}/check.py", "print(2)\n")
+        self.write(f"{RULE}/rule.toml", rule_toml("1.1"))
+        self.write(f"{SET}/ruleset.toml", set_toml("1.1"))
+        self.stage()
+        self.assertNotIn("DEC-0039", self.verdicts("pre-commit")[1])
+        self.git("reset", "-q", "--hard", "origin/main")
+        self.write(f"{RULE}/rule.toml", rule_toml("1"))
+        self.stage()
+        self.assertNotIn("DEC-0039", self.verdicts("pre-commit")[1])
+
     def test_rule_knowledge_change_without_version_change_fails(self) -> None:
         self.write(f"{RULE}/rule.yaml", "purpose: two\n")
         self.stage()

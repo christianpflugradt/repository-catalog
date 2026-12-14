@@ -21,6 +21,17 @@ VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:\.(0|[1-9][0-9]*))?")
 FALLBACK_BASE = "origin/main"
 ARGUMENT_COUNT = 2
 HEAD_SOURCE = {"pre-commit": "index", "pre-push": "HEAD", "check": "worktree"}
+DECISION = "https://github.com/please-behave/why/blob/main/why/decisions/DEC-0039.yaml"
+RULE_GUIDANCE = (
+    "- Rule: PATCH when no change in results is intended (tests, documentation, refactoring, wording), "
+    "MINOR for a change in behavior (stricter or looser checks, a new parameter), "
+    "MAJOR for a replaced engine or a fundamentally different result."
+)
+SET_GUIDANCE = (
+    "- Rule Set: PATCH for description, knowledge or a member's patch, "
+    "MINOR for an added or removed member or a member's change in behavior, "
+    "MAJOR for a substantial exchange of members or a member's major change."
+)
 
 type Document = dict[str, object]
 
@@ -154,9 +165,10 @@ def affected_rules(point: str, base: str, changed: list[str]) -> dict[str, list[
     return {directory: sorted(files) for directory, files in sorted(affected.items())}
 
 
-def rule_failures(point: str, base: str, changed: list[str]) -> tuple[list[str], set[str]]:
+def rule_failures(point: str, base: str, changed: list[str]) -> tuple[list[str], set[str], bool]:
     failures: list[str] = []
     raised: set[str] = set()
+    stale = False
     for directory, files in affected_rules(point, base, changed).items():
         name = f"{directory}/rule.toml"
         before, after = read_base(base, name), read_head(point, name)
@@ -171,18 +183,20 @@ def rule_failures(point: str, base: str, changed: list[str]) -> tuple[list[str],
             failures.append(message)
         elif unchanged(pair):
             failures.append(f"{directory} changed ({', '.join(files)}) but its version is still {pair[0]}")
+            stale = True
         else:
             raised.add(directory)
-    return failures, raised
+    return failures, raised, stale
 
 
-def set_failures(point: str, base: str, changed: list[str], raised: set[str]) -> list[str]:
+def set_failures(point: str, base: str, changed: list[str], raised: set[str]) -> tuple[list[str], bool]:
     failures: list[str] = []
+    stale = False
     edited_files = {
         name for name in changed if name.startswith(tuple(f"{root}/" for root in SET_ROOTS)) and name.rpartition("/")[2] in SET_FILES
     }
     if not edited_files and not raised:
-        return failures
+        return failures, stale
     for name in names(required_git("ls-tree", "-r", "--name-only", "-z", base, "--", *SET_ROOTS)):
         directory, _, file = name.rpartition("/")
         if file != "ruleset.toml" or directory.rpartition("/")[0] not in SET_ROOTS:
@@ -202,7 +216,18 @@ def set_failures(point: str, base: str, changed: list[str], raised: set[str]) ->
         elif unchanged(pair):
             reason = ", ".join([*edited, *(f"{member} version" for member in raised_members)])
             failures.append(f"{directory} changed ({reason}) but its version is still {pair[0]}")
-    return failures
+            stale = True
+    return failures, stale
+
+
+def version_guidance(*, stale_rules: bool, stale_sets: bool) -> str | None:
+    if not (stale_rules or stale_sets):
+        return None
+    blocks = [RULE_GUIDANCE] if stale_rules else []
+    blocks += [SET_GUIDANCE] if stale_sets else []
+    return "\n".join(
+        ["Raise the version part that fits the change:", *blocks, "With a two-part version, MINOR also covers PATCH.", f"See {DECISION}"]
+    )
 
 
 def normalize_policy_value(value: object) -> object:
@@ -273,11 +298,14 @@ def main() -> int:
         print("PASS rule-versions: no previous commit to compare with")
         return 0
     changed = changed_files(point, base)
-    failures, raised = rule_failures(point, base, changed)
-    failures.extend(set_failures(point, base, changed, raised))
+    failures, raised, stale_rules = rule_failures(point, base, changed)
+    set_messages, stale_sets = set_failures(point, base, changed, raised)
+    failures.extend(set_messages)
     failures.extend(policy_failures(point, base, changed))
     for failure in failures:
         print(f"FAIL rule-versions: {failure}")
+    if guidance := version_guidance(stale_rules=stale_rules, stale_sets=stale_sets):
+        print(guidance)
     if not failures:
         print(f"PASS rule-versions: changed Rules, Rule Sets and policies declare a new version ({point})")
     return int(bool(failures))

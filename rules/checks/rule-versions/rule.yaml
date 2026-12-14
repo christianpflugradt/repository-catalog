@@ -31,6 +31,7 @@ success_criteria:
   - Header-only edits and changes outside the scope of any registered definition pass.
   - Mixing legacy and catalog-shaped local Rule or Rule Set definitions fails and names both paths.
   - A missing base reference is an ERROR with a clear message and never a PASS.
+  - A failure for a Rule or Rule Set with an unchanged version is followed once by guidance on the version part to raise, for the failed kinds only, with a link to why:DEC-0039.
 out_of_scope:
   - description: The meaning of the version number beyond A.B and A.B.C.
     owner: rule-registration-workflow

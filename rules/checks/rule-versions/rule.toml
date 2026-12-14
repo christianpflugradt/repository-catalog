@@ -2,7 +2,7 @@ kind = "please-behave/rule"
 format = 2
 
 id = "rule-versions"
-version = "1.3"
+version = "1.3.1"
 name = "Rule versions"
 description = "Changed Rules, Rule Sets and policies declare a new version in the same change"
 enabled = true
