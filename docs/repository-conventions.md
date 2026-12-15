@@ -2,7 +2,7 @@
 
 The `rulesets/repository-conventions` set runs at `pre-commit` and `check`
 with per-reference overrides for the two `commit-msg` rules, the `duplicate-source`
-Check at `pre-push` and `check` and the `rule-versions` Check at all three. It requires
+and `todo-tracking` Checks at `pre-push` and `check` and the `rule-versions` Check at all three. It requires
 Please Behave 0.8.0 or later. It contains the `agents-size`, `editorconfig`, `mise-baseline`, `mise-setup`, `renovate-baseline`, `rule-commands`, `rule-versions`, `todo-tracking` and `workflow-syntax` Checks, a deterministic
 commit syntax Check, an advisory wording Review and an advisory `AGENTS.md` quality Review.
 
@@ -273,7 +273,7 @@ Measured in this catalog (53 Rules, 10 Rule Sets): about 0.1 s at `pre-commit` a
 
 ## TODO tracking
 
-The blocking `todo-tracking` Check runs at `check`. It fails on every line of a tracked
+The blocking `todo-tracking` Check runs at `pre-push` and `check`. It fails on every line of a tracked
 text file that contains the capitalised word `TODO` or `FIXME` without an issue reference:
 `#N`, `owner/repo#N` or a URL containing `/issues/N`. `HACK` and `XXX` are not markers.
 Binary files and the exceptions file itself are skipped. It checks that a reference is present, not that the issue
