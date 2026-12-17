@@ -1,0 +1,650 @@
+{
+  // The shared lint and format definition of the TypeScript ruleset. Copy it to the repository
+  // root unchanged; docs/typescript.md explains the model and the local exceptions.
+  // Every stable Biome rule has a state here. A rule that is on without a comment follows the
+  // reason at the top of its group. A rule that is off or configured follows the comment above it,
+  // which also covers the rules listed directly below it.
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "semicolons": "asNeeded"
+    }
+  },
+  "linter": {
+    "rules": {
+      "preset": "none",
+      "a11y": {
+        // Not applicable: the stack uses Lit and plain DOM code, not JSX, React, Vue, Qwik, Astro,
+        // Svelte or Drizzle.
+        "noAccessKey": "off",
+        "noAmbiguousAnchorText": "off",
+        "noAriaHiddenOnFocusable": "off",
+        "noAriaUnsupportedElements": "off",
+        "noAutofocus": "off",
+        "noDistractingElements": "off",
+        "noHeaderScope": "off",
+        "noInteractiveElementToNoninteractiveRole": "off",
+        "noLabelWithoutControl": "off",
+        "noNoninteractiveElementInteractions": "off",
+        "noNoninteractiveElementToInteractiveRole": "off",
+        "noNoninteractiveTabindex": "off",
+        "noPositiveTabindex": "off",
+        "noRedundantAlt": "off",
+        "noRedundantRoles": "off",
+        "noStaticElementInteractions": "off",
+        "noSvgWithoutTitle": "off",
+        "useAltText": "off",
+        "useAnchorContent": "off",
+        "useAriaActivedescendantWithTabindex": "off",
+        "useAriaPropsForRole": "off",
+        "useAriaPropsSupportedByRole": "off",
+        "useButtonType": "off",
+        "useFocusableInteractive": "off",
+        "useHeadingContent": "off",
+        "useHtmlLang": "off",
+        "useIframeTitle": "off",
+        "useKeyWithClickEvents": "off",
+        "useKeyWithMouseEvents": "off",
+        "useMediaCaption": "off",
+        "useSemanticElements": "off",
+        "useValidAnchor": "off",
+        "useValidAriaProps": "off",
+        "useValidAriaRole": "off",
+        "useValidAriaValues": "off",
+        "useValidAutocomplete": "off",
+        "useValidLang": "off",
+        // Not applicable: the Rule lints JavaScript and TypeScript sources, not CSS, GraphQL, JSON
+        // or YAML.
+        "useGenericFontNames": "off"
+      },
+      "complexity": {
+        // Simpler equivalent code, and firm limits on size and nesting.
+        "noAdjacentSpacesInRegex": "error",
+        "noArguments": "error",
+        "noBannedTypes": "error",
+        "noCommaOperator": "error",
+        "noEmptyTypeParameters": "error",
+        // A function above this score mixes several concerns. The default of 15 flagged ordinary
+        // parsers and renderers.
+        "noExcessiveCognitiveComplexity": { "level": "error", "options": {"maxAllowedComplexity": 20} },
+        // Counts code, not blank lines. The default of 50 flagged plain views and handlers.
+        "noExcessiveLinesPerFunction": { "level": "error", "options": {"maxLines": 100, "skipBlankLines": true} },
+        "noExcessiveNestedCallbacks": "error",
+        "noExcessiveNestedTestSuites": "error",
+        "noExtraBooleanCast": "error",
+        "noFlatMapIdentity": "error",
+        "noPlaywrightUselessAwait": "error",
+        "noRedundantDefaultExport": "error",
+        "noStaticOnlyClass": "error",
+        "noThisInStatic": "error",
+        "noUnnecessaryTemplateExpression": "error",
+        "noUselessCatch": "error",
+        "noUselessCatchBinding": "error",
+        "noUselessConstructor": "error",
+        "noUselessContinue": "error",
+        "noUselessEmptyExport": "error",
+        "noUselessEscapeInRegex": "error",
+        "noUselessLabel": "error",
+        "noUselessLoneBlockStatements": "error",
+        "noUselessRename": "error",
+        "noUselessReturn": "error",
+        "noUselessStringConcat": "error",
+        "noUselessStringRaw": "error",
+        "noUselessSwitchCase": "error",
+        "noUselessTernary": "error",
+        "noUselessThisAlias": "error",
+        "noUselessTypeConstraint": "error",
+        "noUselessUndefined": "error",
+        "noUselessUndefinedInitialization": "error",
+        "useArrayFind": "error",
+        "useArraySome": "error",
+        "useArrowFunction": "error",
+        "useDateNow": "error",
+        "useFlatMap": "error",
+        "useIndexOf": "error",
+        "useLiteralKeys": "error",
+        "useMathMinMax": "error",
+        // Above five parameters an options object is clearer.
+        "useMaxParams": { "level": "error", "options": {"max": 5} },
+        "useNumericLiterals": "error",
+        "useOptionalChain": "error",
+        "useRegexLiterals": "error",
+        "useRegexpTest": "error",
+        "useSimpleNumberKeys": "error",
+        "useWhile": "error",
+        // Taste: a regular expression may start with an equals sign.
+        "noDivRegex": "off",
+        // Taste: forEach and for...of are both readable.
+        "noForEach": "off",
+        // Taste: short coercions such as !!value are established idioms.
+        "noImplicitCoercions": "off",
+        // An explicit void marks a Promise that the caller discards on purpose;
+        // noMeaninglessVoidOperator catches the useless ones.
+        "noVoid": "off",
+        // Taste: the rewritten condition is often harder to read than the original.
+        "useSimplifiedLogicExpression": "off",
+        // Not applicable: the Rule lints JavaScript and TypeScript sources, not CSS, GraphQL, JSON
+        // or YAML.
+        "noExcessiveSelectorClasses": "off",
+        "noImportantStyles": "off",
+        // Not applicable: the stack uses Lit and plain DOM code, not JSX, React, Vue, Qwik, Astro,
+        // Svelte or Drizzle.
+        "noUselessFragments": "off"
+      },
+      "correctness": {
+        // Code that is wrong or has no effect.
+        "noConstAssign": "error",
+        "noConstantCondition": "error",
+        "noConstantMathMinMaxClamp": "error",
+        "noConstructorReturn": "error",
+        "noEmptyCharacterClassInRegex": "error",
+        "noEmptyPattern": "error",
+        "noGlobalDirnameFilename": "error",
+        "noGlobalObjectCalls": "error",
+        "noInnerDeclarations": "error",
+        "noInvalidBuiltinInstantiation": "error",
+        "noInvalidConstructorSuper": "error",
+        "noInvalidUseBeforeDeclaration": "error",
+        "noNonoctalDecimalEscape": "error",
+        "noPlaywrightMissingAwait": "error",
+        "noPrecisionLoss": "error",
+        "noPrivateImports": "error",
+        "noSelfAssign": "error",
+        "noSetterReturn": "error",
+        "noStringCaseMismatch": "error",
+        "noSwitchDeclarations": "error",
+        "noUnreachable": "error",
+        "noUnreachableSuper": "error",
+        "noUnsafeFinally": "error",
+        "noUnsafeOptionalChaining": "error",
+        "noUnusedFunctionParameters": "error",
+        "noUnusedImports": "error",
+        "noUnusedInstantiation": "error",
+        "noUnusedLabels": "error",
+        "noUnusedPrivateClassMembers": "error",
+        "noUnusedVariables": "error",
+        "noVoidTypeReturn": "error",
+        "useIsNan": "error",
+        "useJsonImportAttributes": "error",
+        "useParseIntRadix": "error",
+        "usePlaywrightValidDescribeCallback": "error",
+        "useSingleJsDocAsterisk": "error",
+        "useValidForDirection": "error",
+        "useValidTypeof": "error",
+        "useYield": "error",
+        // Build tooling, scripts and servers run on Node.js.
+        "noNodejsModules": "off",
+        // Node.js entry points use the global process.
+        "noProcessGlobal": "off",
+        // Knip reports unlisted dependencies in typescript-unused.
+        "noUndeclaredDependencies": "off",
+        // The compiler checks this for TypeScript; the rule reports build-time constants that a
+        // declaration file defines.
+        "noUndeclaredVariables": "off",
+        // The compiler resolves imports with the resolver of the project; the rule cannot see
+        // build output, bundler queries such as ?raw or virtual modules.
+        "noUnresolvedImports": "off",
+        // The resolver and the emitted imports of each project decide about extensions.
+        "useImportExtensions": "off",
+        // Not applicable: the stack uses Lit and plain DOM code, not JSX, React, Vue, Qwik, Astro,
+        // Svelte or Drizzle.
+        "noBeforeInteractiveScriptOutsideDocument": "off",
+        "noChildrenProp": "off",
+        "noComponentHookFactories": "off",
+        "noDuplicateAttributes": "off",
+        "noJsxNamespace": "off",
+        "noNestedComponentDefinitions": "off",
+        "noNextAsyncClientComponent": "off",
+        "noQwikUseVisibleTask": "off",
+        "noReactNativeRawText": "off",
+        "noReactPropAssignments": "off",
+        "noRenderReturnValue": "off",
+        "noRestrictedElements": "off",
+        "noSolidDestructuredProps": "off",
+        "noVoidElementsWithChildren": "off",
+        "noVueDataObjectDeclaration": "off",
+        "noVueDuplicateKeys": "off",
+        "noVueImportCompilerMacros": "off",
+        "noVueRefAsOperand": "off",
+        "noVueReservedKeys": "off",
+        "noVueReservedProps": "off",
+        "noVueSetupPropsReactivityLoss": "off",
+        "noVueVIfWithVFor": "off",
+        "noVueVOnNumberValues": "off",
+        "useExhaustiveDependencies": "off",
+        "useHookAtTopLevel": "off",
+        "useImageSize": "off",
+        "useInlineScriptId": "off",
+        "useJsxKeyInIterable": "off",
+        "useQwikClasslist": "off",
+        "useQwikLoaderLocation": "off",
+        "useQwikMethodUsage": "off",
+        "useQwikValidLexicalScope": "off",
+        "useReactAsyncServerFunction": "off",
+        "useReactNativePlatformComponents": "off",
+        "useUniqueElementIds": "off",
+        "useVueVForKey": "off",
+        "useVueValidTemplateRoot": "off",
+        "useVueValidVBind": "off",
+        "useVueValidVCloak": "off",
+        "useVueValidVElse": "off",
+        "useVueValidVElseIf": "off",
+        "useVueValidVFor": "off",
+        "useVueValidVHtml": "off",
+        "useVueValidVIf": "off",
+        "useVueValidVOn": "off",
+        "useVueValidVOnce": "off",
+        "useVueValidVPre": "off",
+        "useVueValidVText": "off",
+        // Not applicable: the Rule lints JavaScript and TypeScript sources, not CSS, GraphQL, JSON
+        // or YAML.
+        "noDuplicateArgumentNames": "off",
+        "noDuplicateEnumValueNames": "off",
+        "noDuplicateFieldDefinitionNames": "off",
+        "noDuplicateInputFieldNames": "off",
+        "noDuplicateVariableNames": "off",
+        "noInvalidDirectionInLinearGradient": "off",
+        "noInvalidGridAreas": "off",
+        "noInvalidPositionAtImportRule": "off",
+        "noMissingVarFunction": "off",
+        "noUnknownFunction": "off",
+        "noUnknownMediaFeatureName": "off",
+        "noUnknownProperty": "off",
+        "noUnknownPseudoClass": "off",
+        "noUnknownPseudoElement": "off",
+        "noUnknownTypeSelector": "off",
+        "noUnknownUnit": "off",
+        "noUnmatchableAnbSelector": "off",
+        "useGraphqlNamedOperations": "off",
+        "useLoneAnonymousOperation": "off"
+      },
+      "nursery": {
+        // Nursery rules are unstable and stay off. These three are on because no stable rule
+        // checks Promise handling.
+        "noFloatingPromises": "error",
+        "noMeaninglessVoidOperator": "error",
+        "noMisusedPromises": "error"
+      },
+      "performance": {
+        // Patterns with a measurable cost and a free alternative.
+        "noAccumulatingSpread": "error",
+        "noDynamicNamespaceImportAccess": "error",
+        "useDomNodeTextContent": "error",
+        // Sequential awaits are usually intended: ordered steps, retries and polling.
+        "noAwaitInLoops": "off",
+        // An index module is a legitimate public surface of a directory.
+        "noBarrelFile": "off",
+        // Deleting a key is the correct operation on a dynamic record.
+        "noDelete": "off",
+        // Namespace imports are the documented way to use several libraries; bundlers tree-shake
+        // them.
+        "noNamespaceImport": "off",
+        // Belongs to the barrel-file question, which stays open to each module.
+        "noReExportAll": "off",
+        // A one-off pattern is clearer next to its use; in a trial the rule had 452 findings and
+        // no hot path among them.
+        "useTopLevelRegex": "off",
+        // Not applicable: the stack uses Lit and plain DOM code, not JSX, React, Vue, Qwik, Astro,
+        // Svelte or Drizzle.
+        "noImgElement": "off",
+        "noJsxPropsBind": "off",
+        "noSyncScripts": "off",
+        "noUnwantedPolyfillio": "off",
+        "useGoogleFontPreconnect": "off",
+        "useSolidForComponent": "off",
+        "useVueVapor": "off"
+      },
+      "security": {
+        // Code that executes strings.
+        "noGlobalEval": "error",
+        // False alarms only: the entropy check flagged selectors, markup and synthetic test URLs.
+        // gitleaks scans for secrets in the Security ruleset.
+        "noSecrets": "off",
+        // Not applicable: the stack uses Lit and plain DOM code, not JSX, React, Vue, Qwik, Astro,
+        // Svelte or Drizzle.
+        "noBlankTarget": "off",
+        "noDangerouslySetInnerHtml": "off",
+        "noDangerouslySetInnerHtmlWithChildren": "off",
+        "noScriptUrl": "off",
+        "useIframeSandbox": "off"
+      },
+      "style": {
+        // One spelling where the language offers several and the choice costs nothing.
+        "noCommonJs": "error",
+        "noDefaultExport": "error",
+        "noEnum": "error",
+        // Counts code, not blank lines. A cohesive module may be large, but above this size it has
+        // more than one responsibility.
+        "noExcessiveLinesPerFile": { "level": "error", "options": {"maxLines": 1000, "skipBlankLines": true} },
+        "noExportedImports": "error",
+        "noInferrableTypes": "error",
+        "noMultiAssign": "error",
+        "noMultilineString": "error",
+        "noNamespace": "error",
+        "noNestedTernary": "error",
+        "noNonNullAssertion": "error",
+        "noParameterAssign": "error",
+        "noPlaywrightElementHandle": "error",
+        "noPlaywrightEval": "error",
+        "noPlaywrightWaitForSelector": "error",
+        "noShoutyConstants": "error",
+        "noSubstr": "error",
+        "noUnusedTemplateLiteral": "error",
+        "noUselessElse": "error",
+        "noYodaExpression": "error",
+        "useArrayLiterals": "error",
+        "useAsConstAssertion": "error",
+        "useAtIndex": "error",
+        "useBlockStatements": "error",
+        "useCollapsedElseIf": "error",
+        "useCollapsedIf": "error",
+        "useConsistentArrayType": "error",
+        "useConsistentArrowReturn": "error",
+        "useConsistentBuiltinInstantiation": "error",
+        "useConsistentEnumValueType": "error",
+        "useConsistentMemberAccessibility": "error",
+        "useConsistentMethodSignatures": "error",
+        "useConsistentObjectDefinitions": "error",
+        "useConst": "error",
+        "useDefaultParameterLast": "error",
+        "useEnumInitializers": "error",
+        "useErrorCause": "error",
+        "useExplicitLengthCheck": "error",
+        "useExponentiationOperator": "error",
+        "useExportType": "error",
+        "useForOf": "error",
+        "useGroupedAccessorPairs": "error",
+        "useImportType": "error",
+        "useImportsFirst": "error",
+        "useLiteralEnumMembers": "error",
+        // Identifiers follow the default convention. Property names of object literals and types
+        // often belong to an external format, such as HTTP headers, API payloads and tool
+        // configuration, and acronyms keep their capitals.
+        "useNamingConvention": { "level": "error", "options": {"strictCase": false, "conventions": [{"selector": {"kind": "objectLiteralMember"}, "match": ".*"}, {"selector": {"kind": "typeMember"}, "match": ".*"}]} },
+        "useNodeAssertStrict": "error",
+        "useNodejsImportProtocol": "error",
+        "useNumberNamespace": "error",
+        "useNumericSeparators": "error",
+        "useObjectSpread": "error",
+        "useReadonlyClassProperties": "error",
+        "useReduceTypeParameter": "error",
+        "useShorthandAssign": "error",
+        "useShorthandFunctionType": "error",
+        "useSingleVarDeclarator": "error",
+        "useSpreadOverApply": "error",
+        "useSymbolDescription": "error",
+        "useTemplate": "error",
+        "useTestHooksInOrder": "error",
+        "useTestHooksOnTop": "error",
+        "useThrowNewError": "error",
+        "useThrowOnlyError": "error",
+        "useTrimStartEnd": "error",
+        "useUnicodeRegex": "error",
+        "useUnifiedTypeSignatures": "error",
+        // Taste: continue is an early exit for loops.
+        "noContinue": "off",
+        // False alarms: it reports any callback parameter of a function named like a test, such as
+        // the fixtures of other runners.
+        "noDoneCallback": "off",
+        // The file length limit bounds a module; a small helper class beside its only user is
+        // fine.
+        "noExcessiveClassesPerFile": "off",
+        // Taste.
+        "noIncrementDecrement": "off",
+        "noNegationElse": "off",
+        "useDestructuring": "off",
+        // A name helps only where it adds meaning; the rule had 4,143 findings in a trial, most of
+        // them plain literals.
+        "noMagicNumbers": "off",
+        // Taste: parameter properties are concise and compile unchanged.
+        "noParameterProperties": "off",
+        // Node.js entry points read their configuration from process.env.
+        "noProcessEnv": "off",
+        // Needs a list of globals; there is no shared one.
+        "noRestrictedGlobals": "off",
+        // Needs a list of modules; there is no shared one.
+        "noRestrictedImports": "off",
+        // A short ternary is readable; noNestedTernary catches the unreadable ones.
+        "noTernary": "off",
+        // test() and it() mean the same; runners differ in what they offer.
+        "useConsistentTestIt": "off",
+        // Taste: interface and type both have their place.
+        "useConsistentTypeDefinitions": "off",
+        // A switch without default lets the compiler prove that a union is handled exhaustively.
+        "useDefaultSwitchClause": "off",
+        // getElementById is precise and correct.
+        "useDomQuerySelector": "off",
+        // A declaration shows its public status with export at its definition.
+        "useExportsLast": "off",
+        // window and self name the environment that browser code depends on.
+        "useGlobalThis": "off",
+        // Taste: a short pattern with one group needs no name.
+        "useNamedCaptureGroup": "off",
+        // Methods that implement an interface or a framework hook need not use this.
+        "useThisInClassMethods": "off",
+        // Moot: noVar forbids var.
+        "useVarsOnTop": "off",
+        // Not applicable: the Rule lints JavaScript and TypeScript sources, not CSS, GraphQL, JSON
+        // or YAML.
+        "noDescendingSpecificity": "off",
+        "noHexColors": "off",
+        "noRestrictedTypes": "off",
+        "noRootType": "off",
+        "noTopLevelLiterals": "off",
+        "noValueAtRule": "off",
+        "useConsistentGraphqlDescriptions": "off",
+        "useDeprecatedReason": "off",
+        "useFilenamingConvention": "off",
+        "useGraphqlNamingConvention": "off",
+        "useInputName": "off",
+        "useLoneExecutableDefinition": "off",
+        // Not applicable: the stack uses Lit and plain DOM code, not JSX, React, Vue, Qwik, Astro,
+        // Svelte or Drizzle.
+        "noHeadElement": "off",
+        "noImplicitBoolean": "off",
+        "noInlineStyles": "off",
+        "noJsxLiterals": "off",
+        "noReactNativeLiteralColors": "off",
+        "noVueOptionsApi": "off",
+        "useComponentExportOnlyModules": "off",
+        "useConsistentCurlyBraces": "off",
+        "useFragmentSyntax": "off",
+        "useReactFunctionComponents": "off",
+        "useSelfClosingElements": "off",
+        "useVueConsistentDefinePropsDeclaration": "off",
+        "useVueConsistentVBindStyle": "off",
+        "useVueConsistentVOnStyle": "off",
+        "useVueDefineMacrosOrder": "off",
+        "useVueHyphenatedAttributes": "off",
+        "useVueMultiWordComponentNames": "off",
+        "useVueNextTickPromise": "off"
+      },
+      "suspicious": {
+        // Code that is very likely a mistake.
+        "noAlert": "error",
+        "noApproximativeNumericConstant": "error",
+        "noAssignInExpressions": "error",
+        "noAsyncPromiseExecutor": "error",
+        "noCatchAssign": "error",
+        "noClassAssign": "error",
+        "noCompareNegZero": "error",
+        "noConditionalExpect": "error",
+        "noConfusingLabels": "error",
+        "noConfusingVoidType": "error",
+        // Deliberate diagnostics stay; console.log is debugging output.
+        "noConsole": { "level": "error", "options": {"allow": ["error", "warn", "info"]} },
+        "noConstEnum": "error",
+        "noConstantBinaryExpressions": "error",
+        "noControlCharactersInRegex": "error",
+        "noDebugger": "error",
+        "noDeprecatedImports": "error",
+        "noDocumentCookie": "error",
+        "noDoubleEquals": "error",
+        "noDuplicateCase": "error",
+        "noDuplicateClassMembers": "error",
+        "noDuplicateElseIf": "error",
+        "noDuplicateEnumValues": "error",
+        "noDuplicateObjectKeys": "error",
+        "noDuplicateParameters": "error",
+        "noDuplicateTestHooks": "error",
+        "noEmptyBlockStatements": "error",
+        "noEmptyInterface": "error",
+        "noEvolvingTypes": "error",
+        "noExplicitAny": "error",
+        "noExportsInTest": "error",
+        "noExtraNonNullAssertion": "error",
+        "noFallthroughSwitchClause": "error",
+        "noFocusedTests": "error",
+        "noForIn": "error",
+        "noFunctionAssign": "error",
+        "noGlobalAssign": "error",
+        "noGlobalIsFinite": "error",
+        "noGlobalIsNan": "error",
+        "noIdenticalTestTitle": "error",
+        "noImplicitAnyLet": "error",
+        "noImportAssign": "error",
+        "noImportCycles": "error",
+        "noIrregularWhitespace": "error",
+        "noLabelVar": "error",
+        "noLoopFunc": "error",
+        "noMisleadingCharacterClass": "error",
+        "noMisleadingInstantiator": "error",
+        "noMisrefactoredShorthandAssign": "error",
+        "noNestedPromises": "error",
+        "noNonNullAssertedOptionalChain": "error",
+        "noOctalEscape": "error",
+        "noParametersOnlyUsedInRecursion": "error",
+        "noPlaywrightForceOption": "error",
+        "noPlaywrightNetworkidle": "error",
+        "noPlaywrightPagePause": "error",
+        "noPlaywrightWaitForNavigation": "error",
+        "noPlaywrightWaitForTimeout": "error",
+        "noProto": "error",
+        "noPrototypeBuiltins": "error",
+        "noRedeclare": "error",
+        "noRedundantUseStrict": "error",
+        "noReturnAssign": "error",
+        "noSelfCompare": "error",
+        "noShadow": "error",
+        "noShadowRestrictedNames": "error",
+        "noSkippedTests": "error",
+        "noSparseArray": "error",
+        "noTemplateCurlyInString": "error",
+        "noThenProperty": "error",
+        "noTsIgnore": "error",
+        "noUnassignedVariables": "error",
+        "noUnsafeDeclarationMerging": "error",
+        "noUnsafeNegation": "error",
+        "noUnusedExpressions": "error",
+        "noUselessEscapeInString": "error",
+        "noUselessRegexBackrefs": "error",
+        "noVar": "error",
+        "noWith": "error",
+        "useAdjacentOverloadSignatures": "error",
+        "useAwait": "error",
+        "useDefaultSwitchClauseLast": "error",
+        "useErrorMessage": "error",
+        "useExpect": "error",
+        "useGetterReturn": "error",
+        "useIsArray": "error",
+        "useIterableCallbackReturn": "error",
+        "useNamespaceKeyword": "error",
+        "useNumberToFixedDigitsArgument": "error",
+        "useStaticResponseMethods": "error",
+        // Hashing, flags and grid code use bitwise operators correctly.
+        "noBitwiseOperators": "off",
+        // value == null is the idiom for null or undefined, which noDoubleEquals allows on
+        // purpose.
+        "noEqualsToNull": "off",
+        // False alarms: assertion helpers shared between tests call expect outside a test
+        // callback.
+        "noMisplacedAssertion": "off",
+        // Applies to Turborepo, which the stack does not use.
+        "noUndeclaredEnvVars": "off",
+        // False alarms: in a trial 146 of 169 findings came from one limit of the type inference.
+        "noUnnecessaryConditions": "off",
+        // False alarms: it reports arrays of strings, for which the default order is correct.
+        "useArraySortCompare": "off",
+        // Moot: noForIn forbids for-in loops.
+        "useGuardForIn": "off",
+        // Modules are strict by definition.
+        "useStrictMode": "off",
+        // Not applicable: the stack uses Lit and plain DOM code, not JSX, React, Vue, Qwik, Astro,
+        // Svelte or Drizzle.
+        "noArrayIndexKey": "off",
+        "noCommentText": "off",
+        "noDocumentImportInPage": "off",
+        "noDrizzleDeleteWithoutWhere": "off",
+        "noDrizzleUpdateWithoutWhere": "off",
+        "noDuplicateJsxProps": "off",
+        "noDuplicatedSpreadProps": "off",
+        "noHeadImportInDocument": "off",
+        "noJsxLeakedDollar": "off",
+        "noLeakedRender": "off",
+        "noReactForwardRef": "off",
+        "noReactNativeDeepImports": "off",
+        "noReactSpecificProps": "off",
+        "noReactStringRefs": "off",
+        "noSuspiciousSemicolonInJsx": "off",
+        "noUnknownAttribute": "off",
+        "noVueArrowFuncInWatch": "off",
+        "useGoogleFontDisplay": "off",
+        "useScopedStyles": "off",
+        // Not applicable: the Rule lints JavaScript and TypeScript sources, not CSS, GraphQL, JSON
+        // or YAML.
+        "noBiomeFirstException": "off",
+        "noDeprecatedMediaType": "off",
+        "noDuplicateAtImportRules": "off",
+        "noDuplicateCustomProperties": "off",
+        "noDuplicateDependencies": "off",
+        "noDuplicateFields": "off",
+        "noDuplicateFontNames": "off",
+        "noDuplicateGraphqlOperationName": "off",
+        "noDuplicateProperties": "off",
+        "noDuplicateSelectors": "off",
+        "noDuplicateSelectorsKeyframeBlock": "off",
+        "noEmptyBlock": "off",
+        "noEmptyObjectKeys": "off",
+        "noEmptySource": "off",
+        "noImportantInKeyframe": "off",
+        "noQuickfixBiome": "off",
+        "noShorthandPropertyOverrides": "off",
+        "noUnknownAtRules": "off",
+        "noUntrustedLicenses": "off",
+        "useBaseline": "off",
+        "useBiomeIgnoreFolder": "off",
+        "useDeprecatedDate": "off",
+        "useRequiredScripts": "off"
+      }
+    }
+  },
+  "overrides": [
+    {
+      // Tests: a suite is one long callback and mirrors the module it covers, and a wrong
+      // non-null assertion fails the test. Empty callbacks and async functions without await
+      // are stubs.
+      "includes": ["**/*.test.*", "**/*.spec.*", "**/test/**", "**/tests/**"],
+      "linter": {
+        "rules": {
+          "complexity": { "noExcessiveLinesPerFunction": "off" },
+          "style": { "noExcessiveLinesPerFile": "off", "noNonNullAssertion": "off" },
+          "suspicious": { "noEmptyBlockStatements": "off", "useAwait": "off" }
+        }
+      }
+    },
+    {
+      // Tool configuration files: the tools load the default export.
+      "includes": ["**/*.config.*"],
+      "linter": { "rules": { "style": { "noDefaultExport": "off" } } }
+    },
+    {
+      // Command-line scripts and developer tools report on standard output.
+      "includes": ["**/scripts/**", "**/tools/**"],
+      "linter": { "rules": { "suspicious": { "noConsole": "off" } } }
+    }
+  ]
+}

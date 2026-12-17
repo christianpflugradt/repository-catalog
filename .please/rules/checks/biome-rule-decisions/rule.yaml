@@ -1,0 +1,24 @@
+purpose: Keep the shared Biome definition complete when the pinned Biome version changes.
+problem: >-
+  A new Biome version adds, renames and removes rules. Without this check a new rule
+  stays off without a decision, and a removed one breaks every consumer's configuration.
+value: >-
+  The update of the Biome pin fails here and names each affected rule, before a consumer
+  receives the new version.
+conditions:
+  - statement: Every stable rule of the pinned Biome has a state in the shared definition.
+    rationale: The definition lists rules explicitly, so an unlisted rule would be off unnoticed.
+  - statement: The shared definition names no stable rule that the pinned Biome lacks.
+    rationale: Biome rejects a configuration with an unknown rule.
+  - statement: A missing Biome or an unreadable rule list is an ERROR.
+    rationale: A tooling problem is not a verdict about the definition.
+success_criteria:
+  - Equal rule sets are a PASS.
+  - Each undecided or unknown rule is reported as a FAIL.
+out_of_scope:
+  - description: Nursery rules, which are unstable and stay off unless the definition enables one.
+  - description: Whether a decision is right, which review decides.
+placement: >-
+  Local, because only this repository owns the shared definition and the Biome pin.
+references:
+  - docs/typescript.md

@@ -2,9 +2,9 @@ kind = "please-behave/rule"
 format = 2
 
 id = "typescript-lint"
-version = "1.1"
+version = "2.0"
 name = "TypeScript lint"
-description = "Tracked JavaScript and TypeScript pass Biome with documented exceptions"
+description = "Tracked JavaScript and TypeScript pass Biome with the shared rule definition"
 
 [check]
 command = "python3 @rule/check.py"

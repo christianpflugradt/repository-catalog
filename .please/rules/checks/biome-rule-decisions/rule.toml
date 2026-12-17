@@ -1,0 +1,19 @@
+kind = "please-behave/rule"
+format = 2
+
+id = "biome-rule-decisions"
+version = "1.0"
+name = "Biome rule decisions"
+description = "The shared Biome definition decides every stable rule of the pinned Biome"
+run_at = ["pre-push", "check"]
+
+[check]
+command = "python3 -B @rule/run.py"
+timeout_seconds = 60
+
+[check.trigger]
+changed_files = [
+  "rules/checks/typescript-lint/biome.jsonc",
+  "rulesets/typescript/mise.toml",
+  ".please/rules/checks/biome-rule-decisions/**",
+]

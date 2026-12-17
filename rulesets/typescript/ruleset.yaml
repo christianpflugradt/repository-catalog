@@ -1,13 +1,13 @@
 purpose: Apply the catalog's npm and source quality standards to TypeScript repositories.
 audience: Repositories with tracked TypeScript, including those with several package roots.
 commonality: >-
-  npm lockfiles, Biome configuration, strict TypeScript compiler options and Knip analysis apply
+  npm lockfiles, the shared Biome definition, strict TypeScript compiler options and Knip analysis apply
   to applications, libraries and repository scripts.
 rules:
   - rule: typescript-stack
     role: Requires tracked TypeScript, npm lockfiles and a single tooling stack.
   - rule: typescript-lint
-    role: Enforces the Biome lint baseline and checks every tracked JavaScript and TypeScript source.
+    role: Requires the shared Biome rule definition and checks every tracked JavaScript and TypeScript source.
   - rule: typescript-suppressions
     role: Detects inline lint and type suppressions in source comments.
   - rule: typescript-format

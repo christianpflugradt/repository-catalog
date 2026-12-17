@@ -1,18 +1,20 @@
-"""Require one Biome policy and lint every tracked JavaScript and TypeScript source."""
+"""Require the shared Biome definition and lint every tracked JavaScript and TypeScript source."""
 
 import json
 import os
 import re
 import subprocess
 import sys
-from collections import Counter
 from pathlib import Path
 from typing import cast
 
 CONFIG = Path("biome.jsonc")
+SHARED = Path(__file__).with_name("biome.jsonc")
 SOURCES = {".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"}
-INDENT_WIDTH = 2
-PROMISE_RULES = ("noFloatingPromises", "noMisusedPromises")
+LOCAL_KEYS = {"files", "overrides"}
+MAX_EXCEPTIONS = 3
+MAX_PATTERNS = 3
+MAX_REPORTED = 10
 JSONC = re.compile(r'"(?:\\.|[^"\\])*"|//[^\r\n]*|/\*[\s\S]*?\*/|[,:{}\[\]]')
 
 
@@ -23,33 +25,32 @@ def unique_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
     return result
 
 
-def read_config() -> tuple[dict[str, object], list[int]]:
-    source = CONFIG.read_text(encoding="utf-8-sig")
+def read_config(path: Path) -> tuple[dict[str, object], list[int]]:
+    """Return the parsed JSONC and the lines of `includes` keys without a reason above or beside them."""
+    source = path.read_text(encoding="utf-8-sig")
     parts = list(source)
     tokens: list[re.Match[str]] = []
     reasons: set[int] = set()
-    standalone: set[int] = set()
     for token in JSONC.finditer(source):
         text = token[0]
         if text.startswith(("//", "/*")):
             if text.removeprefix("//").removeprefix("/*").removesuffix("*/").strip():
                 line = source.count("\n", 0, token.start()) + 1
-                reasons.add(line)
                 line_start = source.rfind("\n", 0, token.start()) + 1
-                if not source[line_start : token.start()].strip():
-                    standalone.add(line + text.count("\n"))
+                standalone = not source[line_start : token.start()].strip()
+                reasons.add(line + text.count("\n") + 1 if standalone else line)
             parts[token.start() : token.end()] = ["\n" if char == "\n" else " " for char in text]
         else:
             tokens.append(token)
-    disabled: list[int] = []
+    unexplained: list[int] = []
     for previous, current, following in zip(tokens, tokens[1:], tokens[2:], strict=False):
         if current[0] == "," and previous[0] not in {"{", "[", ","} and following[0] in {"}", "]"}:
             parts[current.start()] = " "
-        if previous[0] == ":" and current[0].startswith('"') and json.loads(current[0]) == "off":
-            disabled.append(source.count("\n", 0, current.start()) + 1)
-    counts = Counter(disabled)
-    undocumented = [line for line, count in counts.items() if count > 1 or (line not in reasons and line - 1 not in standalone)]
-    return cast("dict[str, object]", json.loads("".join(parts), object_pairs_hook=unique_keys)), undocumented
+        if current[0] == '"includes"' and following[0] == ":":
+            line = source.count("\n", 0, current.start()) + 1
+            if line not in reasons:
+                unexplained.append(line)
+    return cast("dict[str, object]", json.loads("".join(parts), object_pairs_hook=unique_keys)), unexplained
 
 
 def mapping(value: object) -> dict[str, object]:
@@ -58,49 +59,54 @@ def mapping(value: object) -> dict[str, object]:
     return cast("dict[str, object]", value)
 
 
-def rule_violations(rules: dict[str, object]) -> list[str]:
+def differences(local: object, shared: object, path: str) -> list[str]:
+    if isinstance(local, dict) and isinstance(shared, dict):
+        ours, theirs = cast("dict[str, object]", local), cast("dict[str, object]", shared)
+        return [
+            found for key in sorted(ours.keys() | theirs.keys()) for found in differences(ours.get(key), theirs.get(key), f"{path}.{key}")
+        ]
+    return [] if local == shared else [path.removeprefix(".")]
+
+
+def exception_violations(index: int, item: object) -> list[str]:
+    name = f"{CONFIG}: local override {index}"
+    override = cast("dict[str, object]", item) if isinstance(item, dict) else {}
+    linter = override.get("linter")
+    rules = cast("dict[str, object]", linter).get("rules") if isinstance(linter, dict) else None
+    patterns = override.get("includes")
+    if (
+        override.keys() != {"includes", "linter"}
+        or not isinstance(linter, dict)
+        or linter.keys() != {"rules"}
+        or not isinstance(rules, dict)
+    ):
+        return [f"{name} may only hold includes and linter.rules"]
     failures: list[str] = []
-    for group, settings in rules.items():
-        if isinstance(settings, dict):
-            group_settings = cast("dict[str, object]", settings)
-            if group_settings.get("preset") in {"recommended", "none"} or group_settings.get("recommended") is False:
-                failures.append(f"Keep the full preset for {group} and disable individual rules with reasons")
-        elif group not in {"preset", "recommended"} and settings == "off":
-            failures.append(f"Disable individual rules in {group} with reasons")
+    if not isinstance(patterns, list) or not 0 < len(cast("list[object]", patterns)) <= MAX_PATTERNS:
+        failures.append(f"{name} needs one to {MAX_PATTERNS} patterns in includes")
+    groups = cast("dict[str, object]", rules).values()
+    if not all(isinstance(group, dict) and set(cast("dict[str, object]", group).values()) == {"off"} for group in groups):
+        failures.append(f'{name} may only set individual rules to "off"')
     return failures
 
 
-def config_violations(config: dict[str, object], undocumented: list[int]) -> list[str]:
-    failures = [f"{CONFIG}:{line}: give this disabled rule a reason" for line in undocumented]
-    if "$schema" in config or "extends" in config:
-        failures.append(f"{CONFIG}: omit $schema and extends")
-    rules = mapping(mapping(config.get("linter", {})).get("rules", {}))
-    if rules.get("preset") != "all":
-        failures.append(f'{CONFIG}: set linter.rules.preset to "all"')
-    failures.extend(rule_violations(rules))
-    nursery = mapping(rules.get("nursery", {}))
-    failures.extend(
-        f'{CONFIG}: enable nursery.{rule} at "error"'
-        for rule in PROMISE_RULES
-        if nursery.get(rule) != "error" and mapping(nursery[rule] if isinstance(nursery.get(rule), dict) else {}).get("level") != "error"
-    )
-    formatter = mapping(config.get("formatter", {}))
-    javascript = mapping(mapping(config.get("javascript", {})).get("formatter", {}))
-    if (
-        javascript.get("indentStyle", formatter.get("indentStyle")) != "space"
-        or javascript.get("indentWidth", formatter.get("indentWidth", INDENT_WIDTH)) != INDENT_WIDTH
-        or javascript.get("quoteStyle") != "single"
-        or javascript.get("semicolons") != "asNeeded"
-        or javascript.get("jsxQuoteStyle", "double") != "double"
-    ):
-        failures.append(f"{CONFIG}: use the common formatting style in docs/typescript.md")
-    for item in cast("list[object]", config.get("overrides", [])):
-        override = mapping(item)
-        linter = mapping(override.get("linter", {}))
-        scoped = mapping(linter.get("rules", {}))
-        if override.keys() - {"includes", "linter"} or linter.keys() - {"rules"} or scoped.keys() & {"preset", "recommended"}:
-            failures.append(f"{CONFIG}: overrides may only configure individual lint rules")
-        failures.extend(rule_violations(scoped))
+def config_violations(config: dict[str, object], shared: dict[str, object], unexplained: list[int]) -> list[str]:
+    common = {key: value for key, value in config.items() if key not in LOCAL_KEYS}
+    expected = {key: value for key, value in shared.items() if key not in LOCAL_KEYS}
+    drift = differences(common, expected, "")
+    failures = [f"{CONFIG}: {path} differs from the shared definition" for path in drift[:MAX_REPORTED]]
+    if len(drift) > MAX_REPORTED:
+        failures.append(f"{CONFIG}: {len(drift) - MAX_REPORTED} more settings differ from the shared definition")
+    overrides = config.get("overrides", [])
+    roles = cast("list[object]", shared["overrides"])
+    if not isinstance(overrides, list) or overrides[: len(roles)] != roles:
+        return [*failures, f"{CONFIG}: overrides must start with the unchanged overrides of the shared definition"]
+    local = cast("list[object]", overrides)[len(roles) :]
+    if len(local) > MAX_EXCEPTIONS:
+        failures.append(f"{CONFIG}: {len(local)} local overrides exceed the limit of {MAX_EXCEPTIONS}")
+    for index, item in enumerate(local, start=1):
+        failures.extend(exception_violations(index, item))
+    failures.extend(f"{CONFIG}:{line}: give these includes a reason in a comment above or beside them" for line in unexplained)
     return failures
 
 
@@ -149,11 +155,14 @@ def main() -> int:
         for failure in failures:
             print(f"FAIL: {failure}")
         return 1
-    config, undocumented = read_config()
-    failures = config_violations(config, undocumented)
+    config, unexplained = read_config(CONFIG)
+    failures = config_violations(config, read_config(SHARED)[0], unexplained)
     for failure in failures:
         print(f"FAIL: {failure}")
-    return 1 if failures else lint(sorted(path for path in tracked if path.suffix in SOURCES))
+    if failures:
+        print(f"FAIL: Copy {SHARED} to {CONFIG} and append only local overrides; see docs/typescript.md")
+        return 1
+    return lint(sorted(path for path in tracked if path.suffix in SOURCES))
 
 
 if __name__ == "__main__":

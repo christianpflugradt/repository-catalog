@@ -1,11 +1,20 @@
-purpose: Apply the Biome lint baseline to JavaScript and TypeScript sources.
-problem: Skipped files and undocumented exemptions create gaps in lint coverage.
-value: A root configuration exposes each lint exception to reviewers.
+purpose: Apply one reasoned Biome rule set to JavaScript and TypeScript sources in every repository.
+problem: >-
+  A configuration that each repository maintains drifts, and a rule set that is too strict is
+  answered with exceptions per file until the linter no longer checks much.
+value: >-
+  Every repository lints with the same rules and limits, each with a recorded reason, and the few
+  local exceptions are visible to reviewers.
 conditions:
-  - statement: The root biome.jsonc enables all stable rules and both Promise rules, and documents disabled rules.
-    rationale: A root configuration exposes each lint exception to reviewers.
+  - statement: The root biome.jsonc equals the shared definition that ships with this Rule, apart from its local parts.
+    rationale: One definition keeps the rules and limits the same everywhere and keeps editor integration working.
+  - statement: >-
+      Local parts are a files section and at most three appended overrides, each with at most three
+      patterns, a reason, and only individual rules set to off.
+    rationale: An exception is for a role such as generated code, not for a list of files or a tuned limit.
 success_criteria:
   - Biome lints every tracked source and reports any findings.
+  - Each setting that differs from the shared definition is reported.
 placement: The Rule belongs to repositories that track TypeScript.
 references:
   - docs/typescript.md

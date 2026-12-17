@@ -2,7 +2,7 @@ kind = "please-behave/rule-set"
 format = 2
 
 id = "typescript"
-version = "1.3"
+version = "2.0"
 name = "TypeScript"
 description = "Verify the npm stack, linting, formatting, types and unused code in TypeScript repositories"
 run_at = ["pre-push", "check"]
