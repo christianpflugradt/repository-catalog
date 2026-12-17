@@ -47,7 +47,7 @@ jobs:
           please trust https://github.com/why-first/why-rules.git
       - name: Install Please Behave for policy validation
         if: inputs.register-only
-        uses: please-behave/action@373027bc8a3bdc04e0e66c8613fc9a3a0b34457d # v2.4.0
+        uses: please-behave/action@6f4a4e3364e5b3ac1c4f1088e14441e9f3e28e19 # v2.4.1
         with:
           version: v4.4.0
           run: 'false'
@@ -101,7 +101,7 @@ jobs:
           please trust https://github.com/why-first/why-rules.git
       - name: Run Please Behave checks
         if: ${{ !inputs.register-only }}
-        uses: please-behave/action@373027bc8a3bdc04e0e66c8613fc9a3a0b34457d # v2.4.0
+        uses: please-behave/action@6f4a4e3364e5b3ac1c4f1088e14441e9f3e28e19 # v2.4.1
         with:
           install: 'false'
           sync: 'true'
@@ -123,7 +123,7 @@ jobs:
           please register --gateway-url "$GATEWAY_URL"
       - name: Register committed policies
         if: inputs.register-only
-        uses: please-behave/action@373027bc8a3bdc04e0e66c8613fc9a3a0b34457d # v2.4.0
+        uses: please-behave/action@6f4a4e3364e5b3ac1c4f1088e14441e9f3e28e19 # v2.4.1
         with:
           version: v4.4.0
           run: 'false'
