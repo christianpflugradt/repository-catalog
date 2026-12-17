@@ -140,7 +140,7 @@ The definition sets `preset` to `none` and gives every stable Biome rule a state
 
 A rule that most files would have to opt out of is switched off for everyone instead of excepted
 per file. With `preset: "all"` and no exceptions, the four repositories that use the ruleset had
-about 21,000 findings in 1,004 sources; with this definition and no file exceptions they have 416,
+about 21,000 findings in 1,004 sources; with this definition and no file exceptions they have 336,
 each a refactoring task.
 
 ### Limits
@@ -203,5 +203,5 @@ Replace the root `biome.jsonc` with the shared definition and move the ruleset a
 the same commit. Drop every former override; keep one only if it meets the conditions for local
 exceptions. Then fix the findings. Most former exceptions belonged to rules that are now off
 (`noSecrets`, `noUnnecessaryConditions`, `noAwaitInLoops`, `noBitwiseOperators`) or to limits that
-are now shared. Expect work on nested ternaries, conditional `expect()` calls, shadowed variables
+are now shared. Expect work on nested ternaries, shadowed variables
 and functions above the limits.

@@ -472,7 +472,6 @@
         "noCatchAssign": "error",
         "noClassAssign": "error",
         "noCompareNegZero": "error",
-        "noConditionalExpect": "error",
         "noConfusingLabels": "error",
         "noConfusingVoidType": "error",
         // Deliberate diagnostics stay; console.log is debugging output.
@@ -557,6 +556,9 @@
         "useStaticResponseMethods": "error",
         // Hashing, flags and grid code use bitwise operators correctly.
         "noBitwiseOperators": "off",
+        // A test that loops over fixtures with optional fields asserts per case; moving the
+        // condition into expect() made such tests harder to read in a trial.
+        "noConditionalExpect": "off",
         // value == null is the idiom for null or undefined, which noDoubleEquals allows on
         // purpose.
         "noEqualsToNull": "off",
