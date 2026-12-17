@@ -12,7 +12,7 @@ conditions:
 success_criteria:
   - A finding fails.
   - A missing tool is an ERROR.
-  - A repository without workflows passes.
+  - A repository that tracks no workflow file under .github/workflows passes.
 out_of_scope:
   - description: The structure and content of workflows.
     owner: ci-workflow

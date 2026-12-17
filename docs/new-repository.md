@@ -58,8 +58,6 @@ The pre-commit hook checks these files of `repository-conventions` and of the la
   ([Python](python.md), [TypeScript](typescript.md), [Rust](rust.md), [Shell](shell.md), [Kotlin](kotlin.md)),
   and a local `lint` task if you want one ([Lint task](mise-tools.md#lint-task))
 - the definitions of local Rules, see [Local Rules](#3-local-rules-and-registration)
-- `.github/workflows/` with at least one workflow, such as the CI workflow below:
-  [`workflow-syntax`](repository-conventions.md#workflow-syntax) returns ERROR while the directory is missing
 
 ### Before the first push
 

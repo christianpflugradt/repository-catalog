@@ -247,8 +247,9 @@ no parameters.
 
 ## Workflow syntax
 
-The blocking `workflow-syntax` Check runs `jactionlint --profile correctness` on the repository's GitHub workflows, in any
-repository that has them. It needs `jactionlint` on `PATH`, which `rulesets/repository-conventions/mise.toml` provides. Issues return FAIL; a missing tool
+The blocking `workflow-syntax` Check runs `jactionlint --profile correctness` on the repository's GitHub workflows. A
+repository that tracks no `.yml` or `.yaml` file under `.github/workflows/` passes without running it. It needs
+`jactionlint` on `PATH`, which `rulesets/repository-conventions/mise.toml` provides. Issues return FAIL; a missing tool
 returns ERROR.
 
 ## Rule versions
