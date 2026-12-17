@@ -257,7 +257,8 @@ names the PATCH, MINOR and MAJOR levels for the failed kinds (Rule, Rule Set) an
 
 It runs at `pre-commit`, `pre-push` and `check` and compares:
 
-- `pre-commit`: the staged change with `HEAD`; a repository without a commit passes.
+- `pre-commit`: the staged change with the merge base of `HEAD` and `@{upstream}`, or with `HEAD`
+  when there is no upstream; a repository without a commit passes.
 - `pre-push`: `HEAD` with `@{upstream}`, falling back to `origin/main`.
 - `check`: the working tree, including untracked files, with `origin/main`.
 

@@ -88,6 +88,12 @@ class RuleVersionTests(unittest.TestCase):
         result = self.run_check(point)
         return result.returncode, result.stdout + result.stderr
 
+    def track_origin_main(self) -> None:
+        self.git("config", "remote.origin.url", "https://example.invalid/repo.git")
+        self.git("config", "remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*")
+        self.git("config", "branch.main.remote", "origin")
+        self.git("config", "branch.main.merge", "refs/heads/main")
+
     def stage(self) -> None:
         self.git("add", "-A")
 
@@ -416,7 +422,33 @@ class RuleVersionTests(unittest.TestCase):
                 self.assertEqual(code, 2, output)
                 self.assertIn("origin/main not found", output)
 
+    def test_unpushed_bump_covers_an_amend_at_pre_commit(self) -> None:
+        self.track_origin_main()
+        self.write(f"{RULE}/rule.toml", rule_toml("1.1"))
+        self.write(f"{SET}/ruleset.toml", set_toml("1.1"))
+        self.commit("bump")
+        self.write(f"{RULE}/rule.yaml", "purpose: two\n")
+        self.stage()
+        self.assert_passes("pre-commit")
+
+    def test_new_commit_without_bump_fails_at_pre_commit_with_an_upstream(self) -> None:
+        self.track_origin_main()
+        self.write(f"{RULE}/rule.yaml", "purpose: two\n")
+        self.stage()
+        self.assert_fails("pre-commit", f"{RULE} changed (rule.yaml)")
+
+    def test_pushed_bump_does_not_cover_an_amend_at_pre_commit(self) -> None:
+        self.track_origin_main()
+        self.write(f"{RULE}/rule.toml", rule_toml("1.1"))
+        self.write(f"{SET}/ruleset.toml", set_toml("1.1"))
+        self.commit("bump")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.write(f"{RULE}/rule.yaml", "purpose: two\n")
+        self.stage()
+        self.assert_fails("pre-commit", f"{RULE} changed (rule.yaml) but its version is still 1.1")
+
     def test_first_commit_passes_at_pre_commit(self) -> None:
+        self.track_origin_main()
         self.git("update-ref", "-d", "refs/heads/main")
         self.stage()
         self.assert_passes("pre-commit")

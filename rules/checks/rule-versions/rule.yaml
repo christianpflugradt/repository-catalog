@@ -21,9 +21,11 @@ conditions:
   - statement: Compare parsed definitions without the top-level kind and format keys.
     rationale: The configuration header is outside the digests.
   - statement: >-
-      pre-commit compares the staged change with HEAD, pre-push compares HEAD with the upstream state or origin/main, and check compares
-      the working tree with origin/main.
-    rationale: Each point compares what it is about to record or publish.
+      pre-commit compares the staged change with the merge base of HEAD and the upstream state, or with HEAD when there is no upstream,
+      pre-push compares HEAD with the upstream state or origin/main, and check compares the working tree with origin/main.
+    rationale: >-
+      Each point compares what it is about to record or publish. At pre-commit the merge base is what an amend of an unpushed commit
+      leaves as the base, so one version bump covers all unpushed commits, as at pre-push.
 success_criteria:
   - A changed Rule, Rule Set or policy with an unchanged version fails and names the path.
   - A change in a declared shared path fails for every Rule declaring it. An invalid version fails with its path.

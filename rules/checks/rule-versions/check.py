@@ -60,9 +60,17 @@ def execution_point(context_file: str) -> str:
     return cast("str", point)
 
 
+def pre_commit_base() -> str | None:
+    """Compare with the last pushed state, which an amend of an unpushed commit keeps as the base."""
+    if not git("rev-parse", "--verify", "--quiet", "HEAD^{commit}"):
+        return None
+    pushed = git("merge-base", "HEAD", "@{upstream}")
+    return pushed.strip() if pushed else "HEAD"
+
+
 def base_revision(point: str) -> str | None:
     if point == "pre-commit":
-        return "HEAD" if git("rev-parse", "--verify", "--quiet", "HEAD^{commit}") else None
+        return pre_commit_base()
     candidates = ["@{upstream}", FALLBACK_BASE] if point == "pre-push" else [FALLBACK_BASE]
     for candidate in candidates:
         if git("rev-parse", "--verify", "--quiet", f"{candidate}^{{commit}}"):
@@ -72,7 +80,7 @@ def base_revision(point: str) -> str | None:
 
 def changed_files(point: str, base: str) -> list[str]:
     if point == "pre-commit":
-        return names(required_git("diff", "--cached", "--name-only", "--no-renames", "-z"))
+        return names(required_git("diff", "--cached", "--name-only", "--no-renames", "-z", base))
     if point == "pre-push":
         return names(required_git("diff", "--name-only", "--no-renames", "-z", base, "HEAD"))
     tracked = required_git("diff", "--name-only", "--no-renames", "-z", base)

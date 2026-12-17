@@ -2,15 +2,15 @@
 
 Each rule declares its version in `rule.toml` as `version = "A.B"` or `version = "A.B.C"`; `A.B`
 reads as `A.B.0`, so changing `1.2` to `1.2.0` is no new version. Start new rules at `1.0`.
-Whenever the rule digest changes, assign a new version in the same commit. The digest covers every
-tracked file of the rule directory, including the parsed `rule.toml`, `rule.yaml`, scripts and review prompts,
+Whenever the rule digest changes, assign a new version in the same commit or in an earlier
+unpushed one. The digest covers every tracked file of the rule directory, including the parsed `rule.toml`, `rule.yaml`, scripts and review prompts,
 and the tracked files of the paths the rule declares as shared code in `shared_paths` of its `rule.toml`.
 It does not cover a set's tools, adapters or host tools. The
 [decisions of please-behave/why#96](https://github.com/please-behave/why/issues/96) define the
 forms and when to raise PATCH, MINOR or MAJOR; this repository does not restate them.
 
 Each Rule Set declares a `version` of the same forms and a short display `name` in
-`ruleset.toml`. Start new sets at `1.0`. Raise the set version in the same commit
+`ruleset.toml`. Start new sets at `1.0`. Raise the set version in the same way
 whenever a member rule's version changes or the parsed content of `ruleset.toml` beyond
 the version changes,
 including the membership, the display name and the execution points (`run_at`), or `ruleset.yaml`
@@ -23,6 +23,13 @@ means that reordering assignments, stages or list members does not require a new
 Changing digest content under the same version produces a ledger conflict.
 The [`rule-versions`](repository-conventions.md#rule-versions) Check enforces these changes locally
 and accepts any different version.
+
+At `pre-commit` the Check compares the staged change with the merge base of `HEAD` and
+`@{upstream}`, the last pushed state, and with `HEAD` only when there is no upstream. A version
+bump in an unpushed commit therefore covers a later amend of that commit, and also a further
+unpushed commit, just as `pre-push` accepts one bump for everything it publishes; registration
+sees only pushed states. Detecting the amend and comparing with `HEAD^` was rejected: a
+`pre-commit` hook cannot reliably tell an amend from a new commit.
 
 The **Register rules** workflow runs on pushes to `main` that touch the
 registration paths and on manual dispatch. On pull requests with the same paths it runs only
