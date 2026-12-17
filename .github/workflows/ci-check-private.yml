@@ -31,6 +31,10 @@ on:
         description: Cache the compiled dependencies in the target directories next to Cargo.lock files
         type: boolean
         default: false
+      cache-docker-images:
+        description: Cache the Docker images that the setup and the checks pull, so that a registry is asked once a month instead of on every run
+        type: boolean
+        default: false
     secrets:
       GATEWAY_URL:
         description: Origin of the gateway that receives the attestation; without it, and on every ref but main, nothing is published
@@ -160,6 +164,26 @@ jobs:
             gradle-v2-${{ inputs.runner }}-${{ runner.arch }}-${{
             hashFiles('**/*.gradle', '**/*.gradle.kts', '**/gradle.properties', '**/gradle.lockfile',
             '**/gradle/*.toml', '**/gradle/wrapper/gradle-wrapper.properties') }}
+      - name: Name the Docker image cache
+        id: docker-cache
+        if: inputs.cache-docker-images
+        # A new prefix every month drops images that are no longer used, at the cost of one pull per month.
+        run: printf 'prefix=docker-images-%s-%s-%s-\n' "$RUNNER" "$ARCH" "$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+        env:
+          RUNNER: ${{ inputs.runner }}
+          ARCH: ${{ runner.arch }}
+      - name: Restore Docker images
+        id: docker-restore
+        if: inputs.cache-docker-images
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/docker-images
+          # Never an exact hit: the newest saved set is restored, and the save step decides whether it changed.
+          key: ${{ steps.docker-cache.outputs.prefix }}${{ github.sha }}
+          restore-keys: ${{ steps.docker-cache.outputs.prefix }}
+      - name: Load Docker images
+        if: steps.docker-restore.outputs.cache-matched-key != ''
+        run: docker load --input "$RUNNER_TEMP/docker-images/images.tar"
       - name: Fetch locked dependencies
         run: mise run setup
       - name: Trust the shared governance repositories
@@ -221,6 +245,30 @@ jobs:
             gradle-v2-${{ inputs.runner }}-${{ runner.arch }}-${{
             hashFiles('**/*.gradle', '**/*.gradle.kts', '**/gradle.properties', '**/gradle.lockfile',
             '**/gradle/*.toml', '**/gradle/wrapper/gradle-wrapper.properties') }}
+      - name: Export Docker images
+        id: docker-export
+        if: github.ref == 'refs/heads/main' && inputs.cache-docker-images
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/docker-images"
+          # Image IDs survive docker save and load, unlike registry digests, so an unchanged set compares equal.
+          docker image ls --format '{{.Repository}}:{{.Tag}} {{.ID}}' | grep -v '<none>' | sort -u > "$RUNNER_TEMP/docker-images.txt" || true
+          if [ ! -s "$RUNNER_TEMP/docker-images.txt" ] || cmp -s "$RUNNER_TEMP/docker-images.txt" "$dir/images.txt"; then
+            exit 0
+          fi
+          mkdir -p "$dir"
+          mv "$RUNNER_TEMP/docker-images.txt" "$dir/images.txt"
+          cut -d' ' -f1 "$dir/images.txt" | xargs docker save --output "$dir/images.tar"
+          printf 'key=%s%s\n' "$PREFIX" "$(sha256sum "$dir/images.txt" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+        env:
+          PREFIX: ${{ steps.docker-cache.outputs.prefix }}
+      - name: Save Docker images
+        if: steps.docker-export.outputs.key != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/docker-images
+          key: ${{ steps.docker-export.outputs.key }}
       - name: Upload report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

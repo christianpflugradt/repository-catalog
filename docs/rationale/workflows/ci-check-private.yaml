@@ -69,6 +69,9 @@ inputs:
     The runner image. The default is a versioned Ubuntu image, and a repository that needs another system names
     it with a version so that Renovate can keep it current.
   env: Further environment variables, one NAME=value per line, for the setup and the checks.
+  cache-docker-images: >-
+    Restores the Docker images of the last run on main before the setup and saves them again when the set changed,
+    so that anonymous registry limits on shared runners do not fail the checks. The image names stay in the code.
 permissions:
   contents: Checkout needs read access to the calling repository.
   id-token: Write lets the check job obtain a GitHub OIDC token for attestation delivery.

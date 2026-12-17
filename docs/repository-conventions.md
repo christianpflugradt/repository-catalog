@@ -147,6 +147,7 @@ benefit depends on the repository's setup.
 | `cache-cargo` | One or more `Cargo.lock` files | Cargo registry index, downloaded crate archives and Git dependency database |
 | `cache-gradle` | A Gradle Wrapper in the root or a subproject | Downloaded modules, dependency metadata, wrapper distributions, build classpath jars, artifact transforms and compiled Kotlin DSL scripts |
 | `cache-cargo-target` | One or more `Cargo.lock` files | The `target` directory next to each `Cargo.lock`, so that dependencies are not compiled again |
+| `cache-docker-images` | Docker images pulled during `mise run setup` or the checks, for example by Testcontainers | Every tagged image present after a successful check on `main` |
 
 Every cache of the shared workflows, the mise tool cache and the package caches alike, is saved only on `main`; pull requests only restore. A cache saved by a pull request is not visible to `main`, and
 every Renovate bump of `mise.toml` creates a new entry of up to 300 MB, which pushes older entries out once the
@@ -158,6 +159,13 @@ outputs are project-specific and can be evaluated separately. `cache-cargo-targe
 it restores the newest `target` for the same compiler, falls back to the previous `Cargo.lock` state, and saves only
 on `main` after a successful check, with `CARGO_INCREMENTAL=0`. Compare the Clippy, test and build Rules of a run with and
 without a hit.
+
+`cache-docker-images` answers the anonymous pull limits of Docker Hub and ECR Public, which shared runners
+exhaust together. It loads the newest saved set before `mise run setup` and saves the tagged images again only
+when the set changed, so the image names stay in the repository's code and no list in the workflow can drift. Its
+key starts afresh every month, which drops images that are no longer used at the cost of one pull per month. Tools
+pull only a missing image: Testcontainers, `docker run` and `docker compose up` do, while an explicit `docker pull`
+asks the registry on every run and is replaced by `docker image inspect <image> || docker pull <image>`.
 
 Set the applicable input to `true` in the calling `check` job's `with` block to try a
 cache. Compare a first run and a run with a confirmed cache hit on the same commit,
