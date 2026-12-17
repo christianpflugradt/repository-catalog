@@ -96,7 +96,8 @@
         "git-refs"
       ],
       "matchDepNames": [
-        "repository-catalog"
+        "repository-catalog",
+        "why-rules"
       ],
       "enabled": false
     },

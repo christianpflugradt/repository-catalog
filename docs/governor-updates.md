@@ -36,8 +36,12 @@ shared Renovate policies; Please Behave runtime imports retain immutable pins.
 
 The same preset tracks the full-commit `ref` of every `[[imports]]` and
 `[[adapter_imports]]` entry in `.please/config.toml` whose `git` is this
-repository. Renovate follows `main` and opens one PR that moves all such pins to
-the latest commit, then auto-merges it after checks pass, without a cooldown.
+repository or [why-first/why-rules](https://github.com/why-first/why-rules), the two
+import sources the catalog trusts. Renovate follows `main` and opens one PR that moves all
+pins of this repository to the latest commit, then auto-merges it after checks pass,
+without a cooldown. The why-rules pins have the same policy but move in a PR of their
+own: the two repositories change independently, so a pin that needs a newer governor or
+fails its checks must not hold back the other.
 Git revisions carry no release timestamp, so the preset also sets
 `minimumReleaseAgeBehaviour` to `timestamp-optional` for these pins. A project-wide
 `timestamp-required` setting then does not hold them back; third-party dependencies keep

@@ -17,6 +17,18 @@
     },
     {
       "customType": "regex",
+      "description": "Track the commit pins of the why-rules imports in .please/config.toml on the default branch.",
+      "managerFilePatterns": ["/^\\.please/config\\.toml$/"],
+      "matchStrings": [
+        "git\\s*=\\s*\"(?<packageName>https://github\\.com/why-first/why-rules\\.git)\"[^\\[]*?ref\\s*=\\s*\"(?<currentDigest>[0-9a-f]{40})\"",
+        "ref\\s*=\\s*\"(?<currentDigest>[0-9a-f]{40})\"[^\\[]*?git\\s*=\\s*\"(?<packageName>https://github\\.com/why-first/why-rules\\.git)\""
+      ],
+      "datasourceTemplate": "git-refs",
+      "depNameTemplate": "why-rules",
+      "currentValueTemplate": "main"
+    },
+    {
+      "customType": "regex",
       "description": "Track the commit pins of shared mise task groups and ruleset tool files in the root mise.toml on the default branch.",
       "managerFilePatterns": ["/^\\.?mise\\.toml$/"],
       "matchStrings": [
@@ -118,7 +130,10 @@
       "semanticCommitScope": "deps"
     },
     {
-      "matchPackageNames": ["https://github.com/christianpflugradt/repository-catalog.git"],
+      "matchPackageNames": [
+        "https://github.com/christianpflugradt/repository-catalog.git",
+        "https://github.com/why-first/why-rules.git"
+      ],
       "matchDatasources": ["git-refs"],
       "automerge": true,
       "automergeType": "pr",
