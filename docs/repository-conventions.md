@@ -2,8 +2,8 @@
 
 The `rulesets/repository-conventions` set runs at `pre-commit` and `check`
 with per-reference overrides for the two `commit-msg` rules, the `duplicate-source`
-and `todo-tracking` Checks at `pre-push` and `check` and the `rule-versions` Check at all three. It requires
-Please Behave 0.8.0 or later. It contains the `agents-size`, `editorconfig`, `mise-baseline`, `mise-setup`, `renovate-baseline`, `rule-commands`, `rule-versions`, `todo-tracking` and `workflow-syntax` Checks, a deterministic
+and `todo-tracking` Checks at `pre-push` and `check` and the `rule-versions` and `rule-knowledge-schema` Checks at all three. It requires
+Please Behave 0.8.0 or later. It contains the `agents-size`, `editorconfig`, `mise-baseline`, `mise-setup`, `renovate-baseline`, `rule-commands`, `rule-knowledge-schema`, `rule-versions`, `todo-tracking` and `workflow-syntax` Checks, a deterministic
 commit syntax Check, an advisory wording Review and an advisory `AGENTS.md` quality Review.
 
 ## Duplicate source
@@ -270,6 +270,26 @@ not in the compared history.
 
 Measured in this catalog (53 Rules, 10 Rule Sets): about 0.1 s at `pre-commit` and `pre-push` and
 0.3 to 0.4 s at `check` when Rule Sets changed.
+
+## Rule knowledge schema
+
+The blocking `rule-knowledge-schema` Check validates every `rule.yaml` beside a `rule.toml` and every
+`ruleset.yaml` beside a `ruleset.toml`, so a document that registration would reject fails before the push.
+Each document must parse as a single YAML document without duplicate keys and match the Rule or Rule Set
+knowledge schema of the governor. A failure names the file and the offending field, or the line yq reports
+for a syntax error such as an unquoted `: ` inside a string.
+
+The schemas are copies of the governor's
+[contract files](https://github.com/please-behave/cli/tree/main/why/contracts/rule-knowledge), kept with the
+Rule as `rule.schema.json` and `ruleset.schema.json`. `please register --dry-run` validates only committed
+documents and needs a network `origin`, so it cannot judge a staged change. When a governor update changes
+the contract, update the copies in the same change; a schema keyword the check does not implement is an
+ERROR. Limits the governor applies outside the schemas, such as size and nesting depth, are left to
+registration.
+
+It runs at `pre-commit` on the staged documents, at `pre-push` on `HEAD` and at `check` on the working tree,
+including untracked files. It needs Python 3.11+, Git and yq v4 from `rulesets/repository-conventions/mise.toml`;
+a missing schema or yq is an ERROR.
 
 ## TODO tracking
 

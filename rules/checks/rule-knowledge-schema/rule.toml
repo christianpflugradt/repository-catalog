@@ -1,0 +1,12 @@
+kind = "please-behave/rule"
+format = 2
+
+id = "rule-knowledge-schema"
+version = "1.0"
+name = "Rule knowledge schema"
+description = "Every rule.yaml and ruleset.yaml parses and matches the schema that registration enforces"
+enabled = true
+
+[check]
+command = "python3 -B @rule/check.py @context"
+timeout_seconds = 30

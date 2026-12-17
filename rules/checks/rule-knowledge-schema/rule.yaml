@@ -1,0 +1,42 @@
+purpose: Catch a rule.yaml or ruleset.yaml that registration would reject before it is pushed.
+problem: >-
+  A knowledge document with a YAML syntax error, such as an unquoted colon in a string, or with a field the
+  registration schema does not allow passes every other gate. Registration rejects it only after the push, which
+  blocks publishing, import tracking and deploys until a repair commit lands.
+value: The mistake is caught at the commit or the push, with the file and the offending field or line, which saves a push, a CI run and a repair commit.
+conditions:
+  - statement: >-
+      Every rule.yaml beside a rule.toml and every ruleset.yaml beside a ruleset.toml parses as a single YAML document
+      without duplicate keys.
+    rationale: Registration pairs each knowledge document with the definition beside it and rejects documents it cannot read.
+  - statement: >-
+      Each document matches the Rule or Rule Set knowledge schema of the governor, kept with this Rule as rule.schema.json
+      and ruleset.schema.json.
+    rationale: >-
+      The governor validates knowledge against these schemas before registering. Its own command, please register
+      --dry-run, reads only committed documents and needs a network origin, so it cannot judge a staged change.
+  - statement: >-
+      pre-commit checks the staged documents, pre-push the documents in HEAD and check the working tree, including
+      untracked files.
+    rationale: Each point checks what it is about to record or publish.
+success_criteria:
+  - A document with an unquoted colon in a string fails and names the file and the line or the field.
+  - A document with a field the schema rejects fails and names the file and the field.
+  - The knowledge documents of all catalog Rules and Rule Sets pass.
+  - A missing schema file or a missing yq is an ERROR and never a PASS.
+  - A schema keyword the validator does not implement is an ERROR, so a changed schema is never checked only in part.
+out_of_scope:
+  - description: Whether a Rule or Rule Set has a knowledge document at all.
+    owner: rule-registration-workflow
+  - description: Whether a changed document comes with a new version.
+    owner: rule-versions
+limitations:
+  - The schemas are copies, taken from governor 4.4.0, of its contract files why/contracts/rule-knowledge/rule.schema.json and ruleset.schema.json. They must be updated when a governor update changes the contract.
+  - Limits the governor applies outside the schemas, such as size and nesting depth, are not checked; registration remains the final word.
+placement: >-
+  Every repository that owns Rules or Rule Sets registers the same document kinds against the same schemas, so one shared
+  check serves them all. It needs only Git, Python and yq and runs at pre-commit, pre-push and check so the mistake is
+  caught before CI.
+references:
+  - docs/repository-conventions.md
+  - https://github.com/please-behave/cli/tree/main/why/contracts/rule-knowledge
