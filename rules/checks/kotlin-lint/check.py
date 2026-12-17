@@ -11,9 +11,8 @@ INACTIVE = re.compile(r"\bactive\s*:\s*false\b")
 BASELINE = re.compile(r"baseline.*\.xml$")
 DETEKT_CONFIG = re.compile(r"detekt.*\.ya?ml$")
 SOURCE_SETTING = re.compile(r"\bsource\s*(?:=|\.)")
-KT_FILES = re.compile(r"(\d+) number of kt files")
+DETEKT_INPUT = re.compile(r"^Arguments: --input (.+?)(?= --[a-z]|$)", re.MULTILINE)
 UNANALYSED = re.compile(r"> Task ((?::[^:\r\n]+)*:)(detekt\w*) (NO-SOURCE|SKIPPED)")
-ANALYSED = re.compile(r"^> Task ((?::[^:\r\n]+)*:)detekt(Main|Test)(?: UP-TO-DATE| FROM-CACHE)?$", re.MULTILINE)
 BUILD_SETTINGS = {
     r"buildUponDefaultConfig\s*=\s*true": "set buildUponDefaultConfig = true",
     r"allRules\s*=\s*true": "set allRules = true",
@@ -90,18 +89,14 @@ def unanalysed_sources(output: str, root: Path, tracked: set[Path]) -> list[str]
     return failures
 
 
-def analysed_files(output: str, root: Path, builds: list[Path]) -> int:
-    directories = {path.parent for path in builds if path.name == "build.gradle.kts"}
-    reports: set[Path] = set()
-    for match in ANALYSED.finditer(output):
-        project = root.joinpath(*match.group(1).strip(":").split(":"))
-        if project in directories:
-            reports.add(project / "build" / "reports" / "detekt" / f"{match.group(2).lower()}.md")
-    counts = [KT_FILES.search(report.read_text(encoding="utf-8")) for report in reports if report.is_file()]
-    return sum(int(count.group(1)) for count in counts if count)
+def analysed_files(root: Path) -> set[Path]:
+    result = gradle(root, "-Pdetekt-dry-run=true", *(argument for task in DETEKT_TASKS for argument in (task, "--rerun")))
+    if result.returncode != 0:
+        raise RuntimeError(f"Gradle exited {result.returncode} in the detekt dry run")
+    return {Path(path).resolve() for match in DETEKT_INPUT.finditer(result.stdout) for path in match.group(1).split(os.pathsep)}
 
 
-def run_detekt(root: Path, roots: list[Path], tracked: set[Path], builds: list[Path]) -> list[str]:
+def run_detekt(root: Path, roots: list[Path], tracked: set[Path]) -> list[str]:
     result = gradle(root, *DETEKT_TASKS)
     output = result.stdout + result.stderr
     if result.returncode != 0 and "Analysis failed with" not in output:
@@ -110,9 +105,9 @@ def run_detekt(root: Path, roots: list[Path], tracked: set[Path], builds: list[P
     if result.returncode != 0:
         print(output, end="")
         failures.append(f"{root / 'build.gradle.kts'}: detekt found issues")
-    expected = len(owned(root, roots, {path for path in tracked if path.suffix == ".kt"}))
-    if not failures and (analysed := analysed_files(output, root, builds)) != expected:
-        raise RuntimeError(f"detekt analysed {analysed} of {expected} tracked Kotlin files in {root}")
+    expected = {path.resolve() for path in owned(root, roots, {path for path in tracked if path.suffix == ".kt"})}
+    if not failures and (analysed := len(expected & analysed_files(root))) != len(expected):
+        raise RuntimeError(f"detekt analysed {analysed} of {len(expected)} tracked Kotlin files in {root}")
     return failures
 
 
@@ -127,7 +122,7 @@ def main() -> int:
         failures.extend(config_violations(root, builds[root], tracked, configs))
     if not failures:
         for root in roots:
-            failures.extend(run_detekt(root, roots, tracked, builds[root]))
+            failures.extend(run_detekt(root, roots, tracked))
     for failure in failures:
         print(f"FAIL: {failure}")
     return int(bool(failures))

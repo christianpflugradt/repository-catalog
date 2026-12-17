@@ -20,17 +20,29 @@ BUILD = 'detekt {\n    buildUponDefaultConfig = true\n    allRules = true\n    c
 CONFIG = "comments:\n  # Readable code instead of comments.\n  UndocumentedPublicClass:\n    active: false\n"
 BROKEN = "#!/bin/sh\necho 'JAVA_HOME is not set' >&2\nexit 1\n"
 EXECUTED = "> Task :detektMain\n> Task :detektTest"
-REPORTS = {
-    "build/reports/detekt/main.md": "* 1 number of kt files\n",
-    "build/reports/detekt/test.md": "* 1 number of kt files\n",
-}
+MAIN_INPUT = "src/main/kotlin/Main.kt"
+TEST_INPUT = "src/test/kotlin/MainTest.kt"
 
 
-def wrapper(main: int = 1, test: int = 1, output: str = EXECUTED, code: int = 0) -> str:
+def dry_run(main: str = MAIN_INPUT, test: str = TEST_INPUT) -> str:
+    """Mirror the dry-run output of the detekt Gradle plugin, which 2.0.0-alpha.6 and alpha.7 print alike."""
+    inputs = {"detektMain": [main, "src/main/kotlin/.gitkeep"], "detektTest": [test]}
+    lines = ["Invoking detekt with dry-run."] * 2 + [f"Task: {task}" for task in inputs]
+    for paths in inputs.values():
+        joined = ":".join(f"$PWD/{path}" for path in paths if path)
+        lines.append(
+            f"Arguments: --input {joined} --classpath $PWD/build/classes/kotlin/main --config $PWD/detekt.yml"
+            if joined
+            else "Arguments: --config $PWD/detekt.yml"
+        )
+    lines.append("Ignore failures: false")
+    return "\n".join(lines)
+
+
+def wrapper(output: str = EXECUTED, code: int = 0, dry: str | None = None) -> str:
     return (
-        "#!/bin/sh\nmkdir -p build/reports/detekt\n"
-        f"echo '* {main} number of kt files' > build/reports/detekt/main.md\n"
-        f"echo '* {test} number of kt files' > build/reports/detekt/test.md\n"
+        '#!/bin/sh\ncase "$*" in *-Pdetekt-dry-run=true*) '
+        f"printf '%s\\n' \"{dry if dry is not None else dry_run()}\"; exit 0;; esac\n"
         f"echo '{output}'\nexit {code}\n"
     )
 
@@ -129,25 +141,28 @@ class KotlinLintTests(unittest.TestCase):
                 gradlew = wrapper(output=f"> Task :{task} NO-SOURCE")
                 self.assert_fails(project(gradlew=gradlew), f"{task} analysed no sources (NO-SOURCE)")
 
-    def test_up_to_date_and_cached_tasks_read_existing_reports(self) -> None:
+    def test_up_to_date_and_cached_tasks_pass(self) -> None:
         for outcome in ("UP-TO-DATE", "FROM-CACHE"):
             with self.subTest(outcome=outcome):
-                gradlew = f"#!/bin/sh\necho '> Task :detektMain {outcome}\n> Task :detektTest {outcome}'\n"
-                result = self.run_check({**project(gradlew=gradlew), **REPORTS})
+                result = self.run_check(project(gradlew=wrapper(output=f"> Task :detektMain {outcome}\n> Task :detektTest {outcome}")))
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def test_skipped_task_with_an_old_report_fails(self) -> None:
-        gradlew = "#!/bin/sh\necho '> Task :detektMain SKIPPED\n> Task :detektTest UP-TO-DATE'\n"
-        self.assert_fails({**project(gradlew=gradlew), **REPORTS}, "detektMain analysed no sources (SKIPPED)")
+    def test_skipped_task_fails(self) -> None:
+        gradlew = wrapper(output="> Task :detektMain SKIPPED\n> Task :detektTest UP-TO-DATE")
+        self.assert_fails(project(gradlew=gradlew), "detektMain analysed no sources (SKIPPED)")
 
     def test_fewer_analysed_files_than_tracked_is_an_error(self) -> None:
-        self.assert_error(project(gradlew=wrapper(main=0)), "detekt analysed 1 of 2")
+        self.assert_error(project(gradlew=wrapper(dry=dry_run(main=""))), "detekt analysed 1 of 2")
         self.assert_error({**project(), "src/integrationTest/kotlin/A.kt": ""}, "detekt analysed 2 of 3")
-        self.assert_error(project(gradlew="#!/bin/sh\nexit 0\n"), "detekt analysed 0 of 2")
+        self.assert_error(project(gradlew=wrapper(dry="")), "detekt analysed 0 of 2")
 
-    def test_old_report_for_an_unreported_task_does_not_count(self) -> None:
-        gradlew = "#!/bin/sh\necho '> Task :detektTest UP-TO-DATE'\n"
-        self.assert_error({**project(gradlew=gradlew), **REPORTS}, "detekt analysed 1 of 2")
+    def test_untracked_analysed_files_pass(self) -> None:
+        dry = dry_run(main=f"{MAIN_INPUT}:src/main/kotlin/Scratch.kt")
+        self.assertEqual(self.run_check(project(gradlew=wrapper(dry=dry))).returncode, 0)
+
+    def test_failing_dry_run_is_an_error(self) -> None:
+        gradlew = '#!/bin/sh\ncase "$*" in *-Pdetekt-dry-run=true*) exit 1;; esac\nexit 0\n'
+        self.assert_error(project(gradlew=gradlew), "Gradle exited 1 in the detekt dry run")
 
     def test_unusable_gradle_is_an_error(self) -> None:
         self.assert_error(project(gradlew=BROKEN), "Gradle exited 1")

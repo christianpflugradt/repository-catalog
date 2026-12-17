@@ -47,12 +47,11 @@ Rules. Local Rules that call Gradle should declare it too.
   `active: false` has a reason as a comment on the line above (above the rule name) or at
   the end of the line. A baseline, `ignoreFailures` and a `source` setting without
   `src/main` or `src/test` fail. A detekt task reported as `NO-SOURCE` or `SKIPPED`
-  fails if the project tracks Kotlin for that source set. The Rule keeps the detekt
-  Markdown reports and reads "number of kt files" from `build/reports/detekt/main.md`
-  and `test.md` only for tasks that ran or were reported as `UP-TO-DATE` or `FROM-CACHE`.
-  A count that differs from the root's tracked `*.kt` files is an ERROR. Keep the
-  default report location and the Markdown report enabled. Tracked Kotlin outside
-  `src/main` and `src/test` therefore needs to move there.
+  fails if the project tracks Kotlin for that source set. After a passing run, the Rule
+  reruns both tasks once with `-Pdetekt-dry-run=true` and reads the files that the detekt
+  Gradle plugin passes as `--input`, because detekt 2.0.0-alpha.7 no longer reports how
+  many files it analysed. A tracked `*.kt` file of the root missing from that input is an
+  ERROR. Tracked Kotlin outside `src/main` and `src/test` therefore needs to move there.
 - `kotlin-suppressions` fails on `@Suppress`, `@file:Suppress`, `@SuppressWarnings`,
   `ktlint-disable`, `ktlint:disable` and `ast-grep-ignore` in tracked `*.kt` and `*.kts`
   files. Text inside strings passes. Record exceptions in the relevant configuration
@@ -76,8 +75,8 @@ ktlint reports no analysed files, so for ktlint only a task without sources is d
 Run the command from every [Gradle root](#gradle-calls); leave out `--offline` when `CI=true`.
 The detekt tasks resolve types and fail on every finding, because the build may set neither
 `ignoreFailures` nor a baseline. They analyse `src/main` and `src/test` as Gradle sees them,
-tracked or not. The Rule additionally fails a detekt task that analysed no sources and compares
-the analysed file count with the tracked Kotlin files.
+tracked or not. The Rule additionally fails a detekt task that analysed no sources and checks
+with a dry run that detekt receives every tracked Kotlin file.
 
 ## Baseline
 
