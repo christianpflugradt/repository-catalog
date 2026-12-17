@@ -78,15 +78,28 @@ class RuleVersionTests(unittest.TestCase):
         self.git("add", "-A")
         self.git("commit", "-q", "-m", message)
 
-    def run_check(self, point: str) -> subprocess.CompletedProcess[str]:
+    def run_check(self, point: str, push: dict[str, object] | None = None) -> subprocess.CompletedProcess[str]:
         context = self.root.parent / f"{self.root.name}.json"
         self.addCleanup(lambda: context.unlink(missing_ok=True))
-        _ = context.write_text(json.dumps({"execution_point": point}), encoding="utf-8")
+        document: dict[str, object] = {"execution_point": point}
+        if push:
+            document["push"] = push
+        _ = context.write_text(json.dumps(document), encoding="utf-8")
         return subprocess.run([sys.executable, "-B", CHECK, context], cwd=self.root, capture_output=True, text=True, check=False)
 
-    def verdicts(self, point: str) -> tuple[int, str]:
-        result = self.run_check(point)
+    def verdicts(self, point: str, push: dict[str, object] | None = None) -> tuple[int, str]:
+        result = self.run_check(point, push)
         return result.returncode, result.stdout + result.stderr
+
+    def push_of(self, kind: str, remote_ref: str = "refs/heads/main") -> dict[str, object]:
+        """Mirror the run context of a managed pre-push for one pushed ref at HEAD."""
+        update = {"local_ref": "refs/heads/main", "remote_ref": remote_ref, "kind": kind, "is_head": True}
+        return {"remote": "origin", "updates": [update]}
+
+    def remove_remote_refs(self, *, with_upstream: bool) -> None:
+        if with_upstream:
+            self.track_origin_main()
+        self.git("update-ref", "-d", "refs/remotes/origin/main")
 
     def track_origin_main(self) -> None:
         self.git("config", "remote.origin.url", "https://example.invalid/repo.git")
@@ -421,6 +434,51 @@ class RuleVersionTests(unittest.TestCase):
                 code, output = self.verdicts(point)
                 self.assertEqual(code, 2, output)
                 self.assertIn("origin/main not found", output)
+
+    def test_first_push_of_main_compares_with_the_empty_tree(self) -> None:
+        for with_upstream in (False, True):
+            with self.subTest(upstream_configured=with_upstream):
+                self.remove_remote_refs(with_upstream=with_upstream)
+                self.write(f"{RULE}/check.py", f"print({with_upstream})\n")
+                self.commit_change()
+                code, output = self.verdicts("pre-push", self.push_of("create"))
+                self.assertEqual(code, 0, output)
+
+    def test_first_push_fails_for_a_definition_without_a_valid_version(self) -> None:
+        for with_upstream in (False, True):
+            with self.subTest(upstream_configured=with_upstream):
+                self.remove_remote_refs(with_upstream=with_upstream)
+                rule = f"rules/checks/fresh-{with_upstream}/rule.toml"
+                self.write(rule, 'id = "fresh"\n')
+                self.commit_change()
+                code, output = self.verdicts("pre-push", self.push_of("create"))
+                self.assertEqual(code, 1, output)
+                self.assertIn(f"{rule} declares the invalid version None", output)
+
+    def test_missing_base_without_a_first_push_of_main_names_the_refs_and_the_remedy(self) -> None:
+        pushes = {
+            "no push context": None,
+            "remote main exists": self.push_of("update"),
+            "other branch": self.push_of("create", "refs/heads/topic"),
+        }
+        for with_upstream in (False, True):
+            for case, push in pushes.items():
+                with self.subTest(upstream_configured=with_upstream, case=case):
+                    self.remove_remote_refs(with_upstream=with_upstream)
+                    code, output = self.verdicts("pre-push", push)
+                    self.assertEqual(code, 2, output)
+                    self.assertIn("@{upstream} and origin/main not found", output)
+                    self.assertIn("push the initial commit to main first", output)
+
+    def test_new_definition_without_a_valid_version_fails(self) -> None:
+        self.write("rules/checks/fresh/rule.toml", 'id = "fresh"\nversion = "next"\n')
+        self.write("rulesets/fresh/ruleset.toml", 'id = "fresh"\nrules = []\n')
+        self.write("policy.toml", 'kind = "please-behave/policy"\nformat = 2\n')
+        self.stage()
+        code, output = self.verdicts("pre-commit")
+        self.assertEqual(code, 1, output)
+        for name in ("rules/checks/fresh/rule.toml", "rulesets/fresh/ruleset.toml", "policy.toml"):
+            self.assertIn(f"{name} declares the invalid version", output)
 
     def test_unpushed_bump_covers_an_amend_at_pre_commit(self) -> None:
         self.track_origin_main()

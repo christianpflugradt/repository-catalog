@@ -113,6 +113,7 @@ or every pushed ref. Technical failures never establish PASS.
 
 See complete import examples, parameters, evidence boundaries and limitations:
 
+- [New repository: files, settings and landing order](docs/new-repository.md)
 - [Repository conventions and Gemini](docs/repository-conventions.md)
 - [Open-source software and license policy](docs/open-source-software.md)
 - [Private repositories and Actions minutes](docs/private-repositories.md)

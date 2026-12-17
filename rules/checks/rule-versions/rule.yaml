@@ -18,6 +18,8 @@ conditions:
       An existing policy.toml needs a different version when its canonical content changes beyond the version.
       Policy assignment and stage order and list member order are immaterial.
     rationale: The ledger compares canonically ordered policy documents for version conflicts.
+  - statement: A new Rule, Rule Set or policy declares a valid version.
+    rationale: Registration rejects a definition without a version, and a first push checks every definition this way.
   - statement: Compare parsed definitions without the top-level kind and format keys.
     rationale: The configuration header is outside the digests.
   - statement: >-
@@ -26,13 +28,20 @@ conditions:
     rationale: >-
       Each point compares what it is about to record or publish. At pre-commit the merge base is what an amend of an unpushed commit
       leaves as the base, so one version bump covers all unpushed commits, as at pre-push.
+  - statement: >-
+      When neither reference exists at pre-push and the push context reports that the pushed HEAD creates refs/heads/main on the
+      remote, pre-push compares HEAD with the empty tree.
+    rationale: >-
+      Git reports a create only when the remote has no main, so nothing of this history can be registered yet. A remote that has
+      main but was not fetched reports an update and stays an ERROR.
 success_criteria:
   - A changed Rule, Rule Set or policy with an unchanged version fails and names the path.
   - A change in a declared shared path fails for every Rule declaring it. An invalid version fails with its path.
-  - New or removed definitions pass, including a move to the catalog-shaped local Rule layout.
+  - New definitions with a valid version and removed definitions pass, including a move to the catalog-shaped local Rule layout.
+  - The first push of main into an empty remote passes when every definition declares a valid version.
   - Header-only edits and changes outside the scope of any registered definition pass.
   - Mixing legacy and catalog-shaped local Rule or Rule Set definitions fails and names both paths.
-  - A missing base reference is an ERROR with a clear message and never a PASS.
+  - Any other missing base reference is an ERROR that names the missing references and the remedy, and never a PASS.
   - A failure for a Rule or Rule Set with an unchanged version is followed once by guidance on the version part to raise, for the failed kinds only, with a link to why:DEC-0039.
 out_of_scope:
   - description: The meaning of the version number beyond A.B and A.B.C.

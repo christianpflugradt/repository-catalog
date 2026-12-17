@@ -1,6 +1,7 @@
 """Require a new version when a Rule, Rule Set or policy changes."""
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -19,6 +20,8 @@ LEGACY_LOCAL = re.compile(r"\.please/(?:(?:checks|reviews)/[^/]+/rule\.toml|rule
 CURRENT_LOCAL = re.compile(r"\.please/(?:rules/(?:checks|reviews)/[^/]+/rule\.toml|rulesets/[^/]+/ruleset\.toml)")
 VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:\.(0|[1-9][0-9]*))?")
 FALLBACK_BASE = "origin/main"
+MAIN_REF = "refs/heads/main"
+MISSING_BASE_REMEDY = f"fetch {FALLBACK_BASE}, or in a new repository push the initial commit to main first"
 ARGUMENT_COUNT = 2
 HEAD_SOURCE = {"pre-commit": "index", "pre-push": "HEAD", "check": "worktree"}
 DECISION = "https://github.com/please-behave/why/blob/main/why/decisions/DEC-0039.yaml"
@@ -52,12 +55,29 @@ def names(output: str) -> list[str]:
     return sorted(set(output.split("\0")) - {""})
 
 
-def execution_point(context_file: str) -> str:
+def read_context(context_file: str) -> Document:
     context = cast("object", json.loads(Path(context_file).read_text(encoding="utf-8")))
-    point = cast("dict[str, object]", context).get("execution_point") if isinstance(context, dict) else None
+    return cast("Document", context) if isinstance(context, dict) else {}
+
+
+def execution_point(context: Document) -> str:
+    point = context.get("execution_point")
     if point not in HEAD_SOURCE:
         raise ValueError(f"unsupported execution point: {point}")
     return cast("str", point)
+
+
+def creates_remote_main(context: Document) -> bool:
+    """Git reports a create only when the remote itself has no main, so local tracking refs cannot fake it."""
+    push = context.get("push")
+    updates = cast("Document", push).get("updates") if isinstance(push, dict) else None
+    if not isinstance(updates, list):
+        return False
+    for item in cast("list[object]", updates):
+        update = cast("Document", item) if isinstance(item, dict) else {}
+        if update.get("is_head") is True and update.get("kind") == "create" and update.get("remote_ref") == MAIN_REF:
+            return True
+    return False
 
 
 def pre_commit_base() -> str | None:
@@ -68,14 +88,16 @@ def pre_commit_base() -> str | None:
     return pushed.strip() if pushed else "HEAD"
 
 
-def base_revision(point: str) -> str | None:
+def base_revision(point: str, context: Document) -> str | None:
     if point == "pre-commit":
         return pre_commit_base()
     candidates = ["@{upstream}", FALLBACK_BASE] if point == "pre-push" else [FALLBACK_BASE]
     for candidate in candidates:
         if git("rev-parse", "--verify", "--quiet", f"{candidate}^{{commit}}"):
             return candidate
-    raise RuntimeError(f"cannot compare: {' and '.join(candidates)} not found; fetch the base branch first")
+    if point == "pre-push" and creates_remote_main(context):
+        return required_git("hash-object", "-t", "tree", os.devnull).strip()
+    raise RuntimeError(f"cannot compare: {' and '.join(candidates)} not found; {MISSING_BASE_REMEDY}")
 
 
 def changed_files(point: str, base: str) -> list[str]:
@@ -144,6 +166,26 @@ def invalid_version(name: str, pair: tuple[object, object]) -> str | None:
     if parse_version(pair[1]) is not None:
         return None
     return f"{name} declares the invalid version {pair[1]!r}; use A.B or A.B.C"
+
+
+def is_definition(name: str) -> bool:
+    directory, _, file = name.rpartition("/")
+    if file == "rule.toml":
+        return rule_directory(name) == directory
+    if file == "ruleset.toml":
+        return directory.rpartition("/")[0] in SET_ROOTS
+    return file == "policy.toml"
+
+
+def new_definition_failures(point: str, base: str, changed: list[str]) -> list[str]:
+    failures: list[str] = []
+    for name in changed:
+        if not is_definition(name) or read_base(base, name) is not None:
+            continue
+        after = read_head(point, name)
+        if after is not None and (message := invalid_version(name, (None, after.get("version")))):
+            failures.append(message)
+    return failures
 
 
 def shared_paths(point: str, base: str, directory: str) -> list[str]:
@@ -297,16 +339,19 @@ def policy_failures(point: str, base: str, changed: list[str]) -> list[str]:
 def main() -> int:
     if len(sys.argv) != ARGUMENT_COUNT:
         raise ValueError("expected 1 argument: context file")
-    point = execution_point(sys.argv[1])
+    context = read_context(sys.argv[1])
+    point = execution_point(context)
     if message := local_layout_failure(point):
         print(f"FAIL rule-versions: {message}")
         return 1
-    base = base_revision(point)
+    base = base_revision(point, context)
     if base is None:
         print("PASS rule-versions: no previous commit to compare with")
         return 0
     changed = changed_files(point, base)
-    failures, raised, stale_rules = rule_failures(point, base, changed)
+    failures = new_definition_failures(point, base, changed)
+    rule_messages, raised, stale_rules = rule_failures(point, base, changed)
+    failures.extend(rule_messages)
     set_messages, stale_sets = set_failures(point, base, changed, raised)
     failures.extend(set_messages)
     failures.extend(policy_failures(point, base, changed))

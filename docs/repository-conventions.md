@@ -258,8 +258,8 @@ push. It checks catalog Rule and Rule Set directories plus `.please/checks/*/` a
 `.please/reviews/*/` in the legacy layout or `.please/rules/checks/*/`, `.please/rules/reviews/*/`
 and `.please/rulesets/*/` in the catalog-shaped layout. It also checks `policy.toml` in any
 directory, including the repository root. Mixed local Rule or Rule Set definitions
-fail. An invalid version fails with its path. New and removed definitions pass, including a move
-between local layouts. A failure for an unchanged version ends with a short guidance block that
+fail. An invalid version fails with its path, also in a new definition. New definitions with a valid
+version and removed definitions pass, including a move between local layouts. A failure for an unchanged version ends with a short guidance block that
 names the PATCH, MINOR and MAJOR levels for the failed kinds (Rule, Rule Set) and links
 [why:DEC-0039](https://github.com/please-behave/why/blob/main/why/decisions/DEC-0039.yaml).
 
@@ -267,11 +267,15 @@ It runs at `pre-commit`, `pre-push` and `check` and compares:
 
 - `pre-commit`: the staged change with the merge base of `HEAD` and `@{upstream}`, or with `HEAD`
   when there is no upstream; a repository without a commit passes.
-- `pre-push`: `HEAD` with `@{upstream}`, falling back to `origin/main`.
+- `pre-push`: `HEAD` with `@{upstream}`, falling back to `origin/main`. When neither exists and the
+  push creates `main` on the remote from `HEAD`, the first push of a
+  [new repository](new-repository.md), it compares with the empty tree, so every definition needs a
+  valid version. Git reports the create from the remote's own refs, so an unfetched remote that has
+  `main` is not mistaken for an empty one.
 - `check`: the working tree, including untracked files, with `origin/main`.
 
-A missing base reference is an ERROR, so fetch `origin/main` before running `check` in a fresh
-clone. The check needs only Python 3.11+ and Git and makes no network calls.
+Any other missing base reference is an ERROR that names the missing references, so fetch
+`origin/main` before running `check` in a fresh clone. The check needs only Python 3.11+ and Git and makes no network calls.
 
 It sees only Git state, not what the gateway has registered. It prevents changed content with an
 unchanged version, but cannot detect a `conflict` against a version registered from content that is
