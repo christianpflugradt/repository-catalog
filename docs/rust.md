@@ -98,6 +98,18 @@ in production code. The first two are the baseline entries above, the others are
 fixes. `please-behave/cli` is not yet part of the trial; the first migration
 of a large repository extends it.
 
+### Lint task: rust-lint
+
+```sh
+cargo clippy --manifest-path Cargo.toml --workspace --all-targets --locked -- -D warnings
+```
+
+Run the command once for every root of the [crate discovery](#crate-discovery), with the root's
+manifest as `--manifest-path`, for example `backend/Cargo.toml`. `--all-targets` includes tests,
+examples and benchmarks, and `-D warnings` makes every Clippy and compiler warning fail; the lint
+levels themselves come from `Cargo.toml`. Cargo reads the sources of each crate's module tree,
+whether tracked or not.
+
 ## Suppressions
 
 `#[allow]`, `#![allow]`, `#[expect]`, `#![expect]` and `cfg_attr` with either fail

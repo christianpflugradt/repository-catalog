@@ -2,7 +2,7 @@ kind = "please-behave/rule"
 format = 2
 
 id = "kotlin-lint"
-version = "1.2"
+version = "1.2.1"
 name = "Kotlin lint"
 description = "Tracked Kotlin passes detekt with types resolved, one configuration and documented exceptions"
 

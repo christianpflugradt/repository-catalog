@@ -23,12 +23,17 @@ description = "Format Python sources"
 run = "ruff format"
 
 [tasks.lint]
-description = "Format, then lint and type-check Python sources"
+description = "Format, then lint and type-check Python sources as the python-lint and python-types Rules do"
+# The commands are the documented lint tasks of docs/python.md; keep them equal.
 run = [
   "mise run format",
-  "git ls-files -z --cached --others --exclude-standard '*.py' | xargs -0 -r ruff check --config .ruff.toml --no-fix --no-cache --",
-  # basedpyright skips hidden directories such as .github below its project root, so the project lives in a
-  # temporary directory, as in the python-types Rule, and the tracked sources are passed explicitly.
-  '''dir=$(mktemp -d) && printf '{"extends": "%s/pyrightconfig.json", "executionEnvironments": [{"root": "%s"}]}' "$PWD" "$PWD" > "$dir/pyrightconfig.json" && git ls-files -z "*.py" | xargs -0 -r basedpyright --project "$dir" --warnings; status=$?; rm -rf "$dir"; exit $status''',
+  '''git ls-files -z --cached --others --exclude-standard '*.py' | xargs -0 -r ruff check --config .ruff.toml --no-fix --no-fix-only --no-force-exclude --no-cache --''',
+  '''
+project=$(mktemp -d) && trap 'rm -rf "$project"' EXIT
+python=.venv/bin/python; [ -f "$python" ] || python=$(command -v python3)
+extra=; [ -d typings ] && extra=", \"stubPath\": \"$PWD/typings\""
+[ -d src ] && [ ! -e src/__init__.py ] && extra="$extra, \"extraPaths\": [\"$PWD/src\"]"
+printf '{"extends": "%s/pyrightconfig.json", "executionEnvironments": [{"root": "%s"}]%s}\n' "$PWD" "$PWD" "$extra" > "$project/pyrightconfig.json"
+git ls-files -z --cached --others --exclude-standard '*.py' | xargs -0 -r basedpyright --project "$project" --pythonpath "$python" --warnings
+''',
 ]
-

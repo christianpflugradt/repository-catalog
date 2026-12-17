@@ -44,6 +44,22 @@ include = [
 Entries of the repository's own `[tools]` override included ones, so drop local pins of these
 tools instead of keeping two versions. An include does not nest.
 
+## Lint task
+
+A repository's `lint` task stays local and runs exactly the linters and type checkers of the
+rulesets it imports, each with the command documented next to its Rule, so that it reports what
+the Rule reports:
+
+- Python: [`python-lint`](python.md#lint-task-python-lint), [`python-types`](python.md#lint-task-python-types)
+- TypeScript: [`typescript-lint`](typescript.md#lint-task-typescript-lint), [`typescript-types`](typescript.md#lint-task-typescript-types)
+- Shell: [`shell-lint`](shell.md#lint-task-shell-lint)
+- Rust: [`rust-lint`](rust.md#lint-task-rust-lint)
+- Kotlin: [`kotlin-lint`](kotlin.md#lint-task-kotlin-lint)
+
+The Rules check tracked files, including hidden directories. Where a command selects files itself,
+it also takes untracked files that Git does not ignore, so a new file is checked before `git add`.
+Each of these Rules has a test that fails when its command changes without the documented one.
+
 ## Updates
 
 Both the `renovate-governor` and the `renovate-content-aware` preset track the `ref` of such an

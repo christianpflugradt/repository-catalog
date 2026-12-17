@@ -1,10 +1,19 @@
 """Exercise the detekt run and its configuration checks offline with a stubbed Gradle wrapper."""
 
+import os
+import re
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import TYPE_CHECKING
+from unittest.mock import patch
+
+if TYPE_CHECKING:
+    from . import check
+else:
+    import check
 
 SCRIPT = Path(__file__).with_name("check.py").resolve()
 BUILD = 'detekt {\n    buildUponDefaultConfig = true\n    allRules = true\n    config.setFrom("$projectDir/detekt.yml")\n}\n'
@@ -34,6 +43,18 @@ def project(prefix: str = "", gradlew: str | None = None, build: str = BUILD, co
         f"{prefix}detekt.yml": config,
         f"{prefix}gradlew": gradlew or wrapper(),
     }
+
+
+DOC = Path(__file__).resolve().parents[3] / "docs" / "kotlin.md"
+
+
+def documented_command(rule: str) -> str:
+    """Return the fenced block directly under the Rule's lint task heading."""
+    pattern = rf"^### Lint task: {rule}\n\n```sh\n(.*?)\n```$"
+    match = re.search(pattern, DOC.read_text(encoding="utf-8"), re.MULTILINE | re.DOTALL)
+    if match is None:
+        raise AssertionError(f"{DOC} documents no lint task for {rule}")
+    return match.group(1)
 
 
 class KotlinLintTests(unittest.TestCase):
@@ -130,6 +151,10 @@ class KotlinLintTests(unittest.TestCase):
 
     def test_unusable_gradle_is_an_error(self) -> None:
         self.assert_error(project(gradlew=BROKEN), "Gradle exited 1")
+
+    def test_lint_task_documents_the_gradle_command(self) -> None:
+        with patch.dict(os.environ, {"CI": "false"}):
+            self.assertIn(" ".join(check.gradle_command(*check.DETEKT_TASKS)), documented_command("kotlin-lint"))
 
 
 if __name__ == "__main__":

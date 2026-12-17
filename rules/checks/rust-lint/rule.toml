@@ -2,7 +2,7 @@ kind = "please-behave/rule"
 format = 2
 
 id = "rust-lint"
-version = "1.1"
+version = "1.1.1"
 name = "Rust lint"
 description = "Cargo declares the lint baseline and Clippy reports no findings"
 

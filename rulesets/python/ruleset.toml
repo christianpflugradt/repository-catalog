@@ -2,7 +2,7 @@ kind = "please-behave/rule-set"
 format = 2
 
 id = "python"
-version = "1.7"
+version = "1.7.1"
 name = "Python"
 description = "Verify the Python dependency stack, linting, formatting, types and test source"
 run_at = ["pre-push", "check"]

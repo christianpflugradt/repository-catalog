@@ -1,13 +1,19 @@
 """Exercise ShellCheck verdicts and the configuration policy offline."""
 
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
+
+if TYPE_CHECKING:
+    from . import check
+else:
+    import check
 
 SCRIPT = Path(__file__).with_name("check.py").resolve()
 
@@ -32,6 +38,18 @@ def run_check(files: dict[str, str], *, with_tools: bool = True) -> subprocess.C
 
 SH = "#!/bin/sh\necho ok\n"
 RC = "shell=sh\nenable=all\n"
+
+
+DOC = Path(__file__).resolve().parents[3] / "docs" / "shell.md"
+
+
+def documented_command(rule: str) -> str:
+    """Return the fenced block directly under the Rule's lint task heading."""
+    pattern = rf"^### Lint task: {rule}\n\n```sh\n(.*?)\n```$"
+    match = re.search(pattern, DOC.read_text(encoding="utf-8"), re.MULTILINE | re.DOTALL)
+    if match is None:
+        raise AssertionError(f"{DOC} documents no lint task for {rule}")
+    return match.group(1)
 
 
 class ShellLintTests(unittest.TestCase):
@@ -92,6 +110,11 @@ class ShellLintTests(unittest.TestCase):
     def test_invalid_configuration_and_missing_tool_are_errors(self) -> None:
         self.assertEqual(run_check({"a.sh": SH, ".shellcheckrc": f"{RC}source-path\n"}).returncode, 2)
         self.assertEqual(run_check({"a.sh": SH, ".shellcheckrc": RC}, with_tools=False).returncode, 2)
+
+    def test_lint_task_documents_the_shellcheck_command(self) -> None:
+        command = documented_command("shell-lint")
+        self.assertIn(f"env -u SHELLCHECK_OPTS xargs -0 -r {' '.join(check.SHELLCHECK)}", command)
+        self.assertIn(str(check.EXCEPTIONS_FILE), command)
 
 
 if __name__ == "__main__":

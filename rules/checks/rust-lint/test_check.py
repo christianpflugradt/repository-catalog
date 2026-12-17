@@ -1,13 +1,19 @@
 """Exercise the lint baseline and the Clippy run offline."""
 
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
+
+if TYPE_CHECKING:
+    from . import check
+else:
+    import check
 
 SCRIPT = Path(__file__).with_name("check.py").resolve()
 LOCK = 'version = 4\n\n[[package]]\nname = "demo"\nversion = "0.1.0"\n'
@@ -48,6 +54,18 @@ def run_check(files: dict[str, str], *, with_tools: bool = True) -> subprocess.C
             (tools / "git").symlink_to(cast("str", shutil.which("git")))
             env["PATH"] = str(tools)
         return subprocess.run([sys.executable, str(SCRIPT)], cwd=repo, env=env, capture_output=True, text=True, check=False)
+
+
+DOC = Path(__file__).resolve().parents[3] / "docs" / "rust.md"
+
+
+def documented_command(rule: str) -> str:
+    """Return the fenced block directly under the Rule's lint task heading."""
+    pattern = rf"^### Lint task: {rule}\n\n```sh\n(.*?)\n```$"
+    match = re.search(pattern, DOC.read_text(encoding="utf-8"), re.MULTILINE | re.DOTALL)
+    if match is None:
+        raise AssertionError(f"{DOC} documents no lint task for {rule}")
+    return match.group(1)
 
 
 class RustLintTests(unittest.TestCase):
@@ -101,6 +119,9 @@ class RustLintTests(unittest.TestCase):
             run_check({"app/Cargo.toml": MANIFEST, "app/Cargo.lock": LOCK, "app/src/main.rs": MAIN, "tools/script.rs": MAIN}).returncode, 2
         )
         self.assertEqual(run_check({"README.md": ""}).returncode, 1)
+
+    def test_lint_task_documents_the_clippy_command(self) -> None:
+        self.assertIn(" ".join(check.clippy_command("Cargo.toml")), documented_command("rust-lint"))
 
 
 if __name__ == "__main__":

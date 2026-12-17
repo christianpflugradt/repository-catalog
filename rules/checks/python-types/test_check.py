@@ -2,16 +2,34 @@
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
+
+if TYPE_CHECKING:
+    from . import check
+else:
+    import check
 
 SCRIPT = Path(__file__).with_name("check.py").resolve()
 CONFIG = '{"typeCheckingMode": "all"}\n'
+
+
+DOC = Path(__file__).resolve().parents[3] / "docs" / "python.md"
+
+
+def documented_command(rule: str) -> str:
+    """Return the fenced block directly under the Rule's lint task heading."""
+    pattern = rf"^### Lint task: {rule}\n\n```sh\n(.*?)\n```$"
+    match = re.search(pattern, DOC.read_text(encoding="utf-8"), re.MULTILINE | re.DOTALL)
+    if match is None:
+        raise AssertionError(f"{DOC} documents no lint task for {rule}")
+    return match.group(1)
 
 
 class PythonTypesTests(unittest.TestCase):
@@ -102,6 +120,11 @@ class PythonTypesTests(unittest.TestCase):
         result = self.run_check(extra_files={".please/checks/check.py": "answer: int = 1\n"}, files_analyzed=1)
         self.assertEqual(result.returncode, 2)
         self.assertIn("did not analyze every tracked Python file", result.stderr)
+
+    def test_lint_task_documents_the_basedpyright_command(self) -> None:
+        command = documented_command("python-types")
+        self.assertIn(" ".join(check.basedpyright_command('"$project"', '"$python"')), command)
+        self.assertIn("'*.py'", command)
 
 
 if __name__ == "__main__":

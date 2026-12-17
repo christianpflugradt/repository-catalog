@@ -37,9 +37,16 @@ def owned(root: Path, roots: list[Path], paths: set[Path]) -> list[Path]:
     return sorted(path for path in paths if root in path.parents and not any(other in path.parents for other in nested))
 
 
-def gradle(root: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
+DETEKT_TASKS = ("detektMain", "detektTest")
+
+
+def gradle_command(*arguments: str) -> list[str]:
     offline = [] if os.environ.get("CI") == "true" else ["--offline"]
-    return subprocess.run(["./gradlew", *offline, "--console=plain", *arguments], cwd=root, capture_output=True, text=True, check=False)
+    return ["./gradlew", *offline, "--console=plain", *arguments]
+
+
+def gradle(root: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(gradle_command(*arguments), cwd=root, capture_output=True, text=True, check=False)
 
 
 def undocumented_exceptions(path: Path) -> list[str]:
@@ -95,7 +102,7 @@ def analysed_files(output: str, root: Path, builds: list[Path]) -> int:
 
 
 def run_detekt(root: Path, roots: list[Path], tracked: set[Path], builds: list[Path]) -> list[str]:
-    result = gradle(root, "detektMain", "detektTest")
+    result = gradle(root, *DETEKT_TASKS)
     output = result.stdout + result.stderr
     if result.returncode != 0 and "Analysis failed with" not in output:
         raise RuntimeError(f"Gradle exited {result.returncode}")

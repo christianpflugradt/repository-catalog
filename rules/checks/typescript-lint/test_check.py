@@ -1,6 +1,7 @@
 """Offline tests for the comparison with the shared definition and the Biome lint report."""
 
 import json
+import re
 import subprocess
 import unittest
 from pathlib import Path
@@ -32,6 +33,18 @@ def with_overrides(extra: str) -> str:
     source = check.SHARED.read_text(encoding="utf-8")
     end = source.rindex("]")
     return f"{source[:end].rstrip()},{extra}{source[end:]}"
+
+
+DOC = Path(__file__).resolve().parents[3] / "docs" / "typescript.md"
+
+
+def documented_command(rule: str) -> str:
+    """Return the fenced block directly under the Rule's lint task heading."""
+    pattern = rf"^### Lint task: {rule}\n\n```sh\n(.*?)\n```$"
+    match = re.search(pattern, DOC.read_text(encoding="utf-8"), re.MULTILINE | re.DOTALL)
+    if match is None:
+        raise AssertionError(f"{DOC} documents no lint task for {rule}")
+    return match.group(1)
 
 
 class LintTests(unittest.TestCase):
@@ -85,6 +98,12 @@ class LintTests(unittest.TestCase):
             self.assertRaises(RuntimeError),
         ):
             _ = check.lint([Path("app.ts"), Path(".github/test.mjs")])
+
+    def test_lint_task_documents_the_biome_command(self) -> None:
+        command = documented_command("typescript-lint")
+        self.assertIn(" ".join(check.BIOME), command)
+        for suffix in check.SOURCES:
+            self.assertIn(f"'*{suffix}'", command)
 
 
 if __name__ == "__main__":

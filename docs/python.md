@@ -115,6 +115,16 @@ apply, for example `PT009` and `PT027` in a repository that uses pytest, or
 ignore with its reason when only a few scripts need it. Keep threshold-based
 rules such as line length enabled and tune the threshold where justified.
 
+### Lint task: python-lint
+
+```sh
+git ls-files -z --cached --others --exclude-standard '*.py' | xargs -0 -r ruff check --config .ruff.toml --no-fix --no-fix-only --no-force-exclude --no-cache --
+```
+
+`python-lint` passes every tracked `*.py` file explicitly, including hidden directories, so Ruff's
+own file discovery and exclusions do not apply, and every finding fails. See the
+[lint task](mise-tools.md#lint-task) for the file selection.
+
 ## Types
 
 `python-types` is skipped on pushes that change none of the following files:
@@ -141,3 +151,23 @@ prepare its environment with `uv sync` during
 setup so basedpyright can resolve project imports from `.venv`. Ruff's
 annotation rules check that annotations are present. Basedpyright checks that
 they agree with the code. See the [basedpyright configuration reference](https://docs.basedpyright.com/latest/configuration/config-files/).
+
+### Lint task: python-types
+
+```sh
+project=$(mktemp -d) && trap 'rm -rf "$project"' EXIT
+python=.venv/bin/python; [ -f "$python" ] || python=$(command -v python3)
+extra=; [ -d typings ] && extra=", \"stubPath\": \"$PWD/typings\""
+[ -d src ] && [ ! -e src/__init__.py ] && extra="$extra, \"extraPaths\": [\"$PWD/src\"]"
+printf '{"extends": "%s/pyrightconfig.json", "executionEnvironments": [{"root": "%s"}]%s}\n' "$PWD" "$PWD" "$extra" > "$project/pyrightconfig.json"
+git ls-files -z --cached --others --exclude-standard '*.py' | xargs -0 -r basedpyright --project "$project" --pythonpath "$python" --warnings
+```
+
+The temporary project inherits `pyrightconfig.json`, so the all mode applies, and keeps
+basedpyright from skipping hidden directories such as `.github/`. It restores the defaults that a
+project outside the checkout loses: the `typings` stub directory and a `src` layout. `--warnings`
+makes warnings fail as in `python-types`, and the interpreter is the one of the Rule: `.venv` of a
+uv project, otherwise the `python3` on the `PATH`. The snippet assumes the documented
+`pyrightconfig.json` without `executionEnvironments`, `stubPath` or `extraPaths`; with those,
+mirror the Rule's `outside_project` in
+[`check.py`](../rules/checks/python-types/check.py).

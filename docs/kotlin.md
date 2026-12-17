@@ -67,6 +67,18 @@ Rules. Local Rules that call Gradle should declare it too.
 
 ktlint reports no analysed files, so for ktlint only a task without sources is detected.
 
+### Lint task: kotlin-lint
+
+```sh
+./gradlew --offline --console=plain detektMain detektTest
+```
+
+Run the command from every [Gradle root](#gradle-calls); leave out `--offline` when `CI=true`.
+The detekt tasks resolve types and fail on every finding, because the build may set neither
+`ignoreFailures` nor a baseline. They analyse `src/main` and `src/test` as Gradle sees them,
+tracked or not. The Rule additionally fails a detekt task that analysed no sources and compares
+the analysed file count with the tracked Kotlin files.
+
 ## Baseline
 
 The trial ran ktlint 1.8.0 (code style `intellij_idea`) and detekt 2.0.0-alpha.6 with

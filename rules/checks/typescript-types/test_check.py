@@ -1,5 +1,6 @@
 """Offline tests for resolved compiler flags, verdicts and file coverage."""
 
+import re
 import tempfile
 import unittest
 from contextlib import chdir
@@ -16,6 +17,18 @@ else:
 PROJECT = Path("web/tsconfig.json")
 TSC = Path("/repo/node_modules/.bin/tsc")
 BUILD_INFO = Path("/temp/tsconfig.tsbuildinfo")
+
+
+DOC = Path(__file__).resolve().parents[3] / "docs" / "typescript.md"
+
+
+def documented_command(rule: str) -> str:
+    """Return the fenced block directly under the Rule's lint task heading."""
+    pattern = rf"^### Lint task: {rule}\n\n```sh\n(.*?)\n```$"
+    match = re.search(pattern, DOC.read_text(encoding="utf-8"), re.MULTILINE | re.DOTALL)
+    if match is None:
+        raise AssertionError(f"{DOC} documents no lint task for {rule}")
+    return match.group(1)
 
 
 class TypeTests(unittest.TestCase):
@@ -59,6 +72,10 @@ class TypeTests(unittest.TestCase):
     def test_missing_local_installation_is_an_error(self) -> None:
         with tempfile.TemporaryDirectory() as temporary, chdir(temporary), self.assertRaises(RuntimeError):
             _ = check.compiler(PROJECT)
+
+    def test_lint_task_documents_the_tsc_command(self) -> None:
+        command = documented_command("typescript-types")
+        self.assertIn(" ".join(check.tsc_command("tsc", "tsconfig.json", *check.CHECK)), command)
 
 
 if __name__ == "__main__":

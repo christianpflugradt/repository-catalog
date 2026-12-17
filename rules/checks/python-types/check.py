@@ -39,9 +39,13 @@ def outside_project(config: dict[str, object], directory: Path) -> Path:
     return project
 
 
+def basedpyright_command(project: str, python: str) -> list[str]:
+    return ["basedpyright", "--project", project, "--pythonpath", python, "--warnings"]
+
+
 def check_types(project: Path, scripts: list[Path]) -> int:
     python = ".venv/bin/python" if Path(".venv/bin/python").is_file() else sys.executable
-    command = ["basedpyright", "--project", str(project), "--pythonpath", python, "--warnings", "--outputjson"]
+    command = [*basedpyright_command(str(project), python), "--outputjson"]
     result = subprocess.run([*command, *(f"./{path}" for path in scripts)], capture_output=True, text=True, check=False)
     if result.returncode not in {0, 1} or result.stderr.strip():
         raise RuntimeError(f"basedpyright exited {result.returncode} or reported a configuration error")

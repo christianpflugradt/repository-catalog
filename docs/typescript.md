@@ -66,6 +66,39 @@ configuration it extends. `skipLibCheck` is allowed for third-party declarations
 }
 ```
 
+### Lint task: typescript-lint
+
+```sh
+git ls-files -z --cached --others --exclude-standard '*.ts' '*.tsx' '*.mts' '*.cts' '*.js' '*.jsx' '*.mjs' '*.cjs' | xargs -0 -r biome lint --config-path=biome.jsonc --vcs-enabled=false --max-diagnostics=none --error-on-warnings
+```
+
+Run the `biome` that the ruleset's [mise tools](mise-tools.md) pin, not a copy from
+`node_modules`. The files are passed explicitly, including hidden directories, and
+`--vcs-enabled=false` keeps `.gitignore` from dropping any of them. The Rule fails on every
+diagnostic Biome reports; `--error-on-warnings` makes warnings such as unused suppressions fail
+the command as well. Biome info diagnostics cannot occur: the shared definition sets every rule
+to `error` or `off`, and local overrides may only switch rules off. See the
+[lint task](mise-tools.md#lint-task) for the file selection.
+
+### Lint task: typescript-types
+
+```sh
+git ls-files --cached --others --exclude-standard ':(glob)**/tsconfig.json' | {
+  status=0
+  while IFS= read -r config; do
+    (cd "$(dirname "$config")" && npx --no -- tsc --project tsconfig.json --pretty false --noEmit --checkJs false --noCheck false) || status=1
+  done
+  exit "$status"
+}
+```
+
+`typescript-types` runs the local `tsc` from the directory of each tracked `tsconfig.json`, with
+the project's own options; JavaScript type checking stays off. The Rule also verifies the
+[required compiler options](#stack-and-coverage) and, with `--listFiles`, that every tracked source
+belongs to a project. The command reports the type errors only. A project with `incremental` or
+`composite` writes its build information where it is configured, while the Rule writes it to a
+temporary file.
+
 ## Migrate to TypeScript 1.1
 
 Update the catalog and mise includes to the new commit together. Run

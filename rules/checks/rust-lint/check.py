@@ -131,6 +131,10 @@ def configuration_failures(tracked: list[Path]) -> list[str]:
     return sorted(set(failures))
 
 
+def clippy_command(manifest: str) -> list[str]:
+    return ["cargo", "clippy", "--manifest-path", manifest, "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"]
+
+
 def main() -> int:
     result = subprocess.run(["git", "ls-files", "-z"], check=True, capture_output=True)
     tracked = sorted({Path(os.fsdecode(path)) for path in result.stdout.split(b"\0") if path})
@@ -144,8 +148,7 @@ def main() -> int:
     _ = subprocess.run(["cargo", "clippy", "--version"], check=True, capture_output=True)
     failed = False
     for root in crate_roots(tracked):
-        command = ["cargo", "clippy", "--manifest-path", str(root), "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"]
-        result = subprocess.run(command, capture_output=True, text=True, check=False)
+        result = subprocess.run(clippy_command(str(root)), capture_output=True, text=True, check=False)
         if result.returncode not in {0, CLIPPY_EXIT_WITH_FINDINGS}:
             raise RuntimeError(f"cargo clippy exited {result.returncode} for {root}")
         if result.returncode:

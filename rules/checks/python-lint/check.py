@@ -23,6 +23,7 @@ TOML_TOKEN = re.compile("|".join(TOML_PATTERNS), re.DOTALL)
 IGNORE_LISTS = {"ignore", "extend-ignore"}
 IGNORE_MAPS = {"per-file-ignores", "extend-per-file-ignores"}
 DOTTED_ASSIGNMENT_OFFSET = 3
+RUFF = ["ruff", "check", "--config", str(CONFIG), "--no-fix", "--no-fix-only", "--no-force-exclude", "--no-cache", "--"]
 
 
 def mapping(value: object) -> dict[str, object]:
@@ -136,8 +137,7 @@ def main() -> int:
     if failures:
         return 1
 
-    command = ["ruff", "check", "--config", str(CONFIG), "--no-fix", "--no-fix-only", "--no-force-exclude", "--no-cache", "--"]
-    result = subprocess.run([*command, *map(str, scripts)], capture_output=True, text=True, check=False)
+    result = subprocess.run([*RUFF, *map(str, scripts)], capture_output=True, text=True, check=False)
     if result.returncode not in {0, 1}:
         raise RuntimeError(f"Ruff exited {result.returncode}")
     print(result.stdout, end="")

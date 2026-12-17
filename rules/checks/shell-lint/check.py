@@ -40,6 +40,7 @@ def analysed_scripts() -> list[str]:
 CONFIG = Path(".shellcheckrc")
 SHELLCHECK_FINDINGS = 1
 INVALID_CONFIG = "SC1134"
+SHELLCHECK = ["shellcheck", f"--rcfile={CONFIG}", "--"]
 
 
 def config_violations(text: str) -> list[str]:
@@ -67,9 +68,7 @@ def main() -> int:
     if failures:
         return 1
     environment = {key: value for key, value in os.environ.items() if key != "SHELLCHECK_OPTS"}
-    result = subprocess.run(
-        ["shellcheck", f"--rcfile={CONFIG}", "--", *scripts], env=environment, capture_output=True, text=True, check=False
-    )
+    result = subprocess.run([*SHELLCHECK, *scripts], env=environment, capture_output=True, text=True, check=False)
     if result.returncode not in {0, SHELLCHECK_FINDINGS}:
         raise RuntimeError(f"ShellCheck exited {result.returncode}: {result.stderr.strip()}")
     if INVALID_CONFIG in result.stdout:

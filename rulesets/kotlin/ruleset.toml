@@ -2,7 +2,7 @@ kind = "please-behave/rule-set"
 format = 2
 
 id = "kotlin"
-version = "1.4"
+version = "1.4.1"
 name = "Kotlin"
 description = "Verify the Kotlin Gradle stack, ktlint formatting, detekt linting, inline suppressions and skipped tests"
 run_at = ["pre-push", "check"]

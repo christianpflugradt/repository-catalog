@@ -15,6 +15,7 @@ LOCAL_KEYS = {"files", "overrides"}
 MAX_EXCEPTIONS = 3
 MAX_PATTERNS = 3
 MAX_REPORTED = 10
+BIOME = ["biome", "lint", f"--config-path={CONFIG}", "--vcs-enabled=false", "--max-diagnostics=none"]
 JSONC = re.compile(r'"(?:\\.|[^"\\])*"|//[^\r\n]*|/\*[\s\S]*?\*/|[,:{}\[\]]')
 
 
@@ -112,15 +113,7 @@ def config_violations(config: dict[str, object], shared: dict[str, object], unex
 
 def lint(sources: list[Path]) -> int:
     result = subprocess.run(
-        [
-            "biome",
-            "lint",
-            f"--config-path={CONFIG}",
-            "--vcs-enabled=false",
-            "--reporter=json",
-            "--max-diagnostics=none",
-            *(f"./{path}" for path in sources),
-        ],
+        [*BIOME, "--reporter=json", *(f"./{path}" for path in sources)],
         capture_output=True,
         text=True,
         check=False,

@@ -1,17 +1,35 @@
 """Exercise the Ruff configuration and lint run offline."""
 
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
+
+if TYPE_CHECKING:
+    from . import check
+else:
+    import check
 
 SCRIPT = Path(__file__).with_name("check.py").resolve()
 CONFIG = '[lint]\nselect = ["ALL"]\nignore = ["CPY001"] # The repository license covers this fixture.\n'
 SOURCE = '"""The text noqa belongs to a string."""\n'
+
+
+DOC = Path(__file__).resolve().parents[3] / "docs" / "python.md"
+
+
+def documented_command(rule: str) -> str:
+    """Return the fenced block directly under the Rule's lint task heading."""
+    pattern = rf"^### Lint task: {rule}\n\n```sh\n(.*?)\n```$"
+    match = re.search(pattern, DOC.read_text(encoding="utf-8"), re.MULTILINE | re.DOTALL)
+    if match is None:
+        raise AssertionError(f"{DOC} documents no lint task for {rule}")
+    return match.group(1)
 
 
 class PythonLintTests(unittest.TestCase):
@@ -79,6 +97,11 @@ class PythonLintTests(unittest.TestCase):
         self.assertEqual(self.run_check({".ruff.toml": "[broken"}).returncode, 2)
         self.assertEqual(self.run_check({".ruff.toml": "unknown-setting = true\n" + CONFIG}).returncode, 2)
         self.assertEqual(self.run_check({".ruff.toml": CONFIG}, with_tool=False).returncode, 2)
+
+    def test_lint_task_documents_the_ruff_command(self) -> None:
+        command = documented_command("python-lint")
+        self.assertIn(" ".join(check.RUFF), command)
+        self.assertIn("'*.py'", command)
 
 
 if __name__ == "__main__":

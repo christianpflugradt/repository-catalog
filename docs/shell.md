@@ -76,6 +76,25 @@ With this baseline 28 findings remain, which the trial leaves to each repository
 `add-default-case` (SC2249, five times) and variables that test cases and stubs receive from their
 harness (SC2154, 23 times in `pflugradts`). Assign or require the variables, or add a default case.
 
+### Lint task: shell-lint
+
+```sh
+git ls-files --cached --others --exclude-standard | while IFS= read -r file; do
+  [ -f "$file" ] && [ "${file##*/}" != gradlew ] || continue
+  grep -qxF "$file" .please/shell-exceptions.txt 2>/dev/null && continue
+  case "$file" in
+    *.sh | *.zsh) printf '%s\n' "$file" ;;
+    *) head -n 1 "$file" | grep -Eq '^#![[:space:]]*(/[^[:space:]]*/)?(env[[:space:]]+(-[^[:space:]]+[[:space:]]+)*)?(sh|bash|zsh|dash|ksh|mksh|ash|fish)([[:space:]]|$)' &&
+      printf '%s\n' "$file" ;;
+  esac
+done | tr '\n' '\0' | env -u SHELLCHECK_OPTS xargs -0 -r shellcheck --rcfile=.shellcheckrc --
+```
+
+The loop repeats the [discovery](#discovery) of the Rules, including hidden directories, and leaves
+out the scripts listed in `.please/shell-exceptions.txt`. ShellCheck reads only the root
+`.shellcheckrc`, `SHELLCHECK_OPTS` is removed as in `shell-lint`, and every finding fails. See the
+[lint task](mise-tools.md#lint-task) for the file selection.
+
 ## Format
 
 shfmt runs as `shfmt -d` on the discovered scripts and never writes. A passed `-ln` or `-s` flag

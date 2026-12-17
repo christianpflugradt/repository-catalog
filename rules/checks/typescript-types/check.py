@@ -22,6 +22,7 @@ REQUIRED_OPTIONS = (
 )
 DIAGNOSTIC = re.compile(r"^(?:(?P<location>.+\(\d+,\d+\)): )?error (?P<code>TS\d+):")
 TYPESCRIPT = {".ts", ".tsx", ".mts", ".cts"}
+CHECK = ("--noEmit", "--checkJs", "false", "--noCheck", "false")
 
 
 def compiler(project: Path) -> Path:
@@ -32,9 +33,13 @@ def compiler(project: Path) -> Path:
     raise RuntimeError(f"{project}: local node_modules/.bin/tsc is missing; run the repository setup task")
 
 
+def tsc_command(binary: str, project: str, *arguments: str) -> list[str]:
+    return [binary, "--project", project, "--pretty", "false", *arguments]
+
+
 def run(project: Path, binary: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [str(binary), "--project", project.name, "--pretty", "false", *arguments],
+        tsc_command(str(binary), project.name, *arguments),
         cwd=project.parent,
         capture_output=True,
         text=True,
@@ -52,7 +57,7 @@ def compiler_options(project: Path, binary: Path) -> dict[str, object]:
 
 def check_project(project: Path, binary: Path, options: dict[str, object], build_info: Path) -> tuple[set[Path], bool]:
     incremental = ["--tsBuildInfoFile", str(build_info)] if options.get("incremental", options.get("composite")) is True else []
-    result = run(project, binary, "--noEmit", "--checkJs", "false", "--noCheck", "false", "--listFiles", *incremental)
+    result = run(project, binary, *CHECK, "--listFiles", *incremental)
     if result.returncode not in {0, 1, 2} or result.stderr:
         raise RuntimeError(f"{project}: tsc could not check the project")
 
