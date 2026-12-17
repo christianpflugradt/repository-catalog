@@ -61,6 +61,33 @@ until a person reviews it and adds it to the trust steps. On a developer machine
 after updating to a governor that has the command. Trust the governor update first: a
 workflow revision with the trust step fails on a governor that predates `please trust`.
 
+### Changes the catalog must follow itself
+
+The catalog governs itself through the same pinned imports, so a change to a Rule, a Rule
+Set or a `run_at` value does not apply to the catalog until Renovate has moved its
+self-import pins to a commit that contains it. Until then the hooks run the old revision:
+they can pass while CI, rule registration or import tracking fail on the pushed commit.
+Before pushing such a change, run the changed Rule's `command` from its `rule.toml` by hand
+in the repository root, with `@rule` replaced by the Rule's directory, and fix what it
+reports.
+
+When the catalog's own caller or configuration must change to satisfy the new Rule, land
+it in this order:
+
+1. Push the Rule change alone. It must pass on the catalog as it is; if the new
+   requirement contradicts the current caller or configuration, first land a version
+   that accepts both forms and tighten it in a later change.
+2. Wait until import tracking has published the commit and the Renovate PR that moves
+   the self-import pins has merged.
+3. Change the caller or configuration; the hooks now run the new Rule against it.
+
+If the order was broken and `main` stays red, import tracking cannot publish and Renovate
+cannot move the pins. Then, and only by the maintainer's decision, a one-time
+hand-moved pin is the way out: in one commit, move all self-import `ref` values of this
+repository to a commit already pushed to `main` that contains the Rule change, together
+with the fix that makes `main` green, and let the hooks pass. The why-rules pins stay
+untouched, and Renovate continues from the moved pins.
+
 ## Vulnerability fixes
 
 The preset sets `osvVulnerabilityAlerts: true`, so Renovate opens fix PRs from the
