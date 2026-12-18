@@ -1,15 +1,17 @@
 # Repository conventions
 
-The `rulesets/repository-conventions` set runs at `pre-commit` and `check`
-with per-reference overrides for the two `commit-msg` rules, the `duplicate-source`
-and `todo-tracking` Checks at `pre-push` and `check` and the `rule-versions` and `rule-knowledge-schema` Checks at all three. It requires
+The `rulesets/repository-conventions` set runs at `pre-commit` and `check`.
+The `duplicate-source`, `rule-versions` and `rule-knowledge-schema` Checks also run at
+`pre-push`. The `todo-tracking` and `rule-registration-workflow` Checks run at `pre-push`
+and `check`, the two commit message Rules run at `commit-msg` and the advisory
+`AGENTS.md` Review runs at `check` only. It requires
 Please Behave 0.8.0 or later. It contains the `agents-size`, `editorconfig`, `mise-baseline`, `mise-setup`, `renovate-baseline`, `rule-commands`, `rule-knowledge-schema`, `rule-versions`, `todo-tracking` and `workflow-syntax` Checks, a deterministic
 commit syntax Check, an advisory wording Review and an advisory `AGENTS.md` quality Review.
 
 ## Duplicate source
 
 The blocking `duplicate-source` Check runs [jscpd](https://github.com/kucherenko/jscpd)
-at `pre-push` and `check`. It reports copies of at least 75 tokens and five lines, within a
+at `pre-commit`, `pre-push` and `check`. It reports copies of at least 75 tokens and five lines, within a
 file or across files of the same language. The check uses Git's tracked paths and
 includes hidden directories. It scans `.js`, `.mjs`, `.kt`, `.kts`, `.py`, `.rs`, `.swift`,
 `.ts` and `.tsx`. jscpd has no shell support. It leaves out prose, configuration and lockfiles,
@@ -43,6 +45,25 @@ trailing slash, an invalid exceptions file, an unavailable tool, a failing jscpd
 report that lists more analyzed sources than were passed return ERROR (2). jscpd skips files
 too short to hold a clone without saying which, so the rule cannot prove that every source was
 read. A repository without any eligible sources passes.
+
+Five consecutive runs per checkout on macOS (arm64) with Python 3.15.3, Node 26.15.0
+and jscpd 5.4.3 measured the Check's wall time, including process startup and source
+selection. The sample includes consumers with the highest eligible file counts or total
+source sizes and minimal checkouts with and without a scan. Every run passed in under
+three seconds.
+
+| Checkout | First run | Next four runs |
+| --- | ---: | ---: |
+| Largest by eligible file count | 2.663 s | 0.457–0.510 s |
+| Passbird | 0.836 s | 0.224–0.272 s |
+| PumpBuddy (largest by eligible source bytes) | 1.079 s | 0.233–0.292 s |
+| Please Behave Cockpit | 0.936 s | 0.202–0.248 s |
+| Please Behave CLI | 0.355 s | 0.168–0.178 s |
+| Repository Catalog | 0.197 s | 0.142–0.154 s |
+| Smallest checkout with one eligible file | 0.138 s | 0.149–0.158 s |
+| Why Rules (one eligible file) | 0.159 s | 0.136–0.138 s |
+| Please Behave Docs (one eligible file) | 0.138 s | 0.142–0.156 s |
+| Smallest checkout, no eligible files | 0.073 s | 0.063–0.068 s |
 
 ## EditorConfig baseline
 

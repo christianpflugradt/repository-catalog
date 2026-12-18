@@ -2,14 +2,14 @@ kind = "please-behave/rule-set"
 format = 2
 
 id = "repository-conventions"
-version = "3.21"
+version = "3.22"
 name = "Baseline"
 description = "Lightweight repository conventions for local commits and CI"
 run_at = ["pre-commit", "check"]
 rules = [
   "rules/checks/agents-size",
   "rules/checks/editorconfig",
-  { id = "rules/checks/duplicate-source", run_at = ["pre-push", "check"] },
+  { id = "rules/checks/duplicate-source", run_at = ["pre-commit", "pre-push", "check"] },
   "rules/checks/mise-baseline",
   "rules/checks/mise-setup",
   "rules/checks/renovate-baseline",
