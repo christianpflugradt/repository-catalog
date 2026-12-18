@@ -34,6 +34,7 @@ candidate jobs named `release-candidate-<name>`. These invariants decide:
 - `publish` needs every other job, runs only when all of them succeeded, verifies the evidence and publishes exactly once with
   `publish`: files need `contents: write` and `id-token: write` to record the release; with `images: 'true'` it also attests the images and needs `contents`, `packages`,
   `id-token` and `attestations` write permission, and no other. The earlier `publish-release` and `publish-image` are deprecated and still accepted.
+  Recording the release with the gateway runs last; if it fails, the job fails while the release stays published.
 - The workflow starts only on `workflow_dispatch`, and no step runs Semantic Release itself.
 
 A candidate job with `id-token: write` can report any attestation, as it can already record any evidence.

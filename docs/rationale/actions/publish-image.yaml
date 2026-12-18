@@ -28,6 +28,8 @@ steps:
   - step: Attest every published index with a signed build provenance.
     why: The provenance in the image is unsigned, and the attestation binds the digest to the workflow that published it.
 decisions:
+  - decision: Recording the release with the gateway runs last, and its failure fails the job.
+    why: The release already exists then, so nothing is blocked, but an unrecorded release must be visible instead of passing silently.
   - decision: The image names are read from the platform archives that the evidence bound.
     why: A second list in the publishing job could differ from the first, and the archives are already verified.
   - decision: The index is assembled here, from the verified platform archives, and not in a job of its own.

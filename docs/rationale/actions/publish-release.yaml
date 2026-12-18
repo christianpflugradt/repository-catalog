@@ -22,6 +22,8 @@ steps:
   - step: Publish with Semantic Release and a guard.
     why: The guard compares the plan with the current state before anything is created.
 decisions:
+  - decision: Recording the release with the gateway runs last, and its failure fails the job.
+    why: The release already exists then, so nothing is blocked, but an unrecorded release must be visible instead of passing silently.
   - decision: It recalculates the version and requires it to equal the planned one.
     why: A plan that no longer holds means the state changed, and publishing would release something unplanned.
   - decision: It checks the local checkout, the dispatched commit and the remote main branch before tagging.
