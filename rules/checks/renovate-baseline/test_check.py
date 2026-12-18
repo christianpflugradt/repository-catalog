@@ -110,11 +110,44 @@ class BaselineTests(unittest.TestCase):
             config["minimumReleaseAge"] = "1 week"
             rule(config, "matchUpdateTypes", MAJOR)["minimumReleaseAge"] = "2 weeks"
             strings(rule(config, "matchManagers", "github-actions"), "matchPackageNames").insert(0, CLI_EXCLUSION)
-            cast("list[Json]", config["packageRules"]).append(
-                {"matchFileNames": [".github/**"], "minimumReleaseAge": "14 days", "matchPackageNames": [ACTION_EXCLUSION]}
-            )
 
         self.assertEqual(mod.violations(changed(mutate)), [])
+
+    def test_rules_that_spare_governance_imports_pass(self) -> None:
+        spared: tuple[Json, ...] = (
+            {"matchManagers": ["github-actions"], "groupName": "github-actions"},
+            {"matchManagers": ["!custom.regex"], "groupName": "third party"},
+            {"matchDatasources": ["npm"], "minimumReleaseAge": "21 days"},
+            {"matchDatasources": ["!git-refs"], "groupName": "third party"},
+            {"matchUpdateTypes": ["patch", "minor"], "groupName": "non-major"},
+            {"matchPackageNames": ["@semantic-release/**"], "groupName": "release tooling"},
+            {"matchDepNames": ["python"], "minimumReleaseAge": "14 days"},
+            {"matchFileNames": ["frontend/**"], "groupName": "frontend"},
+            {"matchFileNames": [".github/**"], "rangeStrategy": "pin"},
+        )
+        for entry in spared:
+            with self.subTest(entry=entry):
+                config = changed(lambda c, e=entry: cast("list[Json]", c["packageRules"]).append(e))
+                self.assertEqual(mod.violations(config), [])
+
+    def test_rules_that_can_match_governance_imports_are_reported(self) -> None:
+        reaching: tuple[Json, ...] = (
+            {"matchFileNames": [".github/**"], "matchPackageNames": [ACTION_EXCLUSION], "groupName": "github-actions"},
+            {"matchFileNames": [".please/config.toml"], "minimumReleaseAge": "14 days"},
+            {"matchFileNames": ["**/*.yml"], "groupName": "yaml"},
+            {"matchManagers": ["custom.regex"], "groupName": "custom"},
+            {"matchDatasources": ["git-refs"], "minimumReleaseAge": "14 days"},
+            {"matchUpdateTypes": ["digest"], "groupName": "digests"},
+            {"matchDepNames": ["repository-catalog/**"], "groupName": "catalog"},
+            {"matchPackageNames": ["*"], "groupName": "everything"},
+            {"groupName": "everything"},
+        )
+        for entry in reaching:
+            with self.subTest(entry=entry):
+                config = changed(lambda c, e=entry: cast("list[Json]", c["packageRules"]).append(e))
+                found = mod.violations(config)
+                self.assertEqual(len(found), 1)
+                self.assertIn("can match the governance imports", found[0])
 
     def test_deviations_are_reported(self) -> None:
         def drop_rule(key: str, value: str) -> Callable[[Json], object]:
@@ -140,6 +173,10 @@ class BaselineTests(unittest.TestCase):
             "actions delay action": (
                 changed(lambda c: strings(rule(c, "matchManagers", "github-actions"), "matchPackageNames").remove(ACTION_EXCLUSION)),
                 1,
+            ),
+            "actions only by file": (
+                changed(lambda c: rule(c, "matchManagers", "github-actions").update(matchManagers=None, matchFileNames=[".github/**"])),
+                2,
             ),
             "actions without exclusions": (changed(lambda c: rule(c, "matchManagers", "github-actions").pop("matchPackageNames")), 1),
             "no automerge": (changed(lambda c: rule(c, "matchUpdateTypes", "minor").update(automerge=False)), 1),

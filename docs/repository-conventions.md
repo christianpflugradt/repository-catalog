@@ -237,7 +237,7 @@ ERROR (2).
 - `platformAutomerge` is `false`, so Renovate merges itself and no repository setting is needed.
 - The default `minimumReleaseAge` is at least 7 days. Major updates and GitHub Actions need an
   entry with at least 14 days; an entry matches Actions through `matchManagers` with
-  `github-actions` or `matchFileNames` with `.github/**`. Ages are written in days or weeks.
+  `github-actions`. Ages are written in days or weeks.
   The governor preset applies updates of `please-behave/cli` and `please-behave/action`
   immediately, and a later local rule would otherwise delay them. The major entry therefore
   needs `!please-behave/cli` and `!please-behave/action` in `matchPackageNames`; the GitHub
@@ -246,12 +246,22 @@ ERROR (2).
 - An entry with `automerge` set to `true` covers at least `minor` and `patch` and not `major`, so
   major updates stay manual. `pin` and `digest` are optional. Vulnerability-fix PRs from the governor
   preset follow this entry and skip the cooldown, see [vulnerability fixes](governor-updates.md#vulnerability-fixes).
+- No entry that sets `groupName` or `minimumReleaseAge` can match the governance imports, the
+  repository-catalog and why-rules pins in `.please/config.toml`, `mise.toml` and the workflows. The
+  presets apply them at once in groups of their own; a later local rule would delay them or mix them
+  into a pull request with third-party updates. An entry spares them when it lists managers without
+  `custom.regex` (or excludes it), datasources without `git-refs` (or excludes it), update types
+  without `digest`, package or dependency names that name neither repository and start with no
+  pattern, or files outside `.github`, `.please` and `mise.toml`. A group of all updates under
+  `.github/**` therefore fails; group GitHub Actions through `matchManagers` instead.
 
-Exclude them the same way from any other rule with a cooldown that could match them, as the
-[governor preset](governor-updates.md) explains; the Check inspects only the two entries above. It reads the file, not Renovate's merged
+Exclude `please-behave/cli` and `please-behave/action` the same way from any other rule with a cooldown
+that could match them, as the [governor preset](governor-updates.md) explains; for them the Check inspects
+only the major and GitHub Actions entries. It reads the file, not Renovate's merged
 configuration, so it cannot see a rule that another rule overrides. It does not verify that the
 Renovate app is installed or that branch protection allows the merge. Everything else, such as
-grouping, custom managers or `minimumReleaseAgeBehaviour`, is the repository's own. The Check needs
+grouping that spares the governance imports, custom managers or `minimumReleaseAgeBehaviour`, is the
+repository's own. The Check needs
 no parameters.
 
 ## Workflow syntax

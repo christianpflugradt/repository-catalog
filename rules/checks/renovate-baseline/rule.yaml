@@ -22,9 +22,12 @@ conditions:
     rationale: Freshly published versions should prove themselves first.
   - statement: Minor, patch, pin and digest updates are merged automatically and major updates are not.
     rationale: Small updates carry little risk, while large ones need a deliberate decision.
+  - statement: No local packageRules entry with groupName or minimumReleaseAge can match the governance imports, the repository-catalog and why-rules pins.
+    rationale: The presets apply these first-party pins at once and in groups of their own. A later local rule overrides that, delays them or mixes them into a pull request with third-party updates.
 success_criteria:
   - A missing or invalid file or a missing requirement fails, and the message names it.
-  - Further settings, such as grouping or custom managers, never cause a FAIL.
+  - Further settings, such as grouping or custom managers, never cause a FAIL unless they can reach the governance imports.
+  - A rule that groups or delays updates by path under .github, .please or mise.toml fails, and the message names its position.
   - An unreadable or non-UTF-8 file is an ERROR.
 out_of_scope:
   - description: Whether the Renovate app is installed.

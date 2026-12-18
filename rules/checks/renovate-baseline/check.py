@@ -71,6 +71,16 @@ DAYS_PER_WEEK = 7
 # The governor is a mise tool and the action a GitHub Action, so a rule excludes only what it can match.
 GOVERNOR_PACKAGE = "please-behave/cli"
 ACTION_PACKAGE = "please-behave/action"
+# The governance imports (repository-catalog and why-rules pins) are git-refs digests from custom.regex
+# managers in these files. The presets group them and apply them without a cooldown; a later local rule
+# that groups or delays them would override that and mix them with third-party updates.
+GOVERNANCE_EFFECTS = ("groupName", "minimumReleaseAge")
+GOVERNANCE_NAMES = ("repository-catalog", "why-rules")
+GOVERNANCE_FILES = (".github", ".please", "mise.toml", ".mise.toml")
+GOVERNANCE_MANAGERS = ("custom.regex", "regex")
+GOVERNANCE_DATASOURCE = "git-refs"
+GOVERNANCE_UPDATE_TYPE = "digest"
+PATTERN_STARTS = ("*", "/")
 
 
 def days(value: object) -> int:
@@ -90,6 +100,55 @@ def has(rule: Json, key: str, value: str) -> bool:
 def slow(rule: Json, *immediate: str) -> bool:
     """True when the rule delays updates for SLOW_DAYS without delaying the given immediate packages."""
     return days(rule.get("minimumReleaseAge")) >= SLOW_DAYS and all(has(rule, "matchPackageNames", f"!{name}") for name in immediate)
+
+
+def positives(rule: Json, key: str) -> list[str]:
+    return [value for value in items(rule.get(key)) if isinstance(value, str) and not value.startswith("!")]
+
+
+def limited_to(rule: Json, key: str, governance: tuple[str, ...]) -> bool:
+    """True when the matcher lists values without a governance one, or negates the first governance value."""
+    listed = positives(rule, key)
+    if listed:
+        return not any(value in governance for value in listed)
+    return has(rule, key, f"!{governance[0]}")
+
+
+def names_governance(name: str) -> bool:
+    return name.startswith(PATTERN_STARTS) or any(part in name for part in GOVERNANCE_NAMES)
+
+
+def spares_governance(rule: Json) -> bool:
+    """True when the rule cannot match a governance import pin."""
+    if limited_to(rule, "matchManagers", GOVERNANCE_MANAGERS) or limited_to(rule, "matchDatasources", (GOVERNANCE_DATASOURCE,)):
+        return True
+    update_types = positives(rule, "matchUpdateTypes")
+    if update_types and GOVERNANCE_UPDATE_TYPE not in update_types:
+        return True
+    for key in ("matchPackageNames", "matchDepNames"):
+        names = positives(rule, key)
+        if names and not any(names_governance(name) for name in names):
+            return True
+    files = positives(rule, "matchFileNames")
+    return bool(files) and not any(name.startswith(GOVERNANCE_FILES + PATTERN_STARTS) for name in files)
+
+
+def governance_violations(rules: list[Json]) -> list[str]:
+    found: list[str] = []
+    for number, rule in enumerate(rules, start=1):
+        effects = [key for key in GOVERNANCE_EFFECTS if key in rule]
+        if effects and not spares_governance(rule):
+            found.append(
+                " ".join(
+                    [
+                        f"packageRules entry {number} sets {' and '.join(effects)} and can match the governance imports:",
+                        "limit it through matchManagers (without custom.regex), matchDatasources (without git-refs),",
+                        "matchUpdateTypes (without digest), matchPackageNames, matchDepNames or matchFileNames",
+                        "outside .github, .please and mise.toml",
+                    ]
+                )
+            )
+    return found
 
 
 def exclusions(*names: str) -> str:
@@ -140,9 +199,7 @@ def rule_violations(rules: list[Json]) -> list[str]:
     found: list[str] = []
     if not any(has(r, "matchUpdateTypes", "major") and slow(r, GOVERNOR_PACKAGE, ACTION_PACKAGE) for r in rules):
         found.append(slow_rule_message("major updates", GOVERNOR_PACKAGE, ACTION_PACKAGE))
-    if not any(
-        (has(r, "matchManagers", "github-actions") or has(r, "matchFileNames", ".github/**")) and slow(r, ACTION_PACKAGE) for r in rules
-    ):
+    if not any(has(r, "matchManagers", "github-actions") and slow(r, ACTION_PACKAGE) for r in rules):
         found.append(slow_rule_message("GitHub Actions", ACTION_PACKAGE))
     if not any(
         r.get("automerge") is True
@@ -152,7 +209,7 @@ def rule_violations(rules: list[Json]) -> list[str]:
         for r in rules
     ):
         found.append("requires a packageRules entry with automerge = true for minor and patch updates but not major ones")
-    return found
+    return found + governance_violations(rules)
 
 
 def violations(config: object) -> list[str]:
