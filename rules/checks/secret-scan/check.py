@@ -182,6 +182,34 @@ def object_id(value: object) -> str:
     return value
 
 
+def unavailable_range(update: Json, tip: str) -> RuntimeError:
+    ref = update.get("remote_ref")
+    if not isinstance(ref, str) or not ref:
+        raise ValueError("missing destination ref in push context")
+    message = f"pushed commit range is unavailable for {ref!a}"
+    if update.get("kind") != "update":
+        return RuntimeError(f"{message} (pushed {tip})")
+
+    remote = object_id(update.get("remote_sha"))
+    message = f"{message} (pushed {tip}, remote {remote})"
+    git = ("git", "--no-replace-objects")
+    env = {**os.environ, "GIT_NO_LAZY_FETCH": "1"}
+    probe = subprocess.run(
+        (*git, "rev-parse", "--verify", "--quiet", f"{remote}^{{commit}}"), env=env, capture_output=True, check=False
+    ).returncode
+    if probe == 1:
+        return RuntimeError(f"{message}. The remote tip is missing locally. Fetch the remote and retry the push.")
+    if probe != 0:
+        return RuntimeError(f"{message}. Git could not check the remote tip (exit {probe}).")
+
+    ancestry = subprocess.run((*git, "merge-base", "--is-ancestor", remote, tip), env=env, capture_output=True, check=False).returncode
+    if ancestry == 1:
+        return RuntimeError(f"{message}. Integrate the remote branch (for example with git pull --rebase), then retry the push.")
+    if ancestry != 0:
+        return RuntimeError(f"{message}. Git could not check ancestry (exit {ancestry}).")
+    return RuntimeError(message)
+
+
 def push_revisions(update: Json, tip: str, remote: object) -> list[str]:
     if update.get("kind") == "update":
         return [f"{object_id(update.get('remote_sha'))}..{tip}"]
@@ -212,9 +240,9 @@ def scan_push(scanner: str, base: Path, push: Json) -> list[Json]:
         kind = update.get("kind")
         if kind == "delete":
             continue
-        if update.get("range_available") is not True:
-            raise RuntimeError("pushed commit range is unavailable; fetch the remote and retry the push")
         tip = object_id(update.get("local_sha"))
+        if update.get("range_available") is not True:
+            raise unavailable_range(update, tip)
         revisions = push_revisions(update, tip, push.get("remote"))
         if not revisions:
             continue

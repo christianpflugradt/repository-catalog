@@ -2,7 +2,7 @@ kind = "please-behave/rule"
 format = 2
 
 id = "secret-scan"
-version = "2.1"
+version = "2.1.1"
 name = "Secret scan"
 description = "Files contain no secrets such as keys or tokens"
 enabled = true

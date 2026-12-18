@@ -74,9 +74,13 @@ For an updated ref it scans the commits reachable from the local tip that the
 remote tip cannot reach. For a new ref it scans the listed commits, reconstructing
 the list from the local tip and the destination's remote-tracking refs if the
 context omitted commits. A deleted ref adds no history scan. If the context marks
-a range unavailable for another ref, the check returns ERROR. Fetch the remote
-and retry the push. `pre-commit`, `check`, and explicit `pre-push` runs without
-push context examine only their selected snapshot.
+a range unavailable for another ref, the check returns ERROR and names the
+destination ref and pushed commit. For an update, it also names the remote
+commit. If that commit is missing locally, fetch the remote and retry the push.
+If the pushed commit does not contain the remote commit, integrate the remote
+branch (for example with `git pull --rebase` when pushing the current branch to
+its upstream), then retry. `pre-commit`, `check`, and explicit `pre-push` runs
+without push context examine only their selected snapshot.
 
 ## Scanner configuration and limitations
 

@@ -122,10 +122,30 @@ class SecretScanTests(unittest.TestCase):
         config.unlink()
         _ = self.run_rule(0, update)
 
-    def test_unavailable_range_is_error(self) -> None:
-        _ = self.clean_commit()
-        result = self.run_rule(2, {"kind": "update", "range_available": False})
-        self.assertIn("fetch the remote", result.stderr)
+    def test_unavailable_range_with_missing_remote_tip_advises_fetch(self) -> None:
+        tip = self.clean_commit()
+        remote = "1" * 40
+        ref = "refs/heads/main"
+        result = self.run_rule(2, {"kind": "update", "local_sha": tip, "remote_sha": remote, "remote_ref": ref, "range_available": False})
+        self.assertIn(f"ERROR: pushed commit range is unavailable for {ref!a} (pushed {tip}, remote {remote})", result.stderr)
+        self.assertIn("The remote tip is missing locally. Fetch the remote and retry the push.", result.stderr)
+
+    def test_unavailable_range_with_pushed_tip_behind_remote_advises_integration(self) -> None:
+        tip = self.clean_commit()
+        _ = (self.repo / "README").write_text("Remote change\n")
+        remote = self.commit()
+        ref = "refs/heads/destination"
+        result = self.run_rule(2, {"kind": "update", "local_sha": tip, "remote_sha": remote, "remote_ref": ref, "range_available": False})
+        self.assertIn(f"ERROR: pushed commit range is unavailable for {ref!a} (pushed {tip}, remote {remote})", result.stderr)
+        self.assertIn("Integrate the remote branch (for example with git pull --rebase), then retry the push.", result.stderr)
+
+    def test_unavailable_range_with_remote_ancestor_still_errors(self) -> None:
+        remote = self.clean_commit()
+        _ = (self.repo / "README").write_text("Local change\n")
+        tip = self.commit()
+        ref = "refs/heads/main"
+        result = self.run_rule(2, {"kind": "update", "local_sha": tip, "remote_sha": remote, "remote_ref": ref, "range_available": False})
+        self.assertEqual(result.stderr, f"ERROR: pushed commit range is unavailable for {ref!a} (pushed {tip}, remote {remote})\n")
 
     def test_deletion_passes(self) -> None:
         _ = self.clean_commit()

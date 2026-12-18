@@ -20,7 +20,10 @@ conditions:
 success_criteria:
   - A secret in any tracked or non-ignored file, templates included, produces a FAIL naming the file and detector.
   - A secret introduced by an outgoing commit produces a FAIL even when a later commit removes it or the pushed ref differs from HEAD.
-  - Deleted refs have no outgoing commits. An unavailable range for any other ref produces an ERROR asking the user to fetch the remote.
+  - >-
+    Deleted refs have no outgoing commits. An unavailable range produces an ERROR naming the destination ref and pushed tip,
+    plus the remote tip for an update. A missing remote tip prompts a fetch. A locally known remote tip outside the pushed
+    commit's ancestry prompts integration of the remote branch.
   - No output, report or log contains a secret value.
   - A missing scanner, a scanner crash or an inconsistent scanner report is an ERROR and never a PASS.
 out_of_scope:
