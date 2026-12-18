@@ -72,6 +72,10 @@ inputs:
   cache-docker-images: >-
     Restores the Docker images of the last run on main before the setup and saves them again when the set changed,
     so that anonymous registry limits on shared runners do not fail the checks. The image names stay in the code.
+  cockpit-links: >-
+    Links the Job Summary to the cockpit. The address comes from the variable PLEASE_COCKPIT_URL of the calling
+    repository or organization and reaches the Action only when the input is true, so it stays out of every run that
+    did not ask for it. It is visible in the summary, so a public repository must not enable it.
 permissions:
   contents: Checkout needs read access to the calling repository.
   id-token: Write lets the check job obtain a GitHub OIDC token for attestation delivery.

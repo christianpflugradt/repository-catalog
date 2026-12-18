@@ -134,6 +134,15 @@ a script that the Rule does not ship is not found. Rule directories of this cata
 An invalid `rule.toml` or `mise.toml` is an ERROR. It runs at `pre-commit` and `check`, needs Python 3.11+
 and takes no parameters. Measured in this catalog: about 0.08 s per run.
 
+## Cockpit links in the Job Summary
+
+Both shared workflows have the input `cockpit-links` (default `false`). With `true`, the Job Summary links to the
+cockpit at the address of the organization or repository variable `PLEASE_COCKPIT_URL`; a called workflow uses the
+variables of the calling repository. Without the input, the address is not passed to the run.
+
+> **Warning:** The links disclose the cockpit address in the Job Summary, which is public in a public repository.
+> Enable `cockpit-links` only in private repositories.
+
 ## CI dependency caches
 
 The shared `ci-check.yml` and `ci-check-private.yml` workflows have optional package caches.
