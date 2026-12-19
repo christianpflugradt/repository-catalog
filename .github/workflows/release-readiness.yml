@@ -37,7 +37,7 @@ jobs:
         with:
           experimental: true
           install_args: python
-          version: 2026.12.6
+          version: 2026.12.7
       - name: Verify exact-source CI prerequisites
         uses: christianpflugradt/repository-catalog/actions/release/check-ci@d632ce7b22a716de70f03819cc245737e95e20e6 # updates/actions/release
         with:
