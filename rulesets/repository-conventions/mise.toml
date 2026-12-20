@@ -2,7 +2,7 @@
 [tools]
 "npm:jscpd" = "5.4.4"
 node = "26.15.0"
-"github:jdx/jactionlint" = "2.7.1"
+"github:jdx/jactionlint" = "2.7.2"
 # jactionlint runs ShellCheck on workflow run blocks when it is on the PATH. Keep the version of rulesets/shell/mise.toml.
 shellcheck = "0.12.0"
 yq = "4.55.1"
