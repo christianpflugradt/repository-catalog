@@ -1,8 +1,8 @@
 # TypeScript
 
 Import `rulesets/typescript` in repositories with tracked `*.ts` or `*.tsx` files.
-Formatting runs at `pre-commit`, `pre-push` and `check`. The stack, lint,
-suppression, type and unused-code Rules run at `pre-push` and `check`.
+Formatting and suppression detection run at `pre-commit`, `pre-push` and `check`. The stack,
+lint, type and unused-code Rules run at `pre-push` and `check`.
 
 ```toml
 [[imports]]

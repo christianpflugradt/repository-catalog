@@ -1,8 +1,8 @@
 # Kotlin
 
-Import `rulesets/kotlin` in repositories with tracked `*.kt` files. Formatting runs
-at `pre-commit`, `pre-push` and `check`. The stack, lint, suppression and skipped-test
-checks run at `pre-push` and `check`.
+Import `rulesets/kotlin` in repositories with tracked `*.kt` files. Formatting and
+suppression checks run at `pre-commit`, `pre-push` and `check`. The stack, lint and
+skipped-test checks run at `pre-push` and `check`.
 
 ```toml
 [[imports]]

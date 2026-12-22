@@ -1,8 +1,8 @@
 # Shell
 
 Import `rulesets/shell` in repositories that track shell scripts. The repository needs
-at least one script, otherwise `shell-stack` fails. Formatting runs at `pre-commit`,
-`pre-push` and `check`. The stack, lint and suppression checks run at `pre-push` and
+at least one script, otherwise `shell-stack` fails. Formatting and suppression checks run
+at `pre-commit`, `pre-push` and `check`. The stack and lint checks run at `pre-push` and
 `check`. Each check reads tracked paths from Git and their contents from the working tree.
 
 ```toml

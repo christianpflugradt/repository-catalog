@@ -1,8 +1,8 @@
 # Rust
 
 Import `rulesets/rust` in repositories with tracked `*.rs` files. Formatting
-runs at `pre-commit`, `pre-push` and `check`. The stack, lint, suppression, test and
-unused-dependency Rules run at `pre-push` and `check`.
+and suppression detection run at `pre-commit`, `pre-push` and `check`. The stack, lint,
+test and unused-dependency Rules run at `pre-push` and `check`.
 
 ```toml
 [[imports]]

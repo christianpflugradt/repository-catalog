@@ -2,13 +2,13 @@ kind = "please-behave/rule-set"
 format = 2
 
 id = "shell"
-version = "1.1.1"
+version = "1.2"
 name = "Shell"
 description = "Verify the shell script stack, linting and formatting"
 run_at = ["pre-push", "check"]
 rules = [
   "rules/checks/shell-stack",
   "rules/checks/shell-lint",
-  "rules/checks/shell-suppressions",
+  { id = "rules/checks/shell-suppressions", run_at = ["pre-commit", "pre-push", "check"] },
   { id = "rules/checks/shell-format", run_at = ["pre-commit", "pre-push", "check"] },
 ]

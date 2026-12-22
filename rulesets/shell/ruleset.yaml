@@ -26,7 +26,7 @@ complements:
   - ruleset: repository-conventions
     rationale: Its baseline applies independently of shell scripts and ships shellcheck for the workflow analysis.
 execution_points: >-
-  Formatting runs at pre-commit for early feedback. All four Rules run at pre-push
-  before sharing changes and at check for CI.
+  Formatting and suppression detection run at pre-commit for early feedback. All four Rules run
+  at pre-push before sharing changes and at check for CI.
 references:
   - docs/shell.md
