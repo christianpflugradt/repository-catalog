@@ -50,7 +50,7 @@ runs:
       if: inputs.gateway-url != '' && inputs.mode == 'release'
       uses: please-behave/action@198a4a6597c532d973f0760c1de22bb0c50c8a3f # v2.5.0
       with:
-        version: v4.5.0
+        version: v4.6.0
         run: 'false'
         gateway-url: ${{ inputs.gateway-url }}
         release-version: ${{ inputs.version }}
