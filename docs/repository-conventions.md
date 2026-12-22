@@ -297,8 +297,8 @@ returns ERROR.
 The blocking `rule-versions` Check enforces [Rule versioning](rule-versioning.md) before the
 push. It checks catalog Rule and Rule Set directories plus `.please/checks/*/` and
 `.please/reviews/*/` in the legacy layout or `.please/rules/checks/*/`, `.please/rules/reviews/*/`
-and `.please/rulesets/*/` in the catalog-shaped layout. It also checks `policy.toml` in any
-directory, including the repository root. Mixed local Rule or Rule Set definitions
+and `.please/rulesets/*/` in the catalog-shaped layout. It does not check `policy.toml`, which
+[needs no version](rule-versioning.md). Mixed local Rule or Rule Set definitions
 fail. An invalid version fails with its path, also in a new definition. New definitions with a valid
 version and removed definitions pass, including a move between local layouts. A failure for an unchanged version ends with a short guidance block that
 names the PATCH, MINOR and MAJOR levels for the failed kinds (Rule, Rule Set) and links

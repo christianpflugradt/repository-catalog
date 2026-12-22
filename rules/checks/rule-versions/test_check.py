@@ -10,31 +10,7 @@ CHECK = Path(__file__).with_name("check.py")
 RULE = "rules/checks/sample"
 SET = "rulesets/bundle"
 POLICY = "governance/team/policy.toml"
-EARLY_STAGE = '{date = 2026-01-01, minimum_version = "1.0"}'
-LATE_STAGE = '{date = 2026-02-01, minimum_version = "1.1"}'
-FIRST_ASSIGNMENT = f"""
-[[assignments]]
-rule_set = {{source = "github.com/example/catalog", path = "rulesets/one", id = "one"}}
-classes = ["language", "selected"]
-stages = [{EARLY_STAGE}, {LATE_STAGE}]
-"""
-SECOND_ASSIGNMENT = f"""
-[[assignments]]
-rule_set = {{source = "github.com/example/catalog", path = "rulesets/two", id = "two"}}
-classes = ["selected"]
-stages = [{EARLY_STAGE}]
-"""
-POLICY_CLASSES = """
-[classes.language]
-type = "attribute"
-name = "language"
-values = ["python", "rust"]
-
-[classes.selected]
-type = "repositories"
-repositories = ["github.com/example/one", "github.com/example/two"]
-"""
-POLICY_DEFINITION = 'kind = "please-behave/policy"\nformat = 2\nversion = "1.0"\n' + POLICY_CLASSES + FIRST_ASSIGNMENT + SECOND_ASSIGNMENT
+POLICY_DEFINITION = "classes = {}\nassignments = []\n"
 
 
 def rule_toml(version: str, shared: str = "") -> str:
@@ -376,41 +352,25 @@ class RuleVersionTests(unittest.TestCase):
         self.assert_passes("pre-push")
         self.assert_passes("check")
 
-    def add_policy(self) -> None:
-        self.write(POLICY, POLICY_DEFINITION)
-        self.commit("add policy")
-        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
-
-    def test_policy_change_without_new_version_fails_at_every_point(self) -> None:
-        self.add_policy()
+    def test_new_policy_without_a_version_passes_at_every_point(self) -> None:
         for point in ("pre-commit", "pre-push", "check"):
             with self.subTest(point=point):
                 self.git("reset", "-q", "--hard", "origin/main")
-                edited = POLICY_DEFINITION.replace('minimum_version = "1.1"', 'minimum_version = "1.2"')
-                self.write(POLICY, edited.replace('version = "1.0"\n', 'version = "1.0.0"\n', 1))
+                self.write(POLICY, POLICY_DEFINITION)
                 self.prepare(point)
-                self.assert_fails(point, f"{POLICY} changed but its version is still 1.0")
+                self.assert_passes(point)
 
-    def test_policy_change_with_new_version_passes(self) -> None:
-        self.add_policy()
-        self.write(POLICY, POLICY_DEFINITION.replace('version = "1.0"\n', 'version = "1.1"\n', 1).replace('"rust"', '"kotlin"'))
-        self.assert_passes("check")
-
-    def test_policy_order_and_header_do_not_require_new_version(self) -> None:
-        self.add_policy()
-        quoted_date = EARLY_STAGE.replace("2026-01-01", '"2026-01-01"')
-        reordered = (
-            'format = 3\nversion = "1.0"\n'
-            + POLICY_CLASSES.replace('"python", "rust"', '"rust", "python"').replace(
-                '"github.com/example/one", "github.com/example/two"', '"github.com/example/two", "github.com/example/one"'
-            )
-            + SECOND_ASSIGNMENT
-            + FIRST_ASSIGNMENT.replace('"language", "selected"', '"selected", "language"').replace(
-                f"{EARLY_STAGE}, {LATE_STAGE}", f"{LATE_STAGE}, {quoted_date}"
-            )
-        )
-        self.write(POLICY, reordered)
-        self.assert_passes("check")
+    def test_changed_policy_passes_with_or_without_a_version_at_every_point(self) -> None:
+        for version in ('version = "1.0"\n', ""):
+            self.write(POLICY, version + POLICY_DEFINITION)
+            self.commit("policy")
+            self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+            for point in ("pre-commit", "pre-push", "check"):
+                with self.subTest(version=version, point=point):
+                    self.git("reset", "-q", "--hard", "origin/main")
+                    self.write(POLICY, version + POLICY_DEFINITION + "waivers = []\n")
+                    self.prepare(point)
+                    self.assert_passes(point)
 
     def test_pre_push_prefers_the_upstream_over_origin_main(self) -> None:
         self.git("update-ref", "refs/remotes/origin/feature", "HEAD")
@@ -473,11 +433,10 @@ class RuleVersionTests(unittest.TestCase):
     def test_new_definition_without_a_valid_version_fails(self) -> None:
         self.write("rules/checks/fresh/rule.toml", 'id = "fresh"\nversion = "next"\n')
         self.write("rulesets/fresh/ruleset.toml", 'id = "fresh"\nrules = []\n')
-        self.write("policy.toml", 'kind = "please-behave/policy"\nformat = 2\n')
         self.stage()
         code, output = self.verdicts("pre-commit")
         self.assertEqual(code, 1, output)
-        for name in ("rules/checks/fresh/rule.toml", "rulesets/fresh/ruleset.toml", "policy.toml"):
+        for name in ("rules/checks/fresh/rule.toml", "rulesets/fresh/ruleset.toml"):
             self.assertIn(f"{name} declares the invalid version", output)
 
     def test_unpushed_bump_covers_an_amend_at_pre_commit(self) -> None:

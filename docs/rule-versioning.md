@@ -1,4 +1,4 @@
-# Rule and policy versioning and registration
+# Rule versioning and registration of rules and policies
 
 Each rule declares its version in `rule.toml` as `version = "A.B"` or `version = "A.B.C"`; `A.B`
 reads as `A.B.0`, so changing `1.2` to `1.2.0` is no new version. Start new rules at `1.0`.
@@ -16,13 +16,14 @@ the version changes,
 including the membership, the display name and the execution points (`run_at`), or `ruleset.yaml`
 changes. The top-level `kind` and `format` header keys are outside both digests. Adding or editing
 only those keys needs no version bump. The set's `mise.toml` tool pins also stay outside its digest.
-Each `policy.toml` declares a version in the same form. Assign a new version when its
-parsed content changes beyond the version and the top-level `kind` and `format` header.
-The [ledger's canonical order](https://github.com/please-behave/ledger/blob/main/why/contracts/rule-digest/policy-digest.md)
-means that reordering assignments, stages or list members does not require a new version.
-Changing digest content under the same version produces a ledger conflict.
+Changing digest content of a rule or Rule Set under the same version produces a ledger conflict.
 The [`rule-versions`](repository-conventions.md#rule-versions) Check enforces these changes locally
 and accepts any different version.
+
+A `policy.toml` needs no version. A `version` has no effect on what applies and never has to be
+raised, and the state registered last wins
+([why:DEC-0053](https://github.com/please-behave/why/blob/main/why/decisions/DEC-0053.yaml)).
+Registering a policy without a version needs Please Behave 4.6.0 or newer.
 
 At `pre-commit` the Check compares the staged change with the merge base of `HEAD` and
 `@{upstream}`, the last pushed state, and with `HEAD` only when there is no upstream. A version
@@ -41,11 +42,10 @@ uses the [register-only workflow](repository-conventions.md#rule-registration).
 See [Gateway authentication](repository-conventions.md#gateway-authentication)
 for the caller's permissions and secrets.
 
-The Job Summary for register-only runs shows each policy's outcome. A new version is `created` and
-repeating an identical registration returns `unchanged`. Changing registered
-content without raising the version produces a `conflict` and fails the
-workflow. Commit a new version to resolve a conflict. For a transient gateway
-failure, rerun the workflow.
+The Job Summary for register-only runs shows each policy's outcome. Changed content is `created` as
+a new state and repeating the current state returns `unchanged`, so a policy never conflicts.
+Rerunning an old run puts its state back in force. For a transient gateway failure, rerun the
+latest run.
 
 Consumers need Please Behave 0.21.0 or newer before adopting a catalog revision
 with versioned rules, and 0.23.0 or newer for revisions whose Rule Sets declare `version`

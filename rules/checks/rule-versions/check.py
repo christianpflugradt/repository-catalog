@@ -1,4 +1,4 @@
-"""Require a new version when a Rule, Rule Set or policy changes."""
+"""Require a new version when a Rule or Rule Set changes."""
 
 import json
 import os
@@ -6,7 +6,6 @@ import re
 import subprocess
 import sys
 import tomllib
-from datetime import date
 from pathlib import Path
 from typing import cast
 
@@ -172,9 +171,7 @@ def is_definition(name: str) -> bool:
     directory, _, file = name.rpartition("/")
     if file == "rule.toml":
         return rule_directory(name) == directory
-    if file == "ruleset.toml":
-        return directory.rpartition("/")[0] in SET_ROOTS
-    return file == "policy.toml"
+    return file == "ruleset.toml" and directory.rpartition("/")[0] in SET_ROOTS
 
 
 def new_definition_failures(point: str, base: str, changed: list[str]) -> list[str]:
@@ -280,62 +277,6 @@ def version_guidance(*, stale_rules: bool, stale_sets: bool) -> str | None:
     )
 
 
-def normalize_policy_value(value: object) -> object:
-    if isinstance(value, str):
-        return value.replace("\r\n", "\n").replace("\r", "\n")
-    if isinstance(value, date):
-        return value.isoformat()
-    if isinstance(value, list):
-        return [normalize_policy_value(item) for item in cast("list[object]", value)]
-    if isinstance(value, dict):
-        return {key: normalize_policy_value(item) for key, item in cast("Document", value).items()}
-    return value
-
-
-def assignment_order(assignment: Document) -> tuple[str, str, str, list[str], list[tuple[str, str]]]:
-    rule_set = cast("dict[str, str]", assignment["rule_set"])
-    stages = cast("list[dict[str, str]]", assignment["stages"])
-    return (
-        rule_set["source"],
-        rule_set["path"],
-        rule_set["id"],
-        cast("list[str]", assignment["classes"]),
-        [(stage["date"], stage["minimum_version"]) for stage in stages],
-    )
-
-
-def policy_content(document: Document) -> Document:
-    content = cast("Document", normalize_policy_value(definition_content(document)))
-    _ = content.pop("version", None)
-    classes = cast("dict[str, Document]", content.get("classes", {}))
-    for selector in classes.values():
-        for field in ("repositories", "values"):
-            if field in selector:
-                cast("list[str]", selector[field]).sort()
-    assignments = cast("list[Document]", content.get("assignments", []))
-    for assignment in assignments:
-        cast("list[str]", assignment["classes"]).sort()
-        cast("list[dict[str, str]]", assignment["stages"]).sort(key=lambda stage: stage["date"])
-    assignments.sort(key=assignment_order)
-    return content
-
-
-def policy_failures(point: str, base: str, changed: list[str]) -> list[str]:
-    failures: list[str] = []
-    for name in changed:
-        if name.rpartition("/")[2] != "policy.toml":
-            continue
-        before, after = read_base(base, name), read_head(point, name)
-        if before is None or after is None or policy_content(before) == policy_content(after):
-            continue
-        pair = before.get("version"), after.get("version")
-        if message := invalid_version(name, pair):
-            failures.append(message)
-        elif unchanged(pair):
-            failures.append(f"{name} changed but its version is still {pair[0]}")
-    return failures
-
-
 def main() -> int:
     if len(sys.argv) != ARGUMENT_COUNT:
         raise ValueError("expected 1 argument: context file")
@@ -354,13 +295,12 @@ def main() -> int:
     failures.extend(rule_messages)
     set_messages, stale_sets = set_failures(point, base, changed, raised)
     failures.extend(set_messages)
-    failures.extend(policy_failures(point, base, changed))
     for failure in failures:
         print(f"FAIL rule-versions: {failure}")
     if guidance := version_guidance(stale_rules=stale_rules, stale_sets=stale_sets):
         print(guidance)
     if not failures:
-        print(f"PASS rule-versions: changed Rules, Rule Sets and policies declare a new version ({point})")
+        print(f"PASS rule-versions: changed Rules and Rule Sets declare a new version ({point})")
     return int(bool(failures))
 
 

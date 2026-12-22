@@ -30,7 +30,7 @@ rules:
   - rule: rule-registration-workflow
     role: Checks that GitHub repositories can register the Rules, Rule Sets and policies they own.
   - rule: rule-versions
-    role: Requires a new version in the same change whenever a Rule, Rule Set or policy changes.
+    role: Requires a new version in the same change whenever a Rule or Rule Set changes.
   - rule: rule-knowledge-schema
     role: Catches a rule.yaml or ruleset.yaml that registration would reject before the push.
   - rule: todo-tracking
