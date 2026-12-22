@@ -64,6 +64,7 @@ def definition_files() -> list[Path]:
             ":(glob)**/rule.toml",
             ":(glob)**/ruleset.toml",
             ":(glob)**/policy.toml",
+            ":(glob)**/assignments/*/assignment.toml",
             ":(glob).please/rule-sets/*.toml",
         ],
         text=True,
@@ -81,6 +82,21 @@ def required_path(file: Path) -> str:
 
 def shared_trigger(path: str) -> str:
     return f"{path.rstrip('/')}/**" if Path(path).is_dir() else path
+
+
+def glob_literal(path: Path) -> str:
+    return re.sub(r"([\\*?+\[\]!])", r"\\\1", path.as_posix())
+
+
+def policy_triggers(definitions: list[Path]) -> set[str]:
+    """Require each policy and, where it has assignment files, one filter for all of them."""
+    collections = {path.parents[1] for path in definitions if path.name == "assignment.toml"}
+    required: set[str] = set()
+    for policy in (path for path in definitions if path.name == "policy.toml"):
+        required.add(glob_literal(policy))
+        if (collection := policy.parent / "assignments") in collections:
+            required.add(f"{glob_literal(collection)}/**/assignment.toml")
+    return required
 
 
 def check_rules(rules: list[Path]) -> tuple[set[str], list[str]]:
@@ -176,7 +192,7 @@ def main() -> int:
         return 0
     definitions = definition_files()
     if repo == EXAMPLES:
-        definitions = [path for path in definitions if path.name == "policy.toml"]
+        definitions = [path for path in definitions if path.name in {"policy.toml", "assignment.toml"}]
     legacy = next((path for path in definitions if LEGACY_LOCAL.fullmatch(path.as_posix())), None)
     current = next((path for path in definitions if CURRENT_LOCAL.fullmatch(path.as_posix())), None)
     if legacy and current:
@@ -189,7 +205,7 @@ def main() -> int:
         return 0
     required, failures = check_rules(rules)
     required.add(CALLER)
-    required.update(re.sub(r"([\\*?+\[\]!])", r"\\\1", path.as_posix()) for path in policies)
+    required.update(policy_triggers(definitions))
     if repo == CATALOG:
         required.add(SHARED)
     config = Path(".please/config.toml")

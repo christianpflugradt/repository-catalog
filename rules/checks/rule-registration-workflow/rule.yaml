@@ -1,4 +1,4 @@
-purpose: Make versioned repository Rules, Rule Sets and policies available through the shared registration workflow.
+purpose: Make repository Rules, Rule Sets and policies available through the shared registration workflow.
 problem: >-
   A repository can run and attest its own rules before registering their descriptions.
   Without a shared caller, registrations and trigger filters can drift between repositories.
@@ -10,8 +10,8 @@ conditions:
     rationale: The shared workflow checks out the owner's commit and registers with GitHub OIDC, the only method of registration. Please Behave 2.2.0 rejects the removed settings.
   - statement: >-
       Pushes to main and pull requests start the caller only when files relevant to registration change, including every
-      policy.toml and the shared_paths the rules declare. Both triggers use the same paths, derived from the definitions
-      present in the repository.
+      policy.toml, the assignment files of a policy (assignments/**/assignment.toml beside it) and the shared_paths the
+      rules declare. Both triggers use the same paths, derived from the definitions present in the repository.
     rationale: >-
       Narrow filters keep private runner usage low. The pull request run validates the registration documents before the merge,
       and a changed shared path changes the digest of every rule that declares it.
@@ -22,6 +22,7 @@ success_criteria:
   - The legacy and catalog-shaped local layouts each pass with their own filters. Mixing local layouts fails and names both paths.
   - Repositories using only imported rules and owning no policies pass without a caller.
   - A policy-only repository passes with register-only enabled and every policy path in both triggers.
+  - A policy with assignment files passes only when both triggers also include its assignments/**/assignment.toml filter.
   - The Please Behave documentation repository's example rules pass without a caller.
 out_of_scope:
   - description: GitHub workflow syntax and expression validity.

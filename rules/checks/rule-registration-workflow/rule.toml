@@ -2,7 +2,7 @@ kind = "please-behave/rule"
 format = 2
 
 id = "rule-registration-workflow"
-version = "2.4"
+version = "2.5"
 name = "Rule registration workflow"
 description = "Local Rules, Rule Sets and policies can be registered by the shared GitHub workflow"
 

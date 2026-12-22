@@ -92,6 +92,27 @@ class RegistrationWorkflowTests(unittest.TestCase):
         result = self.run_check()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_requires_the_assignment_files_of_a_policy_on_both_triggers(self) -> None:
+        self.configure()
+        policies = ("policy.toml", "governance/team/policy.toml")
+        for path in policies:
+            self.write(path, "classes = {}\nassignments = []\n")
+        for directory in ("", "governance/team/", "unrelated/"):
+            self.write(f"{directory}assignments/python/assignment.toml", "assignments = []\n")
+        filters = ("assignments/**/assignment.toml", "governance/team/assignments/**/assignment.toml")
+        paths = PATHS + "".join(f"      - {path}\n" for path in policies)
+        self.write(".github/workflows/register-rules.yml", CALLER.replace(PATHS, paths))
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertNotIn("unrelated/", result.stdout)
+        for event in ("push", "pull_request"):
+            for path in filters:
+                self.assertIn(f"{event}.paths must include {path}", result.stdout)
+        paths += "".join(f"      - {path}\n" for path in filters)
+        self.write(".github/workflows/register-rules.yml", CALLER.replace(PATHS, paths))
+        result = self.run_check()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_policy_only_repository_requires_register_only(self) -> None:
         self.write("policy.toml", 'version = "1.0"\nclasses = {}\nassignments = []\n')
         caller = CALLER.replace(PATHS, "    paths:\n      - policy.toml\n      - .github/workflows/register-rules.yml\n")

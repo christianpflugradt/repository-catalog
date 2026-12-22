@@ -380,7 +380,9 @@ shared job runs the checks first and registers only if they succeed. The regular
 CI workflow owns attestation publication.
 
 For policies, include the repository-relative path to each `policy.toml` in both filters,
-such as `policy.toml` and `governance/team/policy.toml`.
+such as `policy.toml` and `governance/team/policy.toml`. A policy with assignment files
+(`assignments/<id>/assignment.toml` beside it) also includes `assignments/**/assignment.toml`,
+prefixed with the directory of the policy, such as `governance/team/assignments/**/assignment.toml`.
 A repository that owns only policies and has no `.please/config.toml` includes the
 caller and policy paths and sets `with.register-only: true` on the calling job. The shared workflow
 installs a policy-capable CLI directly, validates pull requests with the same dry run, and uses
