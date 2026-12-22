@@ -19,7 +19,7 @@ def run_check(files: dict[str, str], *, with_tools: bool = True) -> subprocess.C
         for name, contents in files.items():
             path = repo / name
             path.parent.mkdir(parents=True, exist_ok=True)
-            _ = path.write_text(contents, encoding="utf-8")
+            _ = path.write_text(contents, encoding="utf-8", errors="surrogateescape")
         _ = subprocess.run(["git", "add", "."], cwd=repo, check=True)
         env = os.environ.copy()
         if not with_tools:
@@ -40,6 +40,11 @@ class ShellFormatTests(unittest.TestCase):
         files = {"a.sh": FORMATTED, "tool": FORMATTED, ".github/scripts/b.sh": FORMATTED, ".editorconfig": EDITORCONFIG}
         result = run_check(files)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_only_a_first_line_shebang_marks_a_script_without_extension(self) -> None:
+        others = {"notes": "text\n#!/bin/sh\n      echo\n", "data.bin": "\0\udcff\n#!/bin/sh\n      echo\n", ".editorconfig": EDITORCONFIG}
+        self.assertEqual(run_check({"tool": FORMATTED, **others}).returncode, 0)
+        self.assertIn("no tracked shell scripts", run_check(others).stdout)
 
     def test_differences_fail_and_are_shown(self) -> None:
         for name in ("a.sh", "tool", ".github/scripts/b.sh"):

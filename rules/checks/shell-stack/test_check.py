@@ -16,7 +16,7 @@ def run_check(files: dict[str, str]) -> subprocess.CompletedProcess[str]:
         for name, contents in files.items():
             path = repo / name
             path.parent.mkdir(parents=True, exist_ok=True)
-            _ = path.write_text(contents, encoding="utf-8")
+            _ = path.write_text(contents, encoding="utf-8", errors="surrogateescape")
         _ = subprocess.run(["git", "add", "."], cwd=repo, check=True)
         return subprocess.run([sys.executable, str(SCRIPT)], cwd=repo, capture_output=True, text=True, check=False)
 
@@ -40,6 +40,21 @@ class ShellStackTests(unittest.TestCase):
             with self.subTest(files=sorted(files)):
                 result = self.verdict(files)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_only_a_first_line_shebang_marks_a_script_without_extension(self) -> None:
+        others = {"notes": "text\n#!/bin/bash\n", "data.bin": "\0\udcff\n#!/bin/bash\n"}
+        self.assertEqual(self.verdict({"tool": SH, **others}).returncode, 0)
+        self.assertIn("no tracked shell scripts", self.verdict(others).stdout)
+
+    def test_symlinked_scripts_without_extension_are_discovered(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            repo = Path(temporary)
+            _ = subprocess.run(["git", "init", "-q", str(repo)], check=True)
+            _ = (repo / "target").write_text("#!/bin/bash\n", encoding="utf-8")
+            (repo / "link").symlink_to("target")
+            _ = subprocess.run(["git", "add", "link"], cwd=repo, check=True)
+            result = subprocess.run([sys.executable, str(SCRIPT)], cwd=repo, capture_output=True, text=True, check=False)
+        self.assertIn("'link' needs the shebang", result.stdout)
 
     def test_missing_scripts_fail(self) -> None:
         for files in ({}, {"notes.txt": "text\n"}, {"gradlew": "#!/bin/sh\n"}):

@@ -2,7 +2,7 @@ kind = "please-behave/rule-set"
 format = 2
 
 id = "shell"
-version = "1.2"
+version = "1.2.1"
 name = "Shell"
 description = "Verify the shell script stack, linting and formatting"
 run_at = ["pre-push", "check"]

@@ -19,9 +19,18 @@ def first_line(path: str) -> bytes:
 
 def discover() -> list[str]:
     """Scripts are found by content: *.sh, *.zsh or a shell shebang, in any directory."""
-    result = subprocess.run(["git", "ls-files", "-z"], check=True, capture_output=True)
-    tracked = sorted(os.fsdecode(path) for path in result.stdout.split(b"\0") if path)
-    files = [path for path in tracked if Path(path).is_file() and Path(path).name not in GENERATED]
+    listed = subprocess.run(["git", "ls-files", "-z", "--stage"], check=True, capture_output=True).stdout
+    entries = [entry.split(b"\t", 1) for entry in listed.split(b"\0") if entry]
+    # Opening every tracked file is slow in large repositories, so only files that git grep reports are read.
+    grep = subprocess.run(["git", "grep", "-z", "-l", "-e", "^#!"], check=False, capture_output=True)
+    if grep.returncode not in {0, 1} or grep.stderr:
+        raise RuntimeError("git grep could not search the tracked files")
+    marked = set(grep.stdout.split(b"\0"))
+    # git grep skips symlinks, so their targets are always read.
+    candidates = {
+        os.fsdecode(path) for mode, path in entries if path.endswith((b".sh", b".zsh")) or path in marked or mode.startswith(b"120000")
+    }
+    files = [path for path in sorted(candidates) if Path(path).is_file() and Path(path).name not in GENERATED]
     return [path for path in files if path.endswith((".sh", ".zsh")) or SHELL_SHEBANG.match(first_line(path))]
 
 

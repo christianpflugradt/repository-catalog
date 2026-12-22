@@ -67,6 +67,12 @@ class ShellSuppressionsTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 1)
                 self.assertIn(name, result.stdout)
 
+    def test_only_a_first_line_shebang_marks_a_script_without_extension(self) -> None:
+        directive = "#!/bin/sh\n# shellcheck disable=SC2086\n"
+        others = {"notes": f"text\n{directive}", "data.bin": f"\0\udcff\n{directive}"}
+        self.assertEqual(run_check({"tool": SH, **others}).returncode, 0)
+        self.assertIn("no tracked shell scripts", run_check(others).stdout)
+
     def test_scan_is_line_based_so_here_documents_also_fail(self) -> None:
         result = run_check({"a.sh": f"{SH}cat <<'EOF'\n# shellcheck disable=SC2086\nEOF\n"})
         self.assertEqual(result.returncode, 1)
