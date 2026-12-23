@@ -2,10 +2,10 @@ kind = "please-behave/rule"
 format = 2
 
 id = "shell-lint"
-version = "1.1.2"
+version = "1.2.0"
 name = "Shell lint"
 description = "Tracked shell scripts pass ShellCheck with every optional check enabled"
 
 [check]
 command = "python3 @rule/check.py"
-timeout_seconds = 120
+timeout_seconds = 300

@@ -2,7 +2,7 @@ kind = "please-behave/rule-set"
 format = 2
 
 id = "private-repositories"
-version = "1.2"
+version = "1.3"
 name = "Private"
 description = "Keep GitHub Actions usage of private repositories within the free minutes and Renovate churn low"
 run_at = ["pre-push", "check"]

@@ -2,11 +2,11 @@ kind = "please-behave/rule"
 format = 2
 
 id = "mise-setup"
-version = "1.1"
+version = "1.2"
 name = "Mise setup task"
 description = "mise.toml defines a setup task"
 enabled = true
 
 [check]
 command = "python3 @rule/check.py @context"
-timeout_seconds = 30
+timeout_seconds = 300

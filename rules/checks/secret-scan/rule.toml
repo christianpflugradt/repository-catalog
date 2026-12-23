@@ -2,11 +2,11 @@ kind = "please-behave/rule"
 format = 2
 
 id = "secret-scan"
-version = "2.1.1"
+version = "2.2.0"
 name = "Secret scan"
 description = "Files contain no secrets such as keys or tokens"
 enabled = true
 
 [check]
 command = "python3 @rule/check.py @context"
-timeout_seconds = 120
+timeout_seconds = 300

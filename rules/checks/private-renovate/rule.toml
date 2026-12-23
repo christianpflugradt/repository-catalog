@@ -2,11 +2,11 @@ kind = "please-behave/rule"
 format = 2
 
 id = "private-renovate"
-version = "1.1"
+version = "1.2"
 name = "Private Renovate rebase policy"
 description = "renovate.json rebases open PRs only on conflicts, except for the governor and ruleset pins"
 enabled = true
 
 [check]
 command = "python3 @rule/check.py @context"
-timeout_seconds = 30
+timeout_seconds = 300

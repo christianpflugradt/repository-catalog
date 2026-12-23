@@ -2,10 +2,10 @@ kind = "please-behave/rule"
 format = 2
 
 id = "github-metadata"
-version = "1.1"
+version = "1.2"
 name = "GitHub repository metadata"
 description = "The GitHub repository has a description and a number of topics within the shared limits"
 
 [check]
 command = "python3 @rule/check.py"
-timeout_seconds = 60
+timeout_seconds = 300

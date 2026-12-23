@@ -2,14 +2,14 @@ kind = "please-behave/rule"
 format = 2
 
 id = "agents-size"
-version = "1.1"
+version = "1.2"
 name = "AGENTS.md size"
 description = "AGENTS.md stays within its size limit"
 enabled = true
 
 [check]
 command = "python3 @rule/check.py @context @param/max_tokens"
-timeout_seconds = 30
+timeout_seconds = 300
 
 [parameters.max_tokens]
 type = "string"

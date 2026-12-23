@@ -2,7 +2,7 @@ kind = "please-behave/rule-set"
 format = 2
 
 id = "security"
-version = "2.1.1"
+version = "2.2.0"
 name = "Security"
 description = "Security checks for pre-push and CI"
 run_at = ["pre-push", "check"]

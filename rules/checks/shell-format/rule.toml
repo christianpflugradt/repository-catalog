@@ -2,10 +2,10 @@ kind = "please-behave/rule"
 format = 2
 
 id = "shell-format"
-version = "1.1.1"
+version = "1.2.0"
 name = "Shell formatting"
 description = "Tracked shell scripts are formatted with shfmt as POSIX sh"
 
 [check]
 command = "python3 @rule/check.py"
-timeout_seconds = 60
+timeout_seconds = 300

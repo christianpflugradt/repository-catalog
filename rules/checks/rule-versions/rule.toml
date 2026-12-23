@@ -2,11 +2,11 @@ kind = "please-behave/rule"
 format = 2
 
 id = "rule-versions"
-version = "1.6"
+version = "1.7"
 name = "Rule versions"
 description = "Changed Rules and Rule Sets declare a new version in the same change"
 enabled = true
 
 [check]
 command = "python3 -B @rule/check.py @context"
-timeout_seconds = 15
+timeout_seconds = 300

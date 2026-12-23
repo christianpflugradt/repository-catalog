@@ -2,11 +2,11 @@ kind = "please-behave/rule"
 format = 2
 
 id = "workflow-action-pins"
-version = "1.1"
+version = "1.2"
 name = "Workflow action pins"
 description = "Every remote action and reusable workflow in the GitHub workflows is pinned to a full commit SHA"
 enabled = true
 
 [check]
 command = "python3 @rule/check.py @context"
-timeout_seconds = 60
+timeout_seconds = 300

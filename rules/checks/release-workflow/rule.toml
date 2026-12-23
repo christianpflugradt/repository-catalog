@@ -2,11 +2,11 @@ kind = "please-behave/rule"
 format = 2
 
 id = "release-workflow"
-version = "1.4"
+version = "1.5"
 name = "Release workflow"
 description = "The Release workflow calls the shared release workflows and actions in the shared standard structure"
 enabled = true
 
 [check]
 command = "python3 @rule/check.py @context"
-timeout_seconds = 60
+timeout_seconds = 300

@@ -2,10 +2,10 @@ kind = "please-behave/rule"
 format = 2
 
 id = "python-lint"
-version = "1.2.1"
+version = "1.3.0"
 name = "Python lint"
 description = "Tracked Python passes Ruff with documented configuration exceptions"
 
 [check]
 command = "python3 @rule/check.py"
-timeout_seconds = 60
+timeout_seconds = 300

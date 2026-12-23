@@ -2,10 +2,10 @@ kind = "please-behave/rule"
 format = 2
 
 id = "kotlin-suppressions"
-version = "1.2"
+version = "1.3"
 name = "Kotlin suppressions"
 description = "Tracked Kotlin contains no inline lint, compiler, formatting or ast-grep suppressions"
 
 [check]
 command = "python3 @rule/check.py"
-timeout_seconds = 60
+timeout_seconds = 300

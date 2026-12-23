@@ -2,7 +2,7 @@ kind = "please-behave/rule-set"
 format = 2
 
 id = "repository-conventions"
-version = "3.24"
+version = "3.25"
 name = "Baseline"
 description = "Lightweight repository conventions for local commits and CI"
 run_at = ["pre-commit", "check"]

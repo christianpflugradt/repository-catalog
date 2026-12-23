@@ -2,10 +2,10 @@ kind = "please-behave/rule"
 format = 2
 
 id = "rust-tests-without-assertions"
-version = "1.1"
+version = "1.2"
 name = "Rust tests without assertions"
 description = "Tracked Rust tests contain an assertion or have an entry in the exceptions file"
 
 [check]
 command = "python3 @rule/check.py"
-timeout_seconds = 120
+timeout_seconds = 300

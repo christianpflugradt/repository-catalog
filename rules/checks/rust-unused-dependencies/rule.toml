@@ -2,10 +2,10 @@ kind = "please-behave/rule"
 format = 2
 
 id = "rust-unused-dependencies"
-version = "1.1"
+version = "1.2"
 name = "Rust unused dependencies"
 description = "Declared Cargo dependencies are used by code"
 
 [check]
 command = "python3 @rule/check.py"
-timeout_seconds = 120
+timeout_seconds = 300

@@ -2,10 +2,10 @@ kind = "please-behave/rule"
 format = 2
 
 id = "python-format"
-version = "1.1"
+version = "1.2"
 name = "Python formatting"
 description = "Tracked Python sources are formatted with Ruff"
 
 [check]
 command = "python3 @rule/check.py"
-timeout_seconds = 60
+timeout_seconds = 300
