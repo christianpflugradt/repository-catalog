@@ -49,7 +49,7 @@ jobs:
         if: inputs.register-only
         uses: please-behave/action@198a4a6597c532d973f0760c1de22bb0c50c8a3f # v2.5.0
         with:
-          version: v4.6.0
+          version: v4.6.1
           run: 'false'
       - name: Validate registrations
         run: please register --dry-run
@@ -125,7 +125,7 @@ jobs:
         if: inputs.register-only
         uses: please-behave/action@198a4a6597c532d973f0760c1de22bb0c50c8a3f # v2.5.0
         with:
-          version: v4.6.0
+          version: v4.6.1
           run: 'false'
           register: 'true'
           gateway-url: ${{ secrets.GATEWAY_URL }}
