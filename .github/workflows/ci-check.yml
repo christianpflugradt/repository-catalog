@@ -93,7 +93,7 @@ jobs:
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           experimental: true
-          version: 2026.12.10
+          version: 2026.12.11
           cache_save: ${{ github.ref == 'refs/heads/main' }} # Pull request caches are not shared with main and exhaust the 10 GB repository limit.
       - name: Locate uv package cache
         if: inputs.cache-uv && hashFiles('uv.lock') != ''
