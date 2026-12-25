@@ -47,6 +47,7 @@ def is_test(path: str) -> bool:
 
 
 CFG_TEST = re.compile(r"#\[cfg\(test\)\]\s*(?:#\[[^\]]*\]\s*)*(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*\{")
+KOTLIN_IMPORT = re.compile(r"(?m)^import[ \t].*$")
 CHAR_LITERAL = re.compile(r"'(?:[^\\'\n]|\\.[^']*)'")
 
 
@@ -169,6 +170,9 @@ def scan(sources: list[tuple[str, str, str]]) -> list[str]:
             if suffix == ".rs":
                 text = Path(source).read_text(encoding="utf-8")
                 _ = (directory / name).write_text(without_rust_test_modules(text), encoding="utf-8")
+            elif suffix == ".kt":
+                text = Path(source).read_text(encoding="utf-8")
+                _ = (directory / name).write_text(KOTLIN_IMPORT.sub("", text), encoding="utf-8")
             else:
                 _ = copyfile(source, directory / name)
             paths[name] = source

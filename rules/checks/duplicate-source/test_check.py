@@ -11,6 +11,7 @@ from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
+    import re
     from collections.abc import Callable
     from importlib.abc import Loader
     from importlib.machinery import ModuleSpec
@@ -129,6 +130,14 @@ class DuplicateSourceTest(unittest.TestCase):
         self.assertEqual(blank(source), expected)
         self.assertEqual(blank("#[cfg(test)]\nmod tests {\n fn x() {\n"), "#[cfg(test)]\nmod tests {\n fn x() {\n")
         self.assertEqual(blank("fn plain() {}\n"), "fn plain() {}\n")
+
+    def test_kotlin_imports_are_blanked_with_line_numbers_kept(self) -> None:
+        spec = cast("ModuleSpec", importlib.util.spec_from_file_location("duplicate_source_check", SCRIPT))
+        check = importlib.util.module_from_spec(spec)
+        cast("Loader", spec.loader).exec_module(check)
+        pattern = cast("re.Pattern[str]", check.KOTLIN_IMPORT)
+        source = "package a\nimport a.B\nimport a.C as D\nfun imports() = 1\n"
+        self.assertEqual(pattern.sub("", source), "package a\n\n\nfun imports() = 1\n")
 
     def test_excepted_sources_pass(self) -> None:
         files = {

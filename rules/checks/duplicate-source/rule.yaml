@@ -6,6 +6,8 @@ conditions:
     rationale: Production copies drift apart silently, while repetition in tests is often deliberate for readability.
   - statement: Recognize tests best-effort from conventional directories and file names of each language.
     rationale: jscpd cannot tell test code from production code, so the rule applies the naming conventions of the supported ecosystems.
+  - statement: Leave Kotlin import lines out of the comparison.
+    rationale: Sibling classes that use the same types share import blocks that cannot be extracted.
   - statement: Each exception names a tracked source path or directory and explains why it is necessary.
     rationale: An explicit reason and a live path make exclusions reviewable.
 success_criteria:

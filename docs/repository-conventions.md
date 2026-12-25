@@ -16,7 +16,8 @@ file or across files of the same language. The check uses Git's tracked paths an
 includes hidden directories. It scans `.js`, `.mjs`, `.kt`, `.kts`, `.py`, `.rs`, `.swift`,
 `.ts` and `.tsx`. jscpd has no shell support. It leaves out prose, configuration and lockfiles,
 and it uses its default token comparison. It cannot determine whether independently written
-logic is equivalent.
+logic is equivalent. Kotlin import lines are not compared, because files that use the same types
+share them and nothing can be extracted.
 
 The check leaves out tests, because repetition in tests is often deliberate and keeps them
 readable. jscpd cannot tell test code from production code, so the check recognizes tests
