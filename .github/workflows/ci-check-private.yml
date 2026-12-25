@@ -195,7 +195,7 @@ jobs:
           please trust https://github.com/christianpflugradt/repository-catalog.git
           please trust https://github.com/why-first/why-rules.git
       - name: Run Please Behave checks
-        uses: please-behave/action@198a4a6597c532d973f0760c1de22bb0c50c8a3f # v2.5.0
+        uses: please-behave/action@d4c058d4924dafe96f8b7b1bca11813ce9f6b500 # v2.5.1
         with:
           install: 'false'
           sync: 'true'
