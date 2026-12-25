@@ -63,7 +63,7 @@ jobs:
         with:
           experimental: true
           install_args: node
-          version: 2026.12.11
+          version: 2026.12.12
       - name: Plan the release without publishing
         id: plan
         uses: christianpflugradt/repository-catalog/actions/release/plan@ae65d6056ec6b77e58c94bc0968ffb830ce93141 # updates/actions/release
