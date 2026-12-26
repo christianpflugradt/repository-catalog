@@ -9,7 +9,7 @@ principles:
   - principle: least privilege
     how: Checkout keeps no credentials and only the registration step receives the gateway secrets.
   - principle: frugality
-    how: Relevant pushes start one job, reviews are omitted, and private repositories have a five-minute limit.
+    how: Relevant pushes start one job, and private repositories have a five-minute limit.
 flow:
   - job: register
     why: Checks and registration use the same prepared checkout, so only a successful check can lead to registration.

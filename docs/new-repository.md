@@ -17,7 +17,7 @@ Settle these before the first push, because the first CI run reads them:
 
 | Ruleset | Repository settings | Secrets |
 | --- | --- | --- |
-| `repository-conventions` | Renovate app enabled for the repository | `GEMINI_API_KEY` for the advisory Reviews; `GATEWAY_URL` for attestation and registration, with the gateway allowing the repository ([Gateway authentication](repository-conventions.md#gateway-authentication)) |
+| `repository-conventions` | Renovate app enabled for the repository | `GATEWAY_URL` for attestation and registration, with the gateway allowing the repository ([Gateway authentication](repository-conventions.md#gateway-authentication)) |
 | `open-source-software` | Public; a description of at least 30 characters and 3 to 10 topics ([`github-metadata`](open-source-software.md#quality-assurance)) | `STATISTICS_TOKEN` only with a Statistics workflow |
 | `private-repositories` | Private; the account's Actions spending limit at $0 ([Private repositories](private-repositories.md)) | none |
 

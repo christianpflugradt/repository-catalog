@@ -134,8 +134,7 @@ GEMINI = {"GEMINI_API_KEY": "${{ secrets.GEMINI_API_KEY }}"}
 GATEWAY_URL = {"GATEWAY_URL": "${{ secrets.GATEWAY_URL }}"}
 GATEWAY_KEY = {"GATEWAY_KEY": "${{ secrets.GATEWAY_KEY }}"}
 SECRETS_MESSAGE = (
-    "job check must pass GEMINI_API_KEY as ${{ secrets.GEMINI_API_KEY }}, "
-    "with optional GATEWAY_URL and, with the URL, optional GATEWAY_KEY as the secrets of the same name"
+    "job check may pass only GATEWAY_URL, with the URL also GATEWAY_KEY, and GEMINI_API_KEY, each as the secret of the same name"
 )
 
 
@@ -161,14 +160,16 @@ def runner_violations(job: dict[str, object]) -> list[str]:
 
 
 def check_violations(job: dict[str, object]) -> list[str]:
-    """The caller job only calls the shared workflow, which runs the reviews, and passes the model API key and gateway secrets."""
+    """The caller job only calls the shared workflow, and hands over at most the gateway secrets and the unused model API key."""
     found: list[str] = []
     if not governed(job, CHECK):
         found.append(f"job check must use the shared workflow {CHECK} pinned to a full commit SHA")
     if "steps" in job:
         found.append("job check must not define its own steps; the shared workflow runs the checks")
     found += runner_violations(job)
-    if as_dict(job.get("secrets")) not in (GEMINI, GEMINI | GATEWAY_URL, GEMINI | GATEWAY_URL | GATEWAY_KEY):
+    secrets = as_dict(job.get("secrets"))
+    gateway = {name: value for name, value in secrets.items() if (name, value) not in GEMINI.items()}
+    if gateway not in ({}, GATEWAY_URL, GATEWAY_URL | GATEWAY_KEY):
         found.append(SECRETS_MESSAGE)
     return found
 

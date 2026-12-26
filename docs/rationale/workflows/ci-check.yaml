@@ -1,5 +1,5 @@
 purpose: >-
-  Run all applicable Please Behave checks, and the reviews where wanted, for a repository at the check
+  Run all applicable Please Behave checks for a repository at the check
   point in one uniform sequence, so that every repository is verified the same way in a neutral environment.
 problem: >-
   If every repository spells out the sequence itself, the order of installing the tools, fetching the
@@ -17,7 +17,7 @@ principles:
   - principle: frugality
     how: Read-only repository access, no persisted credentials and a time limit of 30 minutes.
   - principle: safety
-    how: The key of the model API reaches the governor step only, and an absent key leaves the reviews unable to run instead of failing the job.
+    how: No review runs at check, so the job needs no model API key.
 flow:
   - job: check
     why: >-
@@ -32,19 +32,19 @@ decisions:
       A trigger input. The trigger belongs to the event of the caller, so it cannot be an input.
   - decision: This workflow is for public repositories, and private repositories have their own, ci-check-private.yml.
     why: >-
-      The two differ in what they cost: public repositories run the reviews and may use up to 30 minutes, private ones
-      run the checks only within 5 minutes. Fixing both in the workflow keeps them out of every caller.
+      The two differ in what they cost: public repositories may use up to 30 minutes, private ones
+      5 minutes. Fixing the limit in the workflow keeps it out of every caller.
     rejected: >-
-      Inputs for the timeout and for skipping the reviews. They would be visible and changeable in every repository,
+      An input for the timeout. It would be visible and changeable in every repository,
       although the cost policy is the same for all of them.
   - decision: The runner is an input with ubuntu-26.04 as its default, and no timeout is exposed.
     why: >-
       A runner such as macOS is a real difference between repositories. Renovate keeps the input current in the
       callers and the default here. A timeout is only a safety net and is the same everywhere.
-  - decision: The key of the model API is an optional secret that is always passed.
+  - decision: The secret GEMINI_API_KEY stays declared without effect.
     why: >-
-      Without the key the reviews cannot run, which the governor reports itself, so a missing key must not break
-      the shared sequence.
+      GitHub refuses a call that passes an undeclared secret, so removing it would break callers that still
+      pass it. The reviews run at Git hooks and take the key from there.
   - decision: Preparation of the environment belongs in the mise setup task, and a generic env input covers variables.
     why: >-
       Installing dependencies and tools is what the setup task is for and it runs before the checks everywhere.
@@ -93,7 +93,7 @@ permissions:
   contents: Checkout needs read access to the calling repository.
   id-token: Write lets the check job obtain a GitHub OIDC token for attestation delivery.
 callers: >-
-  A calling repository calls it from a job named check, passes the key of the model API explicitly and, when it
+  A calling repository calls it from a job named check and, when it
   needs to, sets the runner and the environment. It grants the job ID token write and passes the gateway URL for
   delivery, with a key for API-key authentication. Public repositories run it on push to main and on pull requests,
   private ones call ci-check-private.yml on pull requests only.

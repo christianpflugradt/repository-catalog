@@ -106,7 +106,6 @@ jobs:
           install: 'false'
           sync: 'true'
           execution-point: check
-          checks-only: 'true'
           summary: 'false'
         env:
           GITHUB_TOKEN: ${{ github.token }}

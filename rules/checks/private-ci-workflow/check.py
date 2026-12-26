@@ -1,4 +1,4 @@
-"""Require the lean CI workflow for private repositories: pull requests only, calling the shared CI workflow without reviews."""
+"""Require the lean CI workflow for private repositories: pull requests only, calling the shared CI workflow."""
 
 import json
 import re
@@ -141,7 +141,7 @@ CHECK = ".github/workflows/ci-check-private.yml"
 GATEWAY_URL = {"GATEWAY_URL": "${{ secrets.GATEWAY_URL }}"}
 GATEWAY_KEY = {"GATEWAY_KEY": "${{ secrets.GATEWAY_KEY }}"}
 SECRETS_SCOPE = "job check may pass only GATEWAY_URL and, with the URL, GATEWAY_KEY as the secrets of the same name,"
-SECRETS_REASON = "because the reviews stay out of private CI"
+SECRETS_REASON = "because no review runs in CI"
 
 
 def governed(job: dict[str, object], path: str) -> bool:
@@ -150,7 +150,7 @@ def governed(job: dict[str, object], path: str) -> bool:
 
 
 def check_violations(job: dict[str, object]) -> list[str]:
-    """The caller job only calls the shared workflow, which runs no reviews, and hands over at most the gateway secrets."""
+    """The caller job only calls the shared workflow and hands over at most the gateway secrets."""
     found: list[str] = []
     if not governed(job, CHECK):
         found.append(f"job check must use the shared workflow {CHECK} pinned to a full commit SHA")

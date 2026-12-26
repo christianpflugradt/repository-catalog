@@ -17,8 +17,7 @@ and adds to `repository-conventions`. Why each rule and the set exist is recorde
   - A job `check` that calls the shared workflow `ci-check-private.yml` pinned to a full commit SHA with no
     steps of its own. Follow [Gateway authentication](repository-conventions.md#gateway-authentication)
     for the job permissions and optional attestation delivery. Only runs with `GATEWAY_URL` can publish.
-    A failed delivery leaves the verdict intact. The workflow runs the checks without reviews, because reviews are
-    advisory and call a paid model API, and limits the job to 5 minutes. An input `runner`, if set, names a versioned runner such
+    A failed delivery leaves the verdict intact. The workflow limits the job to 5 minutes. An input `runner`, if set, names a versioned runner such
     as `ubuntu-26.04` (default) or the label `self-hosted` for the owner's own runner, which uses no allowance,
     and no job uses `strategy.matrix`. A versioned label instead of
     `ubuntu-latest` keeps runner changes reviewable: Renovate proposes new runner versions as PRs,

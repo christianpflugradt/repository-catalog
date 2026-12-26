@@ -106,7 +106,7 @@ the Gemini operations themselves still require network access.
 The Gemini adapters accept adapter protocol version `1` and return it in the
 response; no additional adapter call is made for version negotiation.
 
-The wording and `AGENTS.md` quality Reviews are advisory; its FAIL and ERROR results remain visible without
+The wording and `AGENTS.md` quality Reviews are advisory; their FAIL and ERROR results remain visible without
 blocking commits. Deterministic checks are blocking. Security and license checks
 inspect the working tree at `check` and `HEAD` at `pre-push`, without Git history
 or every pushed ref. Technical failures never establish PASS.
@@ -145,5 +145,5 @@ what it selected. Documentation-only pushes select no tests. The full suite runs
 at `check`, when the push context is unavailable or incomplete, or when a changed
 path can affect tests beyond a known scope.
 The report groups all output for each failing file and lists the five slowest files.
-Git hooks and the `CI` workflow are the validation gates. The CI workflow needs the `GEMINI_API_KEY` repository secret for the advisory
-Reviews. See [AGENTS.md](AGENTS.md) for change boundaries and agent guidance.
+Git hooks and the `CI` workflow are the validation gates. The advisory Reviews run only in
+the hooks and need `GEMINI_API_KEY` in the environment. See [AGENTS.md](AGENTS.md) for change boundaries and agent guidance.

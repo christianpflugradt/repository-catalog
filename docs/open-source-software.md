@@ -43,10 +43,10 @@ ERROR (2).
 - `ci-workflow` requires `.github/workflows/ci.yml` to follow the shared structure:
   - `name: CI`, triggered by `push` to `main` and by `pull_request`; further triggers are allowed.
   - Top-level `permissions` are exactly `contents: read`.
-  - A job with the id `check` that calls the shared workflow `ci-check.yml`, pinned to a full commit SHA, and hands over
-    `GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}`. Follow [Gateway authentication](repository-conventions.md#gateway-authentication)
+  - A job with the id `check` that calls the shared workflow `ci-check.yml`, pinned to a full commit SHA. It may
+    still pass `GEMINI_API_KEY`, which has no effect. Follow [Gateway authentication](repository-conventions.md#gateway-authentication)
     for the job permissions and optional attestation delivery. Only runs on `main` with `GATEWAY_URL` are attested.
-    A failed delivery leaves the verdict intact. The caller defines no steps of its own. The shared workflow runs the reviews and limits the job to 30 minutes.
+    A failed delivery leaves the verdict intact. The caller defines no steps of its own. The shared workflow limits the job to 30 minutes.
     The shared workflow checks out, installs the tools with `jdx/mise-action`, runs `mise run setup`, runs Please Behave at
     `check` and uploads the report; a repository that needs preparation, such as environment variables, does it in its mise
     tasks or passes them as the input `env` (`NAME=value` per line). The input `runner` (default `ubuntu-26.04`) may be set,

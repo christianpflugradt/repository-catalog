@@ -1,5 +1,5 @@
 purpose: >-
-  Run the Please Behave checks, without the reviews, for a private repository at the check point in one uniform
+  Run the Please Behave checks for a private repository at the check point in one uniform
   sequence, within a few minutes, so that the free Actions allowance of private repositories lasts.
 problem: >-
   If every repository spells out the sequence itself, the order of installing the tools, fetching the
@@ -15,21 +15,21 @@ principles:
   - principle: reproducibility
     how: The tools come from the pinned mise configuration and the governor installed with them runs the checks.
   - principle: frugality
-    how: Read-only repository access, no persisted credentials, no reviews and a limit of 5 minutes.
+    how: Read-only repository access, no persisted credentials and a limit of 5 minutes.
   - principle: safety
-    how: Only gateway secrets can be passed. The job needs no model API key.
+    how: Only gateway secrets can be passed. No review runs at check, so the job needs no model API key.
 flow:
   - job: check
     why: >-
       A single job, because the check point is one governed run. Its name is what release readiness requires,
       prefixed with the name of the calling job.
 decisions:
-  - decision: It is the private counterpart of ci-check.yml and shares its sequence, but runs no reviews and takes 5 minutes at most.
+  - decision: It is the private counterpart of ci-check.yml and shares its sequence, but takes 5 minutes at most.
     why: >-
-      Reviews call a paid model API, and the free allowance of private repositories is limited. Fixing the timeout and the
-      missing reviews in the workflow keeps the cost policy out of every caller and out of reach of a single repository.
+      The free allowance of private repositories is limited. Fixing the timeout in the workflow keeps the cost policy
+      out of every caller and out of reach of a single repository.
     rejected: >-
-      Inputs on ci-check.yml for the timeout and the reviews. They would be visible and changeable in every repository.
+      An input on ci-check.yml for the timeout. It would be visible and changeable in every repository.
   - decision: The sequence is shared; the triggers and concurrency stay in the calling workflow.
     why: >-
       Private repositories run CI on pull requests only and cancel superseded runs. A called workflow cannot set its

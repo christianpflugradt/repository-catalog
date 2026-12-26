@@ -41,7 +41,7 @@ on:
         default: false
     secrets:
       GEMINI_API_KEY:
-        description: Key of the model API that the reviews use; without it the reviews cannot run
+        description: Without effect, because no review runs at check. Callers may still pass it.
         required: false
       GATEWAY_URL:
         description: Origin of the gateway that receives the attestation; without it, and on every ref but main, nothing is published
@@ -208,7 +208,6 @@ jobs:
           gateway-url: ${{ github.ref == 'refs/heads/main' && secrets.GATEWAY_URL || '' }}
         env:
           PLEASE_COCKPIT_URL: ${{ inputs.cockpit-links && vars.PLEASE_COCKPIT_URL || '' }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PLEASE_GATEWAY_KEY: ${{ github.ref == 'refs/heads/main' && secrets.GATEWAY_KEY || '' }}
           GITHUB_TOKEN: ${{ github.token }}
       - name: Save Cargo target directories

@@ -200,7 +200,6 @@ jobs:
           install: 'false'
           sync: 'true'
           execution-point: check
-          checks-only: 'true'
           summary: 'true'
           cockpit-links: ${{ inputs.cockpit-links }}
           gateway-url: ${{ github.ref == 'refs/heads/main' && secrets.GATEWAY_URL || '' }}

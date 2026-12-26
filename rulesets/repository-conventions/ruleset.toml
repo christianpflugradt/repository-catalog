@@ -2,7 +2,7 @@ kind = "please-behave/rule-set"
 format = 2
 
 id = "repository-conventions"
-version = "3.26"
+version = "3.27"
 name = "Baseline"
 description = "Lightweight repository conventions for local commits and CI"
 run_at = ["pre-commit", "check"]
@@ -21,5 +21,5 @@ rules = [
   { id = "rules/checks/todo-tracking", run_at = ["pre-push", "check"] },
   { id = "rules/checks/commit-message", run_at = ["commit-msg"] },
   { id = "rules/reviews/commit-message-quality", run_at = ["commit-msg"] },
-  { id = "rules/reviews/agents-quality", run_at = ["check"] },
+  { id = "rules/reviews/agents-quality", run_at = ["pre-push"] },
 ]

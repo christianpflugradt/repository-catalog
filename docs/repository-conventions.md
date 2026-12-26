@@ -4,7 +4,7 @@ The `rulesets/repository-conventions` set runs at `pre-commit` and `check`.
 The `duplicate-source`, `rule-versions` and `rule-knowledge-schema` Checks also run at
 `pre-push`. The `todo-tracking` and `rule-registration-workflow` Checks run at `pre-push`
 and `check`, the two commit message Rules run at `commit-msg` and the advisory
-`AGENTS.md` Review runs at `check` only. It requires
+`AGENTS.md` Review runs at `pre-push` only. It requires
 Please Behave 0.8.0 or later. It contains the `agents-size`, `editorconfig`, `mise-baseline`, `mise-setup`, `renovate-baseline`, `rule-commands`, `rule-knowledge-schema`, `rule-versions`, `todo-tracking` and `workflow-syntax` Checks, a deterministic
 commit syntax Check, an advisory wording Review and an advisory `AGENTS.md` quality Review.
 
@@ -441,7 +441,7 @@ When the Check blocks, shorten `AGENTS.md` instead of raising the limit.
 ## AGENTS.md quality
 
 The bundle requires a root `AGENTS.md`: the review names it as context, so `please sync` fails
-without it. The advisory `agents-quality` Review runs only at `check` and only when `AGENTS.md` changed
+without it. The advisory `agents-quality` Review runs only at `pre-push` and only when `AGENTS.md` changed
 (`review.trigger`), so an unchanged file never causes a model call. It supplies the whole
 file once, as context (`include_content = false`), sends no change set and evaluates it against the rubric embedded in the
 [prompt](../rules/reviews/agents-quality/prompt.md): contradictions, ambiguous precedence,

@@ -29,10 +29,12 @@ class CiWorkflowTests(unittest.TestCase):
             "uses": f"christianpflugradt/repository-catalog/.github/workflows/ci-check.yml@{'a' * 40}",
             "permissions": {"contents": "read", "id-token": "write"},
         }
-        for secrets in (gemini, gemini | url, gemini | url | key):
+        for secrets in ({}, url, url | key, gemini, gemini | url, gemini | url | key):
             with self.subTest(secrets=secrets):
                 self.assertEqual(mod.check_violations(job | {"secrets": secrets}), [])
-        self.assertTrue(mod.check_violations(job | {"secrets": gemini | key}))
+        for secrets in (key, gemini | key, {"GEMINI_API_KEY": "literal"}, {"OTHER": "${{ secrets.OTHER }}"}):
+            with self.subTest(secrets=secrets):
+                self.assertTrue(mod.check_violations(job | {"secrets": secrets}))
 
 
 if __name__ == "__main__":
