@@ -24,7 +24,7 @@ runs:
         suffix=$(printf '%s' "$CONTEXT" | tr -c 'A-Za-z0-9._\n-' '-')
         echo "suffix=${suffix:+-$suffix}" >> "$GITHUB_OUTPUT"
     - name: Verify the repository at the release point
-      uses: please-behave/action@d4c058d4924dafe96f8b7b1bca11813ce9f6b500 # v2.5.1
+      uses: please-behave/action@b2622aa8ae062c61d0ff8d505ff6b7f976394b55 # v3.0.0
       with:
         install: 'false'
         sync: 'true'
