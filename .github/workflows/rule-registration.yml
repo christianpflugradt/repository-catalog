@@ -39,7 +39,7 @@ jobs:
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           experimental: true
-          version: 2026.12.12
+          version: 2026.12.13
       - name: Trust the shared governance repositories
         if: ${{ !inputs.register-only }}
         run: |
@@ -90,7 +90,7 @@ jobs:
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           experimental: true
-          version: 2026.12.12
+          version: 2026.12.13
       - name: Fetch locked dependencies
         if: ${{ !inputs.register-only }}
         run: mise run setup
