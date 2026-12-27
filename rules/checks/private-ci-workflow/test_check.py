@@ -84,6 +84,23 @@ class PrivateCiWorkflowTests(unittest.TestCase):
     def test_matrix_fails(self) -> None:
         self.assertTrue(changed(lambda d: section(d, "jobs", "check").update(strategy={"matrix": {"os": ["a"]}})))
 
+    def test_own_runner_needs_no_savings(self) -> None:
+        def comfortable(d: dict[str, object]) -> None:
+            _ = d.pop("concurrency")
+            section(d, "on").update(push=None, schedule=[{"cron": "0 3 * * *"}])
+            section(d, "jobs", "check").update({"with": {"runner": "self-hosted"}, "strategy": {"matrix": {"part": ["a", "b"]}}})
+
+        self.assertEqual(changed(comfortable), [])
+
+    def test_own_runner_keeps_the_structure(self) -> None:
+        def own(d: dict[str, object]) -> dict[str, object]:
+            section(d, "jobs", "check").update({"with": {"runner": "self-hosted"}})
+            return d
+
+        self.assertTrue(changed(lambda d: own(d).update(permissions={"contents": "write"})))
+        self.assertTrue(changed(lambda d: own(d).update(on={"push": None})))
+        self.assertTrue(changed(lambda d: section(own(d), "jobs", "check").update(steps=[{"run": "true"}])))
+
 
 if __name__ == "__main__":
     _ = unittest.main()

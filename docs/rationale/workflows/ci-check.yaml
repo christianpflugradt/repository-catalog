@@ -33,7 +33,7 @@ decisions:
   - decision: This workflow is for public repositories, and private repositories have their own, ci-check-private.yml.
     why: >-
       The two differ in what they cost: public repositories may use up to 30 minutes, private ones
-      5 minutes. Fixing the limit in the workflow keeps it out of every caller.
+      5 minutes, or 20 on the owner's own runner. Fixing the limit in the workflow keeps it out of every caller.
     rejected: >-
       An input for the timeout. It would be visible and changeable in every repository,
       although the cost policy is the same for all of them.

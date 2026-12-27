@@ -60,7 +60,7 @@ jobs:
       contents: read
       id-token: write
     runs-on: ${{ inputs.runner }}
-    timeout-minutes: 5
+    timeout-minutes: ${{ inputs.runner == 'self-hosted' && 20 || 5 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

@@ -1,4 +1,4 @@
-"""Require the lean CI workflow for private repositories: pull requests only, calling the shared CI workflow."""
+"""Require the shared CI workflow for private repositories, and a lean one where it uses minutes of the allowance."""
 
 import json
 import re
@@ -134,7 +134,8 @@ def run(argv: list[str], name: str, violations: Callable[[dict[str, object]], li
     return 1 if found else 0
 
 
-RUNNER = re.compile(r"(?:ubuntu|macos|windows)-\d+(?:\.\d+)*|self-hosted")
+OWN_RUNNER = "self-hosted"
+RUNNER = re.compile(rf"(?:ubuntu|macos|windows)-\d+(?:\.\d+)*|{OWN_RUNNER}")
 EVENTS = {"pull_request", "push", "workflow_dispatch"}
 GOVERNANCE = "christianpflugradt/repository-catalog"
 CHECK = ".github/workflows/ci-check-private.yml"
@@ -161,21 +162,27 @@ def check_violations(job: dict[str, object]) -> list[str]:
         found.append(f"input runner must name a versioned runner such as ubuntu-26.04 or self-hosted, not {inputs['runner']!r}")
     if as_dict(job.get("secrets")) not in ({}, GATEWAY_URL, GATEWAY_URL | GATEWAY_KEY):
         found.append(f"{SECRETS_SCOPE} {SECRETS_REASON}")
-    if "matrix" in as_dict(job.get("strategy")):
-        found.append("job check must not use a matrix")
     return found
 
 
-def trigger_violations(document: dict[str, object]) -> list[str]:
+def uses_minutes(job: dict[str, object]) -> bool:
+    """False on the owner's own runner, which uses nothing of the monthly allowance."""
+    return as_dict(job.get("with")).get("runner") != OWN_RUNNER
+
+
+def usage_violations(document: dict[str, object], job: dict[str, object]) -> list[str]:
+    """What keeps the usage low: few triggers, no superseded runs and no matrix."""
     found: list[str] = []
     events = triggers(document)
-    if "pull_request" not in events:
-        found.append("must run on pull_request")
     extra = sorted(set(events) - EVENTS)
     if extra:
         found.append(f"may only run on pull_request, push to main and workflow_dispatch, not on {', '.join(extra)}")
     if "push" in events and as_list(as_dict(events["push"]).get("branches")) != ["main"]:
         found.append("push must be limited to branches: [main]")
+    if flag(as_dict(document.get("concurrency")).get("cancel-in-progress")) != "true":
+        found.append("requires concurrency with cancel-in-progress: true")
+    if "matrix" in as_dict(job.get("strategy")):
+        found.append("job check must not use a matrix")
     return found
 
 
@@ -183,14 +190,15 @@ def violations(document: dict[str, object]) -> list[str]:
     found: list[str] = []
     if document.get("name") != "CI":
         found.append('name must be "CI"')
-    found += trigger_violations(document)
-    if flag(as_dict(document.get("concurrency")).get("cancel-in-progress")) != "true":
-        found.append("requires concurrency with cancel-in-progress: true")
+    if "pull_request" not in triggers(document):
+        found.append("must run on pull_request")
     job = jobs(document).get("check")
     if job is None:
         found.append("job check is missing")
     else:
         found += check_violations(job)
+    if job is None or uses_minutes(job):
+        found += usage_violations(document, job or {})
     return found + common(document)
 
 

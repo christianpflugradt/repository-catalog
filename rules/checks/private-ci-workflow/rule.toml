@@ -2,9 +2,9 @@ kind = "please-behave/rule"
 format = 2
 
 id = "private-ci-workflow"
-version = "1.5"
+version = "1.6"
 name = "Private CI workflow"
-description = "The CI workflow runs on pull requests only and calls the shared CI workflow"
+description = "The CI workflow calls the shared CI workflow and saves minutes unless it runs on the owner's runner"
 
 [check]
 command = "python3 @rule/check.py @context"

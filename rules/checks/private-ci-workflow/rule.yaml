@@ -1,28 +1,31 @@
 purpose: >-
-  Give private repositories a lean CI that runs on pull requests and on main and bounds the Actions minutes it can use.
+  Give private repositories the shared CI, and bound the Actions minutes it can use where it runs on GitHub's runners.
 problem: >-
   Private repositories share a monthly allowance of free Actions minutes. A CI that
   runs on every branch or on triggers beyond pull requests and main pays for checks
   nobody needs. The state of main must still be checked and attested, because it is
   what counts. Unbounded jobs, matrices and superseded runs consume further minutes. Once the
-  allowance is used up, pull requests of dependency updates remain without a check.
+  allowance is used up, pull requests of dependency updates remain without a check. The owner's own runner
+  uses none of it, so the same limits would only cost comfort there.
 value: >-
   Every private repository has a CI for pull requests and for main and stays predictably within
-  the free allowance.
+  the free allowance. On the owner's own runner every run is finished.
 conditions:
-  - statement: .github/workflows/ci.yml is named CI and runs on pull requests and on push to the branch main only, optionally on manual dispatch, never on another branch, schedule or any other event.
+  - statement: .github/workflows/ci.yml is named CI and runs on pull requests.
+    rationale: A change is checked before it is merged.
+  - statement: Unless it runs on the owner's own runner, it runs beyond pull requests only on push to the branch main and on manual dispatch, never on another branch, schedule or any other event.
     rationale: The state of main is checked and attested; runs on other branches or events would only consume minutes.
   - statement: Top-level permissions are exactly contents read.
     rationale: Checking needs no write access.
-  - statement: Concurrency cancels runs in progress.
-    rationale: A pull request superseded by a force push must not keep billing minutes for old runs.
-  - statement: A job check calls the shared workflow ci-check-private.yml pinned to a full commit SHA, with no steps of its own and only optional gateway secrets. It may pass GATEWAY_URL with or without GATEWAY_KEY. The shared workflow limits the job to 5 minutes.
+  - statement: Unless it runs on the owner's own runner, concurrency cancels runs in progress and the job uses no matrix.
+    rationale: A pull request superseded by a force push must not keep billing minutes for old runs, and a matrix multiplies the usage. On the owner's runner a run may wait and be finished.
+  - statement: A job check calls the shared workflow ci-check-private.yml pinned to a full commit SHA, with no steps of its own and only optional gateway secrets. It may pass GATEWAY_URL with or without GATEWAY_KEY. The shared workflow limits the job to 5 minutes, and to 20 on the owner's own runner.
     rationale: The sequence of the checks exists once, together with its timeout. No review runs at check, so the job needs no key of a model API.
-  - statement: An input runner, if set, names a versioned runner or the label self-hosted, and no job uses a matrix.
-    rationale: A fixed version makes runner changes reviewable, since Renovate proposes new versions. The label self-hosted names the owner's own runner, which uses no allowance and has no version. A matrix multiplies the usage.
+  - statement: An input runner, if set, names a versioned runner or the label self-hosted.
+    rationale: A fixed version makes runner changes reviewable, since Renovate proposes new versions. The label self-hosted names the owner's own runner, which uses no allowance and has no version. Only this label counts as the owner's own runner.
 success_criteria:
   - A deviating structure fails and the message names the violated part.
-  - Triggers beyond pull request, push to main and dispatch, additional jobs and the runner version are free and never cause a FAIL.
+  - Additional jobs and the runner version are free and never cause a FAIL, and on the owner's own runner neither do further triggers, a matrix or missing concurrency.
   - A missing tool or invalid YAML is an ERROR.
 out_of_scope:
   - description: Whether the allowance suffices, because billing is not visible to the Rule.
@@ -34,7 +37,7 @@ out_of_scope:
 limitations:
   - Only the structure is verified, not the actual usage; only the account's spending limit protects against exceeding the allowance.
 placement: >-
-  The restriction is the same for all private repositories. The timeout of the check
-  is set once in the shared workflow, to 5 minutes.
+  The restriction is the same for all private repositories that use the allowance. The timeout of the check
+  is set once in the shared workflow, for both kinds of runner.
 references:
   - docs/private-repositories.md

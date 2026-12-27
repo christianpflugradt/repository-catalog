@@ -1,6 +1,6 @@
 purpose: >-
   Run the Please Behave checks for a private repository at the check point in one uniform
-  sequence, within a few minutes, so that the free Actions allowance of private repositories lasts.
+  sequence, within a few minutes where it uses the free Actions allowance of private repositories, so that it lasts.
 problem: >-
   If every repository spells out the sequence itself, the order of installing the tools, fetching the
   dependencies and running the checks, the handling of the report and the secrets drift apart, and a change
@@ -15,7 +15,7 @@ principles:
   - principle: reproducibility
     how: The tools come from the pinned mise configuration and the governor installed with them runs the checks.
   - principle: frugality
-    how: Read-only repository access, no persisted credentials and a limit of 5 minutes.
+    how: Read-only repository access, no persisted credentials and a limit of 5 minutes, or 20 on the owner's own runner.
   - principle: safety
     how: Only gateway secrets can be passed. No review runs at check, so the job needs no model API key.
 flow:
@@ -24,15 +24,16 @@ flow:
       A single job, because the check point is one governed run. Its name is what release readiness requires,
       prefixed with the name of the calling job.
 decisions:
-  - decision: It is the private counterpart of ci-check.yml and shares its sequence, but takes 5 minutes at most.
+  - decision: It is the private counterpart of ci-check.yml and shares its sequence, but takes 5 minutes at most on GitHub's runners and 20 on the owner's own.
     why: >-
-      The free allowance of private repositories is limited. Fixing the timeout in the workflow keeps the cost policy
+      The free allowance of private repositories is limited. The owner's own runner uses none of it, but is slower and
+      may be busy, so it gets more time. Fixing the timeout in the workflow keeps the cost policy
       out of every caller and out of reach of a single repository.
     rejected: >-
       An input on ci-check.yml for the timeout. It would be visible and changeable in every repository.
   - decision: The sequence is shared; the triggers and concurrency stay in the calling workflow.
     why: >-
-      Private repositories run CI on pull requests only and cancel superseded runs. A called workflow cannot set its
+      Private repositories run CI on pull requests and on main, and cancel superseded runs where they cost minutes. A called workflow cannot set its
       own triggers, so each repository states them in its shell.
   - decision: The runner is an input with ubuntu-26.04 as its default.
     why: A versioned runner that Renovate keeps current in the callers and the default here makes runner changes reviewable.
@@ -57,12 +58,12 @@ out_of_scope:
     owner: the rules and rule sets
 limitations:
   - A repository that needs a display server or system packages before its checks handles them in its mise tasks, since the shared job has no extra steps.
-  - The timeout of 5 minutes is the same for every private repository, so a repository whose checks take longer needs this workflow changed first.
+  - The two timeouts are the same for every private repository, so a repository whose checks take longer needs this workflow changed first.
 placement: >-
   Every private repository needs exactly this job, so a divergent copy would be a gap in one place and is shared.
   Triggers differ between public and private repositories and stay in the repository.
 revisit_when:
-  - A private repository regularly needs more than 5 minutes.
+  - A private repository regularly needs more than 5 minutes, or 20 on the owner's own runner.
   - A requirement would need another input; it is first weighed, and unless it is a real edge case it is solved here once.
 inputs:
   runner: >-
@@ -80,8 +81,8 @@ permissions:
   contents: Checkout needs read access to the calling repository.
   id-token: Write lets the check job obtain a GitHub OIDC token for attestation delivery.
 callers: >-
-  A private repository calls it from a job named check on pull requests, with concurrency that cancels superseded runs,
-  and, when it needs to, sets the runner and the environment. It grants the job ID token write and passes the
+  A private repository calls it from a job named check on pull requests, with concurrency that cancels superseded runs
+  unless it uses the owner's own runner, and, when it needs to, sets the runner and the environment. It grants the job ID token write and passes the
   gateway URL for delivery, with a key for API-key authentication.
 references:
   - docs/private-repositories.md
