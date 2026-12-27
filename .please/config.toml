@@ -5,6 +5,7 @@ project = "Please Behave Governance"
 
 [publish]
 run_at = ["pre-commit", "commit-msg", "pre-push"]
+retry_seconds = 60
 
 [[imports]]
 git = "https://github.com/christianpflugradt/repository-catalog.git"
