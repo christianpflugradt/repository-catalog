@@ -11,6 +11,10 @@ on:
         description: Pattern of the artifact names that hold the metric files of the collect jobs
         type: string
         default: '*-metrics'
+      runner:
+        description: The runner image that sends the statistics
+        type: string
+        default: ubuntu-26.04
     secrets:
       STATISTICS_TOKEN:
         description: Token that may dispatch events to the receiving repository
@@ -23,7 +27,7 @@ jobs:
   publish:
     name: Publish statistics
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-26.04
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 10
     steps:
       - name: Download metrics

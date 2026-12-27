@@ -68,7 +68,8 @@ ERROR (2).
     job that uses the secret. The repository keeps its own token; the shared workflow sends the payload to `badges-and-stuff`.
   - Every `actions/checkout` sets `persist-credentials: false`, and every job sets `timeout-minutes`.
 
-  What the collect jobs calculate, the scripts they call and runners are the repository's own. The rule
+  What the collect jobs calculate, the scripts they call and runners are the repository's own. The input `runner` of the
+  shared workflow, by default `ubuntu-26.04`, names the runner that sends the statistics. The rule
   checks structure only. It needs `yq` (v4) on `PATH` and Python 3.9+, and a missing tool or invalid YAML returns ERROR.
 
 Requirements: Git, and Python 3.9+ for `github-metadata`, `ci-workflow` and `statistics-workflow`, plus the tools named above.

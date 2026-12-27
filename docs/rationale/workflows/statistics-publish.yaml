@@ -33,7 +33,7 @@ decisions:
       configuration language of its own.
   - decision: It is a reusable workflow and not an action.
     why: >-
-      The job is identical for every repository, including its runner, timeout and permissions, so one call
+      The job is identical for every repository, including its timeout and permissions, so one call
       replaces the whole job.
     rejected: >-
       A composite action. Every repository would still repeat the job around it.
@@ -48,6 +48,13 @@ decisions:
     why: >-
       Repositories with several collect jobs upload one artifact per job, and the pattern merges them into
       one payload without the caller listing them.
+  - decision: The runner is an input that defaults to the versioned image.
+    why: >-
+      A private repository whose monthly minutes are used up can send its statistics on the owner's own
+      runner, as it already runs its checks there.
+    rejected: >-
+      A fixed runner. The collect jobs could move to the owner's runner, but the statistics would still
+      not arrive.
 out_of_scope:
   - description: Calculating the metrics and uploading them as artifacts.
     owner: the collect jobs of the repository
@@ -67,6 +74,9 @@ inputs:
   metrics-pattern: >-
     Selects the metric artifacts. The default is the standard suffix, and a repository with other names
     adapts it.
+  runner: >-
+    Names the runner image. A repository sets self-hosted to use the owner's own runner, which needs
+    jq and the GitHub CLI.
 permissions:
   contents: Read, which is all the job needs; the artifacts of the run need no extra permission.
 callers: >-
