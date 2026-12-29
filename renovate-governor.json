@@ -99,6 +99,11 @@
   ],
   "packageRules": [
     {
+      "description": "Hold npm updates as long as lock file maintenance does, instead of the three days of config:best-practices.",
+      "matchDatasources": ["npm"],
+      "minimumReleaseAge": "7 days"
+    },
+    {
       "description": "Governance actions are tracked by the custom manager, not by the inherited GitHub Actions manager.",
       "matchManagers": ["github-actions"],
       "matchPackageNames": ["christianpflugradt/repository-catalog/**"],

@@ -14,7 +14,7 @@ Renovate opens PRs for newer stable
 governors, including major versions, and auto-merges after checks pass. These
 updates have no minimum release age; prereleases remain excluded. The preset
 uses Renovate-managed PR auto-merge, requires passing checks and leaves ordinary
-dependency cooldowns to each project. Updates occur on Renovate's runs, so this
+dependency cooldowns to each project, except for [npm](#npm-release-age). Updates occur on Renovate's runs, so this
 does not promise an instantaneous update when a release is published.
 
 The preset treats the `please-behave/action` GitHub Action like the governor: Renovate opens
@@ -87,6 +87,17 @@ hand-moved pin is the way out: in one commit, move all self-import `ref` values 
 repository to a commit already pushed to `main` that contains the Rule change, together
 with the fix that makes `main` green, and let the hooks pass. The why-rules pins stay
 untouched, and Renovate continues from the moved pins.
+
+## npm release age
+
+The preset sets `minimumReleaseAge: 7 days` for the npm datasource. `config:best-practices` lets
+npm updates through after three days, while lock file maintenance runs `npm install --before` with
+the repository's top-level `minimumReleaseAge`. With a direct dependency younger than that date,
+npm can resolve endlessly until Renovate's execution timeout aborts the repository.
+
+A repository with a top-level cooldown longer than seven days needs the same value in an npm package
+rule of its own. A [vulnerability fix](#vulnerability-fixes) skips the cooldown and can still run
+into this until it is old enough.
 
 ## Vulnerability fixes
 
