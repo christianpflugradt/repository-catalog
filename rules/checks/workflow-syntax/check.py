@@ -1,9 +1,9 @@
-"""Lint the GitHub workflows with jactionlint when the repository tracks any."""
+"""Lint the GitHub workflows with arbitre when the repository tracks any."""
 
 import subprocess
 import sys
 
-JACTIONLINT = ["jactionlint", "--profile", "correctness"]
+ARBITRE = ["arbitre", "--profile", "correctness"]
 
 
 def main() -> int:
@@ -11,9 +11,9 @@ def main() -> int:
     if not any(path.endswith((b".yml", b".yaml")) for path in result.stdout.split(b"\0")):
         print("No tracked workflows")
         return 0
-    result = subprocess.run(JACTIONLINT, check=False)
+    result = subprocess.run(ARBITRE, check=False)
     if result.returncode not in {0, 1}:
-        raise RuntimeError(f"jactionlint exited {result.returncode}")
+        raise RuntimeError(f"arbitre exited {result.returncode}")
     return result.returncode
 
 

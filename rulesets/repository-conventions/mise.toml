@@ -3,6 +3,6 @@
 "npm:jscpd" = "5.4.4"
 node = "26.15.1"
 "github:jdx/arbitre" = "3.0.0"
-# jactionlint runs ShellCheck on workflow run blocks when it is on the PATH. Keep the version of rulesets/shell/mise.toml.
+# arbitre runs ShellCheck on workflow run blocks when it is on the PATH. Keep the version of rulesets/shell/mise.toml.
 shellcheck = "0.12.0"
 yq = "4.55.1"

@@ -1,13 +1,13 @@
 # Shared mise tools
 
-The Rules of a ruleset run external tools such as `jactionlint`, ShellCheck, `shfmt`, `yq` and
+The Rules of a ruleset run external tools such as `arbitre`, ShellCheck, `shfmt`, `yq` and
 `gitleaks`. Each ruleset that needs tools ships them as `rulesets/<ruleset>/mise.toml`, so a
 repository gets the tools its Rules require together with the Rules, and a Rule that needs a new
 tool or version can never reach a repository without it.
 
 | Ruleset | Tools |
 | --- | --- |
-| `repository-conventions` | `jactionlint`, `shellcheck`, `yq`, `npm:jscpd`, `node` |
+| `repository-conventions` | `arbitre`, `shellcheck`, `yq`, `npm:jscpd`, `node` |
 | `security` | `gitleaks`, `yq` |
 | `open-source-software` | `yq` |
 | `private-repositories` | `yq` |
@@ -19,7 +19,7 @@ tool or version can never reach a repository without it.
 | `kotlin` | `aqua:ast-grep/ast-grep` |
 
 `shellcheck` is listed in both `repository-conventions` and `shell`, at the same version.
-`jactionlint` runs ShellCheck on the `run:` blocks of workflows when `shellcheck` is on the
+`arbitre` runs ShellCheck on the `run:` blocks of workflows when `shellcheck` is on the
 `PATH`, so the baseline must keep providing it for repositories without shell scripts. mise
 merges equal entries of several included files. Renovate's mise manager updates the dependency by
 name, so one change should move both files. Keep the versions equal. The same applies to ast-grep

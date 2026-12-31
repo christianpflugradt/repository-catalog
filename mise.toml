@@ -13,6 +13,8 @@ include = [
 python = "3.15.3"
 node = "26.15.1"
 rust = { version = "1.101.0", components = "clippy,rustfmt" }
+# Temporary: the pinned workflow-syntax Rule still runs jactionlint. Remove once the Rule pin runs arbitre.
+"github:jdx/jactionlint" = "2.7.2"
 
 [tasks.setup]
 description = "Install the locked release action dependencies"

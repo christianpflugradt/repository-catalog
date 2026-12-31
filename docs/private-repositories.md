@@ -20,7 +20,7 @@ and adds to `repository-conventions`. Why each rule and the set exist is recorde
     as `ubuntu-26.04` (default) or the label `self-hosted` for the owner's own runner, which uses no allowance.
     A versioned label instead of
     `ubuntu-latest` keeps runner changes reviewable: Renovate proposes new runner versions as PRs,
-    including the `runner` input of a calling job. Do not move to a runner that `jactionlint` does
+    including the `runner` input of a calling job. Do not move to a runner that `arbitre` does
     not know yet; the `workflow-syntax` check of `repository-conventions` fails such a PR on purpose.
   - The check needs `yq` (v4) and Python 3.9+.
 

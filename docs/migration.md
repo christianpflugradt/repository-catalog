@@ -98,7 +98,7 @@ root `.shellcheckrc` baseline and the `shell_variant` and `simplify` keys to the
 Scripts without extension are now examined, and `.please/shell-exceptions.txt` keeps its semantics.
 Repositories without shell scripts import nothing. Their `format` tasks may drop lines such as
 `xargs -0 -r shfmt`, which never started shfmt without input. `repository-conventions` still ships
-`shellcheck`, because `jactionlint` uses it for workflow `run:` blocks.
+`shellcheck`, because `arbitre` uses it for workflow `run:` blocks.
 
 ## Duplicate source code
 
