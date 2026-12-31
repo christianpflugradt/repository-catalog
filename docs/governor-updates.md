@@ -99,6 +99,13 @@ A repository with a top-level cooldown longer than seven days needs the same val
 rule of its own. A [vulnerability fix](#vulnerability-fixes) skips the cooldown and can still run
 into this until it is old enough.
 
+## Java release age
+
+The `java-version` datasource returns versions without release timestamps. With
+`minimumReleaseAgeBehaviour: timestamp-required` and `internalChecksFilter: strict`, a Java update
+stays behind a pending `renovate/stability-days` check for good. The preset therefore sets
+`timestamp-optional` for this datasource, so Java updates have no cooldown.
+
 ## Vulnerability fixes
 
 The preset sets `osvVulnerabilityAlerts: true`, so Renovate opens fix PRs from the

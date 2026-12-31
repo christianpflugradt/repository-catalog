@@ -104,6 +104,11 @@
       "minimumReleaseAge": "7 days"
     },
     {
+      "description": "The java-version datasource has no release timestamps, so a project-wide timestamp-required would hold every Java update back.",
+      "matchDatasources": ["java-version"],
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
+    },
+    {
       "description": "Governance actions are tracked by the custom manager, not by the inherited GitHub Actions manager.",
       "matchManagers": ["github-actions"],
       "matchPackageNames": ["christianpflugradt/repository-catalog{,/**}"],
