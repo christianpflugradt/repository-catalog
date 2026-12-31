@@ -87,7 +87,7 @@
     {
       "description": "Governance actions are tracked by the custom manager, not by the inherited GitHub Actions manager.",
       "matchManagers": ["github-actions"],
-      "matchPackageNames": ["christianpflugradt/repository-catalog/**"],
+      "matchPackageNames": ["christianpflugradt/repository-catalog{,/**}"],
       "enabled": false
     },
     {
