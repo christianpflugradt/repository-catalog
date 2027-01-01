@@ -45,6 +45,17 @@ decisions:
   - decision: The environment variables are written to the environment of the job by a guarded step.
     why: >-
       The variables must reach the setup and the checks. Names that change how the runner or the shell behave are refused.
+  - decision: The workflow names no permissions, and the calling job grants them.
+    why: >-
+      GitHub rejects a run at startup when a called workflow names a permission that its caller does not grant.
+      Only some repositories install private packages, so packages read here would stop all the others.
+    rejected: >-
+      A second workflow for repositories with private packages, which would duplicate the sequence, and a personal
+      access token as a secret, which would live long and have to be renewed in every repository.
+  - decision: Access to private npm packages is an input, and only the setup step receives the token.
+    why: >-
+      The checks run on installed dependencies and need no access to the registry. The npm configuration is
+      a temporary file that names the variable and not the token.
   - decision: The report is uploaded for every run, even a failing one.
     why: A failing run is the one whose report is needed.
   - decision: Checkout keeps the full history and persists no credentials.
@@ -77,9 +88,13 @@ inputs:
     Links the Job Summary to the cockpit. The address comes from the variable PLEASE_COCKPIT_URL of the calling
     repository or organization and reaches the Action only when the input is true, so it stays out of every run that
     did not ask for it. It is visible in the summary, so a public repository must not enable it.
+  github-packages: >-
+    Gives npm the token of the run during the setup, for private packages from GitHub Packages. The calling job also
+    grants packages read, and each package grants the repository read access in its settings.
 permissions:
   contents: Checkout needs read access to the calling repository.
   id-token: Write lets the check job obtain a GitHub OIDC token for attestation delivery.
+  packages: Read is granted only by a caller that sets github-packages.
 callers: >-
   A private repository calls it from a job named check on pull requests, with concurrency that cancels superseded runs
   unless it uses the owner's own runner, and, when it needs to, sets the runner and the environment. It grants the job ID token write and passes the

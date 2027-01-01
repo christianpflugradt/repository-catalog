@@ -51,6 +51,11 @@ The set cannot see billing. Keep the account's Actions spending limit at $0 (or 
 method) so exhausting the free minutes stops runs instead of charging; stopped runs leave
 Renovate PRs without a check until the month resets.
 
+A repository that installs private npm packages from GitHub Packages sets the input `github-packages: true` and
+grants `packages: read` on the job `check` beside the permissions above. In the settings of each package, the
+repository needs read access under "Manage Actions access". Only `mise run setup` receives the token. The shared
+workflow itself names no permissions: the calling job sets them all.
+
 The shared workflow supports the [same optional dependency caches](repository-conventions.md#ci-dependency-caches)
 as public CI.
 

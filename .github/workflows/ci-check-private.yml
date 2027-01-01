@@ -39,6 +39,10 @@ on:
         description: Link the Job Summary to the cockpit at the address of the variable PLEASE_COCKPIT_URL; the address becomes visible in the summary, so never enable it in a public repository
         type: boolean
         default: false
+      github-packages:
+        description: Let the setup install private npm packages from GitHub Packages; the calling job then also grants packages read
+        type: boolean
+        default: false
     secrets:
       GATEWAY_URL:
         description: Origin of the gateway that receives the attestation; without it, and on every ref but main, nothing is published
@@ -47,8 +51,7 @@ on:
         description: Needed only for publishing with API-key authentication (publish.auth other than github-oidc). Passed as PLEASE_GATEWAY_KEY.
         required: false
 
-permissions:
-  contents: read
+# No permissions here or on the job: the calling job sets them, because GitHub rejects every caller that grants less than a called workflow names.
 
 env:
   MISE_AUTO_INSTALL: 'false' # Install tools explicitly before running tasks.
@@ -56,9 +59,6 @@ env:
 jobs:
   check:
     name: Check
-    permissions:
-      contents: read
-      id-token: write
     runs-on: ${{ inputs.runner }}
     timeout-minutes: ${{ inputs.runner == 'self-hosted' && 20 || 5 }}
     steps:
@@ -189,7 +189,15 @@ jobs:
         if: steps.docker-restore.outputs.cache-matched-key != ''
         run: docker load --input "$RUNNER_TEMP/docker-images/images.tar"
       - name: Fetch locked dependencies
-        run: mise run setup
+        env:
+          NODE_AUTH_TOKEN: ${{ inputs.github-packages && github.token || '' }}
+        run: |
+          if [ -n "$NODE_AUTH_TOKEN" ]; then
+            export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/npmrc"
+            # The file names the variable, so no token is stored on the runner.
+            echo "//npm.pkg.github.com/:_authToken=\${NODE_AUTH_TOKEN}" >"$NPM_CONFIG_USERCONFIG"
+          fi
+          mise run setup
       - name: Trust the shared governance repositories
         run: |
           please trust https://github.com/christianpflugradt/repository-catalog.git
